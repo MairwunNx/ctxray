@@ -11,7 +11,8 @@ import { cursorFrontmatter } from "./frontmatter.ts";
 const RULE = /^(?:(.*)\/)?\.cursor\/rules\/(?:.+\/)?[^/]+\.[mM][dD][cC]$/;
 const CONTEXT = /^(?:(.*)\/)?(AGENTS\.md|CLAUDE\.md|CLAUDE\.local\.md)$/;
 const SKILL = /^(?:(.*)\/)?\.(?:cursor|agents|claude|codex|grok)\/skills\/(?:.+\/)?([^/]+)\/SKILL\.md$/;
-const COMMAND = /^(?:(.*)\/)?\.cursor\/commands\/(.+)\.md$/;
+// Cursor CLI reads the commands at the top of the folder only, not in subfolders (its build, 2026.11.22).
+const COMMAND = /^(?:(.*)\/)?\.cursor\/commands\/([^/]+)\.md$/;
 const MCP = /^(?:(.*)\/)?\.cursor\/mcp\.json$/;
 
 // Cursor picks a rule by a fixed order (ADR 0009): `alwaysApply` first, then `globs`, then a `description`

@@ -4,7 +4,7 @@ import { type Project, readMatching } from "../project.ts";
 import { readSkillFiles } from "../skill-file.ts";
 
 const SKILL = /^(?:(.*)\/)?\.claude\/skills\/([^/]+)\/SKILL\.md$/;
-const COMMAND = /^(?:(.*)\/)?\.claude\/commands\/(?:.+\/)?([^/]+)\.md$/;
+const COMMAND = /^(?:(.*)\/)?\.claude\/commands\/(.+)\.md$/;
 // Claude Code cuts description plus when_to_use at this length in the skill listing (listing.ts does the cut).
 const LISTING_LIMIT = 1536;
 
@@ -43,7 +43,9 @@ export const findCommands = async (project: Project): Promise<Command[]> =>
   (await readMatching(project, COMMAND)).map(({ path, match, text }) => {
     const { data, body } = splitFrontmatter(text);
     const description = textOf(data["description"]) ?? firstLine(body) ?? "";
-    return { name: match[2] ?? "", path, dir: match[1] ?? "", description, body };
+    // Claude Code names a command in a subfolder by the folders and the file: `opsx/update.md` is /opsx:update.
+    const name = (match[2] ?? "").split("/").join(":");
+    return { name, path, dir: match[1] ?? "", description, body };
   });
 
 const parseJson = (text: string, path: string, problems: Problem[]): unknown => {
