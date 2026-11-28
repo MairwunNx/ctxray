@@ -189,6 +189,10 @@ export const en = {
   "lint.outsideLink": "The link leads outside the repository, to {target}: the team and CI don't have it",
   "lint.secret":
     "A secret sits on this line ({kind}): everyone with the repository and every model that reads the file sees it. Move it to an environment variable",
+  "lint.hiddenBidi":
+    "Bidi control {codes} reorders how this line shows: a reviewer reads something other than what the model gets",
+  "lint.hiddenTags": "Invisible tag characters spell “{text}” to the model, and nobody sees them",
+  "lint.hiddenText": "Invisible characters {codes} sit on this line: the model reads them, you don't see them",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

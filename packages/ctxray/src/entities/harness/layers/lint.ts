@@ -9,6 +9,7 @@ import { createRedactor, type Redactor } from "#shared/redact/index.ts";
 import { countTokens } from "#shared/tokens/index.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
 import { dirOf, joinPath, type Project } from "../project.ts";
+import { hiddenText } from "./hidden-text.ts";
 import { absolutePaths } from "./portable.ts";
 import { secretsIn } from "./secrets.ts";
 
@@ -131,4 +132,5 @@ export const lint = async (
   ...(await brokenLinks(project, inventory)),
   ...(await absolutePaths(project, inventory)),
   ...(await secretsIn(project, inventory, redactor)),
+  ...(await hiddenText(project, inventory)),
 ];

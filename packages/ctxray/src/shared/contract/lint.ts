@@ -35,6 +35,7 @@ export const LINT_RULES = [
   "broken-symlink",
   "secret",
   "personal-data",
+  "hidden-text",
   "dead-rule",
   "size",
   "unread",
