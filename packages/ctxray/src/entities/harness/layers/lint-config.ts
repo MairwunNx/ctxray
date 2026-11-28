@@ -69,6 +69,8 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.hookNotExecutable": "hook-script",
   "lint.mcpMissing": "mcp-command",
   "lint.mcpNotExecutable": "mcp-command",
+  "lint.utf16": "encoding",
+  "lint.notUtf8": "encoding",
   "resolve.deadRule": "dead-rule",
   "resolve.deadPattern": "dead-rule",
   "size.lines": "size",

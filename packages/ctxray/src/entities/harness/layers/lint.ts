@@ -10,6 +10,7 @@ import { countTokens } from "#shared/tokens/index.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
 import { dirOf, joinPath, type Project } from "../project.ts";
 import { builtinCommands } from "./builtin-command.ts";
+import { encodings } from "./encoding.ts";
 import { hiddenText } from "./hidden-text.ts";
 import { hookScripts } from "./hook-script.ts";
 import { mcpCommands } from "./mcp-command.ts";
@@ -141,4 +142,5 @@ export const lint = async (
   ...builtinCommands(inventory),
   ...(await hookScripts(project, inventory)),
   ...(await mcpCommands(project, inventory)),
+  ...(await encodings(project, inventory)),
 ];

@@ -206,6 +206,10 @@ export const en = {
   "lint.mcpMissing": "MCP server “{name}” starts {script}, which doesn't exist",
   "lint.mcpNotExecutable":
     "MCP server “{name}” starts {script} directly, and the file isn't executable: chmod +x {script}",
+  "lint.utf16":
+    "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",
+  "lint.notUtf8":
+    "The file isn't valid UTF-8 here, so {harness} gives the model a replacement character: save it as UTF-8",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

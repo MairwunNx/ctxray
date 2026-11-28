@@ -41,6 +41,7 @@ export const LINT_RULES = [
   "builtin-command",
   "hook-script",
   "mcp-command",
+  "encoding",
   "dead-rule",
   "size",
   "unread",
