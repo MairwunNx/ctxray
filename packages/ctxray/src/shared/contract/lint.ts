@@ -38,6 +38,7 @@ export const LINT_RULES = [
   "hidden-text",
   "unknown-field",
   "legacy-cursorrules",
+  "builtin-command",
   "dead-rule",
   "size",
   "unread",

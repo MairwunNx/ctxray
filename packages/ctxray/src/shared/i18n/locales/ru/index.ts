@@ -228,6 +228,12 @@ export const ru: Catalog = {
   "lint.unknownField": "Поле «{field}» не читает ни один харнесс. Может, «{suggestion}»?",
   "lint.legacyCursorrules":
     "Cursor считает .cursorrules устаревшим и собирается от него отказаться: перенесите текст в правило Always Apply в .cursor/rules",
+  "lint.builtinHidden":
+    "У {harness} есть встроенная /{name}, и эта её перекрывает: /{name} запустит вашу, а встроенная перестанет работать",
+  "lint.builtinWins": "У {harness} есть встроенная /{name}, и она всегда побеждает: ваша по /{name} не запустится",
+  "lint.builtinRenamed": "У {harness} есть встроенная /{name}, поэтому вашу он переименует в /{renamed}",
+  "lint.builtinClash":
+    "У {harness} тоже есть встроенная /{name}: какая запустится, зависит от того, как вы её наберёте",
   "lint.personalData": "В этой строке персональные данные ({kind}), и их видит каждая модель, которая читает файл",
   "lint.misnamed": "{harness} не читает этот файл. Вы, видимо, имели в виду „{expected}“?",
   "lint.letterCase":

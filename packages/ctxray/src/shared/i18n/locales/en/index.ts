@@ -196,6 +196,11 @@ export const en = {
   "lint.unknownField": "No harness reads “{field}”. Did you mean “{suggestion}”?",
   "lint.legacyCursorrules":
     "Cursor calls .cursorrules legacy and will drop it: move the text into an Always Apply rule in .cursor/rules",
+  "lint.builtinHidden":
+    "{harness} has a built-in /{name}, and this hides it: /{name} runs yours, and the built-in stops working",
+  "lint.builtinWins": "{harness} has a built-in /{name} that always wins, so yours never runs as /{name}",
+  "lint.builtinRenamed": "{harness} has a built-in /{name}, so it renames yours to /{renamed}",
+  "lint.builtinClash": "{harness} has a built-in /{name} too: which one runs depends on how you type it",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":
