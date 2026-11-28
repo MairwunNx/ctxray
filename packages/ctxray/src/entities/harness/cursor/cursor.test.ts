@@ -18,6 +18,7 @@ describe("Cursor on its fixture", () => {
     expect(await findingsOf("cursor", "cursor-cli")).toEqual([
       "error lint.mcpTransport .cursor/mcp.json",
       "warning lint.alwaysApplyText .cursor/rules/yes.mdc",
+      "warning lint.legacyCursorrules .cursorrules",
     ]);
   });
 

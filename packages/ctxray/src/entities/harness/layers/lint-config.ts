@@ -60,6 +60,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.hiddenTags": "hidden-text",
   "lint.hiddenText": "hidden-text",
   "lint.unknownField": "unknown-field",
+  "lint.legacyCursorrules": "legacy-cursorrules",
   "resolve.deadRule": "dead-rule",
   "resolve.deadPattern": "dead-rule",
   "size.lines": "size",

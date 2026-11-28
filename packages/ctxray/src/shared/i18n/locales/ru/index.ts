@@ -226,6 +226,8 @@ export const ru: Catalog = {
   "lint.hiddenTags": "Невидимые символы-теги складываются для модели в «{text}», и никто их не видит",
   "lint.hiddenText": "В строке невидимые символы {codes}: модель их читает, а вы не видите",
   "lint.unknownField": "Поле «{field}» не читает ни один харнесс. Может, «{suggestion}»?",
+  "lint.legacyCursorrules":
+    "Cursor считает .cursorrules устаревшим и собирается от него отказаться: перенесите текст в правило Always Apply в .cursor/rules",
   "lint.personalData": "В этой строке персональные данные ({kind}), и их видит каждая модель, которая читает файл",
   "lint.misnamed": "{harness} не читает этот файл. Вы, видимо, имели в виду „{expected}“?",
   "lint.letterCase":

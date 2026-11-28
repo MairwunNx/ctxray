@@ -116,6 +116,8 @@ export const discoverCursor = async (project: Project): Promise<Inventory> => {
       ? []
       : [{ path: ".cursorrules", dir: "", kind: "rule", imports: [], text: legacy } as const]),
   ];
+  // Cursor's docs call .cursorrules legacy, to be deprecated: an Always Apply rule in .cursor/rules replaces it.
+  if (legacy !== undefined) problems.push(problem("lint.legacyCursorrules", "warning", ".cursorrules"));
   return {
     harness: "cursor-cli",
     instructions,
