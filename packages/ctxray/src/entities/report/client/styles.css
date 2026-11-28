@@ -408,6 +408,9 @@ td {
 .problems li.warning::marker {
   color: var(--s-warning);
 }
+.problems li.info::marker {
+  color: var(--text-2);
+}
 .timeline {
   list-style: none;
   padding: 0;

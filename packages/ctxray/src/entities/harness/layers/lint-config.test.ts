@@ -51,6 +51,16 @@ describe("lint config", () => {
       ["error lint.brokenLink CLAUDE.md", "error lint.brokenLink legacy/CLAUDE.md"],
     ],
     ["a check turned off", { rules: { "broken-link": { level: "off" } } }, []],
+    [
+      "a warning made info",
+      { rules: { "broken-link": "info" } },
+      ["info lint.brokenLink CLAUDE.md", "info lint.brokenLink legacy/CLAUDE.md"],
+    ],
+    [
+      "info stays info when every warning is an error",
+      { errorOnWarnings: true, rules: { "broken-link": "info" } },
+      ["info lint.brokenLink CLAUDE.md", "info lint.brokenLink legacy/CLAUDE.md"],
+    ],
     ["an ignored folder", { ignore: ["legacy/**"] }, ["warning lint.brokenLink CLAUDE.md"]],
     [
       "an override for a folder",

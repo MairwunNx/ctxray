@@ -13,9 +13,11 @@ export const isRelevant = (harness: InspectedHarness) => {
   return ({ path }: Problem) => cwd === "" || path.startsWith(`${cwd}/`) || loaded.has(path);
 };
 
+const MARKS = { error: span("✗ ", "failure"), warning: span("⚠ ", "warning"), info: span("ℹ ", "muted") } as const;
+
 const problemLine = (problem: Problem, message: Message): Line => [
   span("   "),
-  problem.severity === "error" ? span("✗ ", "failure") : span("⚠ ", "warning"),
+  MARKS[problem.severity],
   span(problem.line === undefined ? problem.path : `${problem.path}:${problem.line}`, "accent"),
   span(`  ${message(problem)}`),
   // The check's id, as the config names it in `lint.rules`.

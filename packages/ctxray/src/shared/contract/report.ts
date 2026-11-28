@@ -8,7 +8,7 @@ export const REPORT_SCHEMA_VERSION = 1;
 
 // Machine-readable parts carry stable keys and codes. `message` is in the report's first language.
 export const ReportProblem = z.object({
-  severity: z.enum(["error", "warning"]),
+  severity: z.enum(["error", "warning", "info"]),
   key: z.string(),
   rule: z.string().optional().describe("The L1 check, as `lint.rules` names it"),
   path: z.string().optional(),

@@ -38,10 +38,12 @@ const lintOne = async (
   const inventory = await workspace.inventoryOf(harness);
   const problems = await checkFiles(workspace.project, inventory, harness, settings, unread);
   if (problems.length === 0) return { ...base, status: "passed" };
-  const errors = problems.filter((problem) => problem.severity === "error");
-  const failure = { kind: "problems" as const, problems: [...errors, ...problems.filter((p) => !errors.includes(p))] };
-  const warnings = problems.length - errors.length;
-  return { ...base, status: errors.length > 0 ? "failed" : "passed", failure, warnings };
+  const order = { error: 0, warning: 1, info: 2 } as const;
+  const sorted = problems.toSorted((a, b) => order[a.severity] - order[b.severity]);
+  const errors = problems.filter((problem) => problem.severity === "error").length;
+  const failure = { kind: "problems" as const, problems: sorted };
+  const warnings = problems.filter((problem) => problem.severity === "warning").length;
+  return { ...base, status: errors > 0 ? "failed" : "passed", failure, warnings };
 };
 
 // L2: each policy of the config, on the harnesses it names. A `warning` policy reports without failing.

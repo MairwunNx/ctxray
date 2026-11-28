@@ -17,7 +17,7 @@ const capped = (lines: Line[], words: Words): Line[] =>
 
 const problemLine = (problem: Problem, words: Words): Line => {
   const where = problem.line === undefined ? problem.path : `${problem.path}:${problem.line}`;
-  const tone = problem.severity === "error" ? "failure" : "warning";
+  const tone = ({ error: "failure", warning: "warning", info: "muted" } as const)[problem.severity];
   const rule = ruleOf(problem.key);
   return [
     span(`${INDENT}${where}`, tone),
@@ -86,7 +86,8 @@ export const failuresView = (result: TestRunResult, words: Words): View => {
   const cells = result.results
     .filter((cell) => cell.failure && cell.status !== "skipped")
     .flatMap((cell): View => {
-      const [mark, tone] = MARKS[cell.status];
+      // A check that only informs gets ℹ, not the warning sign.
+      const [mark, tone] = cell.status === "passed" && !cell.warnings ? (["ℹ", "muted"] as const) : MARKS[cell.status];
       return [[span(` ${mark} ${titleOf(cell, words)}`, tone)], ...failureLines(cell.failure as Failure, words), []];
     });
   const listed = [

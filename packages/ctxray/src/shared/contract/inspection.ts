@@ -22,7 +22,7 @@ export const StaticTokens = z.object({
 export type StaticTokens = z.infer<typeof StaticTokens>;
 
 export const InspectedProblem = z.object({
-  severity: z.enum(["error", "warning"]),
+  severity: z.enum(["error", "warning", "info"]),
   key: z.string().describe("Stable message id, like `lint.brokenLink`"),
   rule: LintRule.optional().describe("The check that found it, as `lint.rules` in the config names it"),
   url: z.string().optional().describe("The wiki section on the check: what is wrong and how to fix it"),

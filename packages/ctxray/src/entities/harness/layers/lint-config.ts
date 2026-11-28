@@ -188,7 +188,7 @@ export const applyLintConfig = async (
         .filter((one) => one !== undefined)
         .at(-1) ?? found.severity;
     if (level === "off") continue;
-    kept.push({ ...found, severity: lint.errorOnWarnings ? "error" : level });
+    kept.push({ ...found, severity: lint.errorOnWarnings && level === "warning" ? "error" : level });
   }
   return kept;
 };

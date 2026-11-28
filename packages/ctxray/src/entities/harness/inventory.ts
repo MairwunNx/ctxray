@@ -1,7 +1,8 @@
 import type { Activation, HarnessId } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 
-export type Severity = "error" | "warning";
+// `info` informs and never fails a run, not even with `errorOnWarnings`.
+export type Severity = "error" | "warning" | "info";
 
 // A finding about one file. `key` is a catalog key, so the CLI words it in the user's language.
 export type Problem = {

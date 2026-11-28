@@ -64,7 +64,12 @@ export const applyBaseline = (results: CellResult[], known: ReadonlySet<string>)
                 ? { kind: "problems" as const, problems: fresh as Problem[] }
                 : { kind: "findings" as const, findings: fresh as Finding[] },
           };
-    const warnings = cell.check === "lint" ? fresh.length - errors.length : cell.status === "passed" ? fresh.length : 0;
+    const warnings =
+      cell.check === "lint"
+        ? fresh.filter((item) => "severity" in item && item.severity === "warning").length
+        : cell.status === "passed"
+          ? fresh.length
+          : 0;
     const { failure: _, warnings: __, ...rest } = cell;
     results[index] = {
       ...rest,

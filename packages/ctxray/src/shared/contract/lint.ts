@@ -53,7 +53,9 @@ export const LINT_RULES = [
 export const LintRule = z.enum(LINT_RULES);
 export type LintRule = z.infer<typeof LintRule>;
 
-export const LintLevel = z.enum(["error", "warning", "off"]).describe("`off` drops the check");
+export const LintLevel = z
+  .enum(["error", "warning", "info", "off"])
+  .describe("`info` reports without ever failing, `off` drops the check");
 export type LintLevel = z.infer<typeof LintLevel>;
 
 const Setting = z.union([LintLevel, z.strictObject({ level: LintLevel })]);
