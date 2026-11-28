@@ -1,4 +1,5 @@
 import type { Activation } from "#shared/contract/index.ts";
+import { dropBlockComments } from "#shared/markdown/index.ts";
 import { isCalibrated } from "#shared/tokens/index.ts";
 import type { Instruction, Inventory } from "../inventory.ts";
 import { CLAUDE_STATIC_CHARS, claudeListing, listedEntry } from "../listing.ts";
@@ -31,7 +32,8 @@ export const resolveClaudeCode = (inventory: Inventory, { cwd, files }: Scope): 
     reason: string,
     expands = isWithin(instruction.dir, cwd),
   ) => {
-    addRule(instruction.path, activation, reason, instruction.text);
+    // Claude Code drops HTML comments that stand as their own block before the model sees the file (spike 2026-11-28).
+    addRule(instruction.path, activation, reason, dropBlockComments(instruction.text));
     if (!expands) return;
     for (const path of instruction.imports) {
       const imported = instructions.find((candidate) => candidate.path === path);
