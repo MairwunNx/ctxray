@@ -210,6 +210,9 @@ export const en = {
     "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",
   "lint.notUtf8":
     "The file isn't valid UTF-8 here, so {harness} gives the model a replacement character: save it as UTF-8",
+  "lint.shortDescription": "The description of “{name}” is too short for the model to know when to pick the skill",
+  "lint.similarDescriptions":
+    "The description of “{name}” shares {percent}% of its words with “{other}”: the model may pick the wrong one",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

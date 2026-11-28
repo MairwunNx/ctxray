@@ -16,7 +16,7 @@ afterAll(() => {
 const FILES: Record<string, string> = {
   "CLAUDE.md": "See [the guide](docs/guide.md).\n",
   "legacy/CLAUDE.md": "See [old notes](notes.md).\n",
-  ".claude/skills/big/SKILL.md": `---\nname: big\ndescription: Big.\n---\n${"Step.\n".repeat(6)}`,
+  ".claude/skills/big/SKILL.md": `---\nname: big\ndescription: Use when a task needs the big checklist of steps.\n---\n${"Step.\n".repeat(6)}`,
 };
 
 const findings = async (

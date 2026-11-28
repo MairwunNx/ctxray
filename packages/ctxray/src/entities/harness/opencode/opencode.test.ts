@@ -7,6 +7,8 @@ describe("OpenCode on its fixture", () => {
       "error lint.mcpMissing opencode.jsonc:5",
       "error lint.mcpTransport opencode.jsonc",
       "error lint.skillField .agents/skills/noname/SKILL.md",
+      "warning lint.shortDescription .opencode/skills/deploy/SKILL.md",
+      "warning lint.shortDescription app/.agents/skills/build/SKILL.md",
     ]);
   });
 

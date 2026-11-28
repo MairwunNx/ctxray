@@ -8,8 +8,22 @@ const CHARGE = "app/src/main/kotlin/payments/Charge.kt";
 
 describe("L1 lint and dead rules on fixtures", () => {
   test.each<[string, HarnessId, string[]]>([
-    ["payments", "claude-code", ["warning resolve.deadRule .claude/rules/web.md"]],
-    ["payments", "codex", []],
+    [
+      "payments",
+      "claude-code",
+      [
+        "warning lint.shortDescription .claude/skills/payouts/SKILL.md",
+        "warning resolve.deadRule .claude/rules/web.md",
+      ],
+    ],
+    [
+      "payments",
+      "codex",
+      [
+        "warning lint.shortDescription .agents/skills/payouts/SKILL.md",
+        "warning lint.shortDescription .agents/skills/release/SKILL.md",
+      ],
+    ],
     [
       "broken",
       "claude-code",
@@ -27,6 +41,7 @@ describe("L1 lint and dead rules on fixtures", () => {
         "warning lint.ruleField .claude/rules/cursor.md",
         "warning lint.ruleField .claude/rules/cursor.md",
         "warning lint.shadowedCommand .claude/commands/deploy.md",
+        "warning lint.shortDescription .claude/skills/deploy/SKILL.md",
         "warning lint.skillFolderName .claude/skills/Bad_Name/SKILL.md",
         "warning lint.skillName .claude/skills/Bad_Name/SKILL.md",
       ],
@@ -41,6 +56,8 @@ describe("L1 lint and dead rules on fixtures", () => {
         "warning lint.duplicateSkill .codex/skills/dup/SKILL.md",
         "warning lint.empty empty/AGENTS.md",
         "warning lint.shadowed sub/AGENTS.md",
+        "warning lint.shortDescription .agents/skills/dup/SKILL.md",
+        "warning lint.shortDescription .codex/skills/dup/SKILL.md",
       ],
     ],
   ])("%s for %s", async (fixture, harness, expected) => {

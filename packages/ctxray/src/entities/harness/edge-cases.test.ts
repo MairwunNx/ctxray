@@ -106,8 +106,8 @@ describe("codex", () => {
       ".codex/config.toml":
         'project_doc_fallback_filenames = ["TEAM.md"]\n[[skills.config]]\nname = "off"\nenabled = false\n',
       "TEAM.md": "team",
-      ".agents/skills/on/SKILL.md": "---\nname: on\ndescription: On.\n---\n",
-      ".agents/skills/off/SKILL.md": "---\nname: off\ndescription: Off.\n---\n",
+      ".agents/skills/on/SKILL.md": "---\nname: on\ndescription: Use when the switch is on for this project.\n---\n",
+      ".agents/skills/off/SKILL.md": "---\nname: off\ndescription: Use when the switch is off for this project.\n---\n",
     });
     expect(problems).toEqual([]);
     expect(rules).toEqual(["TEAM.md cwd"]);
@@ -130,7 +130,7 @@ describe("codex", () => {
 });
 
 describe("size limits", () => {
-  const skill = `---\nname: big\ndescription: Big.\n---\n${"Step.\n".repeat(6)}`;
+  const skill = `---\nname: big\ndescription: Use when a task needs the big checklist of steps.\n---\n${"Step.\n".repeat(6)}`;
   test.each<[string, Parameters<typeof resolveLimits>[0], string[]]>([
     ["the defaults stay quiet on a short skill", undefined, []],
     ["a soft limit warns", { skill: { lines: { warning: 3 } } }, ["warning size.lines .claude/skills/big/SKILL.md"]],

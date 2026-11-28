@@ -240,6 +240,9 @@ export const ru: Catalog = {
   "lint.mcpNotExecutable": "MCP-сервер «{name}» запускает {script} напрямую, а файл не исполняемый: chmod +x {script}",
   "lint.utf16": "Файл в UTF-16, и {harness} отдаёт модели буквы с нулевыми байтами между ними: сохраните его в UTF-8",
   "lint.notUtf8": "Здесь файл не в UTF-8, и {harness} отдаёт модели символ-замену: сохраните его в UTF-8",
+  "lint.shortDescription": "Описание «{name}» слишком короткое: модели не понять, когда брать этот скилл",
+  "lint.similarDescriptions":
+    "Описание «{name}» совпадает с «{other}» на {percent}% слов: модель может взять не тот скилл",
   "lint.personalData": "В этой строке персональные данные ({kind}), и их видит каждая модель, которая читает файл",
   "lint.misnamed": "{harness} не читает этот файл. Вы, видимо, имели в виду „{expected}“?",
   "lint.letterCase":

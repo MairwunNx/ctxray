@@ -20,6 +20,8 @@ describe("Cursor on its fixture", () => {
       "error lint.mcpTransport .cursor/mcp.json",
       "warning lint.alwaysApplyText .cursor/rules/yes.mdc",
       "warning lint.legacyCursorrules .cursorrules",
+      "warning lint.shortDescription .cursor/skills/deploy/SKILL.md",
+      "warning lint.shortDescription src/.agents/skills/build/SKILL.md",
     ]);
   });
 
