@@ -39,6 +39,8 @@ export const LINT_RULES = [
   "unknown-field",
   "legacy-cursorrules",
   "builtin-command",
+  "hook-script",
+  "mcp-command",
   "dead-rule",
   "size",
   "unread",

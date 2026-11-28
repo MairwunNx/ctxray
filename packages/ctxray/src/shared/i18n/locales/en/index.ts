@@ -201,6 +201,11 @@ export const en = {
   "lint.builtinWins": "{harness} has a built-in /{name} that always wins, so yours never runs as /{name}",
   "lint.builtinRenamed": "{harness} has a built-in /{name}, so it renames yours to /{renamed}",
   "lint.builtinClash": "{harness} has a built-in /{name} too: which one runs depends on how you type it",
+  "lint.hookMissing": "The hook runs {script}, which doesn't exist",
+  "lint.hookNotExecutable": "The hook runs {script} directly, and the file isn't executable: chmod +x {script}",
+  "lint.mcpMissing": "MCP server “{name}” starts {script}, which doesn't exist",
+  "lint.mcpNotExecutable":
+    "MCP server “{name}” starts {script} directly, and the file isn't executable: chmod +x {script}",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

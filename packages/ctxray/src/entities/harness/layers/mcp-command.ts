@@ -1,0 +1,47 @@
+import type { HarnessId } from "#shared/contract/index.ts";
+import { type Inventory, type Problem, problem } from "../inventory.ts";
+import type { Project } from "../project.ts";
+import { checkStarted, ownerOf, parseConfig, type Started, wordsOf } from "./script-files.ts";
+
+// Where each harness declares project MCP servers. Every one spawns a stdio server without a shell, in the
+// folder it starts in or the server's `cwd` (their builds, 2026-11-28).
+const MCP_FILES: Record<HarnessId, { pattern: RegExp; key: string }> = {
+  "claude-code": { pattern: /^\.mcp\.json$/, key: "mcpServers" },
+  "cursor-cli": { pattern: /(?:^|\/)\.cursor\/mcp\.json$/, key: "mcpServers" },
+  codex: { pattern: /(?:^|\/)\.codex\/config\.toml$/, key: "mcp_servers" },
+  "gemini-cli": { pattern: /(?:^|\/)\.gemini\/settings\.json$/, key: "mcpServers" },
+  opencode: { pattern: /(?:^|\/)(?:\.opencode\/)?opencode\.jsonc?$/, key: "mcp" },
+};
+
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+
+const baseOf = (owner: string, cwd: unknown) => {
+  if (typeof cwd !== "string" || cwd === "" || cwd === ".") return owner;
+  if (cwd.startsWith("/") || cwd.includes("$") || cwd.startsWith("~")) return undefined;
+  return [owner, cwd.replace(/^\.\//, "")].filter((part) => part !== "").join("/");
+};
+
+// `mcp-command`: a local MCP server whose script in the project is missing or not executable.
+export const mcpCommands = async (project: Project, inventory: Inventory): Promise<Problem[]> => {
+  const { pattern, key } = MCP_FILES[inventory.harness];
+  const files = project.files.filter((path) => pattern.test(path));
+  const texts = await project.readAll(files);
+  const started: Started[] = files.flatMap((file, index) =>
+    Object.entries(record(parseConfig(file, texts[index] ?? "")[key])).flatMap(([name, value]) => {
+      const entry = record(value);
+      const words = wordsOf(entry);
+      const base = baseOf(ownerOf(file), entry["cwd"]);
+      return words && base !== undefined ? [{ file, words, base, label: name }] : [];
+    }),
+  );
+  return (await checkStarted(project, started)).map(({ file, line, script, state, label }) =>
+    problem(
+      state === "missing" ? "lint.mcpMissing" : "lint.mcpNotExecutable",
+      state === "missing" ? "error" : "warning",
+      file,
+      { name: label ?? "", script },
+      line,
+    ),
+  );
+};

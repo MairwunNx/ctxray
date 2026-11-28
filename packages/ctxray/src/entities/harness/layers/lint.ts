@@ -11,6 +11,8 @@ import { type Inventory, type Problem, problem } from "../inventory.ts";
 import { dirOf, joinPath, type Project } from "../project.ts";
 import { builtinCommands } from "./builtin-command.ts";
 import { hiddenText } from "./hidden-text.ts";
+import { hookScripts } from "./hook-script.ts";
+import { mcpCommands } from "./mcp-command.ts";
 import { absolutePaths } from "./portable.ts";
 import { secretsIn } from "./secrets.ts";
 import { unknownFields } from "./unknown-field.ts";
@@ -137,4 +139,6 @@ export const lint = async (
   ...(await hiddenText(project, inventory)),
   ...(await unknownFields(project, inventory)),
   ...builtinCommands(inventory),
+  ...(await hookScripts(project, inventory)),
+  ...(await mcpCommands(project, inventory)),
 ];

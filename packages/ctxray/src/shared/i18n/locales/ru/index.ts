@@ -234,6 +234,10 @@ export const ru: Catalog = {
   "lint.builtinRenamed": "У {harness} есть встроенная /{name}, поэтому вашу он переименует в /{renamed}",
   "lint.builtinClash":
     "У {harness} тоже есть встроенная /{name}: какая запустится, зависит от того, как вы её наберёте",
+  "lint.hookMissing": "Хук запускает {script}, а такого файла нет",
+  "lint.hookNotExecutable": "Хук запускает {script} напрямую, а файл не исполняемый: chmod +x {script}",
+  "lint.mcpMissing": "MCP-сервер «{name}» запускает {script}, а такого файла нет",
+  "lint.mcpNotExecutable": "MCP-сервер «{name}» запускает {script} напрямую, а файл не исполняемый: chmod +x {script}",
   "lint.personalData": "В этой строке персональные данные ({kind}), и их видит каждая модель, которая читает файл",
   "lint.misnamed": "{harness} не читает этот файл. Вы, видимо, имели в виду „{expected}“?",
   "lint.letterCase":

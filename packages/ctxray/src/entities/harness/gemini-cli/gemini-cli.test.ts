@@ -4,6 +4,7 @@ import { findingsOf, resolveIn } from "../static.fixture.ts";
 describe("Gemini CLI on its fixture", () => {
   test("L1 findings", async () => {
     expect(await findingsOf("gemini", "gemini-cli")).toEqual([
+      "error lint.mcpMissing .gemini/settings.json:5",
       "error lint.mcpTransport .gemini/settings.json",
       "error lint.skillField .gemini/skills/half/SKILL.md",
       "warning lint.empty empty/GEMINI.md",
