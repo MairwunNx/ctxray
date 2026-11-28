@@ -214,6 +214,9 @@ export const en = {
   "lint.shortDescription": "The description of “{name}” is too short for the model to know when to pick the skill",
   "lint.similarDescriptions":
     "The description of “{name}” shares {percent}% of its words with “{other}”: the model may pick the wrong one",
+  "lint.htmlComment": "{harness} sends this HTML comment to the model as it is: the model reads your note too",
+  "lint.htmlCommentInline":
+    "Claude Code drops HTML comments on lines of their own, but sends this one inside a line to the model",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

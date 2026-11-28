@@ -14,6 +14,7 @@ import { descriptions } from "./descriptions.ts";
 import { encodings } from "./encoding.ts";
 import { hiddenText } from "./hidden-text.ts";
 import { hookScripts } from "./hook-script.ts";
+import { htmlCommentsIn } from "./html-comment.ts";
 import { mcpCommands } from "./mcp-command.ts";
 import { absolutePaths } from "./portable.ts";
 import { secretsIn } from "./secrets.ts";
@@ -130,4 +131,5 @@ export const lint = async (
   ...(await mcpCommands(project, inventory)),
   ...(await encodings(project, inventory)),
   ...descriptions(inventory),
+  ...(await htmlCommentsIn(project, inventory)),
 ];

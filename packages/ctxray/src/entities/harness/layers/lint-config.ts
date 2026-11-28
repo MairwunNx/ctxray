@@ -73,6 +73,8 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.notUtf8": "encoding",
   "lint.shortDescription": "short-description",
   "lint.similarDescriptions": "similar-descriptions",
+  "lint.htmlComment": "html-comment",
+  "lint.htmlCommentInline": "html-comment",
   "resolve.deadRule": "dead-rule",
   "resolve.deadPattern": "dead-rule",
   "size.lines": "size",

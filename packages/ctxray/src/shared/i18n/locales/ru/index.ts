@@ -244,6 +244,9 @@ export const ru: Catalog = {
   "lint.shortDescription": "Описание «{name}» слишком короткое: модели не понять, когда брать этот скилл",
   "lint.similarDescriptions":
     "Описание «{name}» совпадает с «{other}» на {percent}% слов: модель может взять не тот скилл",
+  "lint.htmlComment": "{harness} отдаёт этот HTML-комментарий модели как есть: вашу заметку модель тоже прочитает",
+  "lint.htmlCommentInline":
+    "Claude Code вырезает HTML-комментарии на отдельных строках, а этот, внутри строки, отдаёт модели",
   "lint.personalData": "В этой строке персональные данные ({kind}), и их видит каждая модель, которая читает файл",
   "lint.misnamed": "{harness} не читает этот файл. Вы, видимо, имели в виду „{expected}“?",
   "lint.letterCase":

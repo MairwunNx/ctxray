@@ -44,6 +44,7 @@ export const LINT_RULES = [
   "encoding",
   "short-description",
   "similar-descriptions",
+  "html-comment",
   "dead-rule",
   "size",
   "unread",
