@@ -72,7 +72,13 @@ const baseSection = (report: Report, t: Translate) => {
 export const toMarkdown = (report: Report, t: Translate, htmlPath: string | undefined): string => {
   const failed = cellsOf(report).filter(({ cell }) => cell.status === "failed");
   const failures = failed.slice(0, SHOWN).flatMap(({ test, cell }) => {
-    const lines = cell.failure ? failureText(cell.failure, (key) => t(key as never)) : [];
+    const lines = cell.failure
+      ? failureText(
+          cell.failure,
+          (key, params) => t(key as never, params),
+          (rule) => `[${rule}](${t("lint.docs", { rule })})`,
+        )
+      : [];
     return [
       `- **${cell.harness} › ${cellText(titleOf(test) || t(`test.${test.check}` as never))}** \`${test.layer}\``,
       ...lines.slice(0, 4).map((line) => `  ${MARK.failed} ${cellText(line)}`),

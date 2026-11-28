@@ -7,7 +7,7 @@ export type Message = (problem: Problem) => string;
 
 // Lint covers the whole repository. In a monorepo package only the files under the cwd and the files the
 // agent loads matter, the rest gets counted in one line.
-const isRelevant = (harness: InspectedHarness) => {
+export const isRelevant = (harness: InspectedHarness) => {
   const loaded = new Set(Object.values(harness.provenance).map(({ source }) => source));
   const { cwd } = harness;
   return ({ path }: Problem) => cwd === "" || path.startsWith(`${cwd}/`) || loaded.has(path);

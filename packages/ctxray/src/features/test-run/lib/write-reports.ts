@@ -30,7 +30,7 @@ export const writeReports = async (
   if (reporters.size === 0 || (reporters.size === 1 && reporters.has("console")))
     return { dir, html: undefined, files };
   await mkdir(folder, { recursive: true });
-  const label = (key: string) => t(key as Parameters<Translate>[0]);
+  const label = (key: string, params?: Record<string, string>) => t(key as Parameters<Translate>[0], params);
   // The HTML report keeps its data beside it: show-report serves from it, and a reader without scripts gets it.
   if (reporters.has("json") || reporters.has("html"))
     await write("report.json", `${JSON.stringify(report, null, 2)}\n`);

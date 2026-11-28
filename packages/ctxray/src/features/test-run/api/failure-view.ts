@@ -1,4 +1,4 @@
-import { type Problem, ruleOf } from "#entities/harness/index.ts";
+import { type Problem, ruleDocsView, ruleOf } from "#entities/harness/index.ts";
 import { type Line, span, type Tone, type View, widthOf } from "#shared/render/index.ts";
 import type { Failure } from "../lib/attempt.ts";
 import type { CellResult } from "../lib/run.ts";
@@ -89,5 +89,14 @@ export const failuresView = (result: TestRunResult, words: Words): View => {
       const [mark, tone] = MARKS[cell.status];
       return [[span(` ${mark} ${titleOf(cell, words)}`, tone)], ...failureLines(cell.failure as Failure, words), []];
     });
-  return [...broken, ...cells];
+  const listed = [
+    ...result.broken.map(({ failure }) => failure),
+    ...result.results.flatMap((cell) => (cell.status === "skipped" ? [] : (cell.failure ?? []))),
+  ];
+  const docs = ruleDocsView(
+    listed.flatMap((failure) => (failure.kind === "problems" ? failure.problems.slice(0, SHOWN) : [])),
+    words.t,
+    " ",
+  );
+  return [...broken, ...cells, ...(docs.length > 0 ? [...docs, []] : [])];
 };

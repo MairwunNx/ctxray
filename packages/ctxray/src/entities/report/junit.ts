@@ -1,5 +1,5 @@
 import type { Report } from "#shared/contract/index.ts";
-import { cellsOf, failureText, titleOf } from "./cells.ts";
+import { cellsOf, failureText, type Label, titleOf } from "./cells.ts";
 
 // XML 1.0 has no place for most control characters.
 const allowed = (char: string) => {
@@ -20,7 +20,7 @@ const seconds = (ms: number) => (ms / 1000).toFixed(3);
 
 // JUnit XML for GitHub and GitLab test reports. A suite per test file, a test case per test and harness.
 // Inconclusive statistics count as skipped, with the reason in the message.
-export const toJunit = (report: Report, label: (key: string) => string): string => {
+export const toJunit = (report: Report, label: Label): string => {
   const groups = new Map<string, ReturnType<typeof cellsOf>>();
   for (const one of cellsOf(report)) {
     const name = one.test.file ?? `ctxray ${one.test.check ?? ""}`.trim();

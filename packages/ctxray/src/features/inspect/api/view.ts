@@ -1,10 +1,10 @@
-import { PROFILES } from "#entities/harness/index.ts";
+import { PROFILES, ruleDocsView } from "#entities/harness/index.ts";
 import type { HarnessId, RuleEntry } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
 import { columns, type Span, span, type View, widthOf } from "#shared/render/index.ts";
 import type { InspectResult } from "../inspect.action.ts";
 import type { InspectedHarness } from "../inspection.ts";
-import { type Message, problemsView } from "./problems.ts";
+import { isRelevant, type Message, problemsView } from "./problems.ts";
 
 // Tokens sit right after the name, so long paths and reasons trail off to the right without pushing them away.
 type Row = [label: Span, tokens: string, detail: string];
@@ -97,8 +97,19 @@ const notes = (result: InspectResult, t: Translate): View => {
   return lines.map((text) => [span(` ${text}`, "muted")]);
 };
 
+// The pages of the checks behind the findings shown, once for every harness.
+const docs = (result: InspectResult, t: Translate): View => {
+  const lines = ruleDocsView(
+    result.harnesses.flatMap((harness) => harness.problems.filter(isRelevant(harness))),
+    t,
+    " ",
+  );
+  return lines.length > 0 ? [...lines, []] : [];
+};
+
 export const inspectView = (result: InspectResult, t: Translate, message: Message, home: string | undefined): View => [
   ...where(result, home, t),
   ...result.harnesses.flatMap((harness) => harnessView(harness, t, message)),
+  ...docs(result, t),
   ...notes(result, t),
 ];

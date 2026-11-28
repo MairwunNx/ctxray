@@ -57,7 +57,7 @@ export const createInspectCommand =
     const redactor = createRedactor(config.redact.patterns);
     const message = (problem: Problem) => redactor.text(t(problem.key, problem.params));
     if (values["json"] === true) {
-      renderer.print(toJson(result, message).map((line) => [span(line)]));
+      renderer.print(toJson(result, message, t).map((line) => [span(line)]));
     } else {
       renderer.print(inspectView(result, t, message, env["HOME"]));
     }

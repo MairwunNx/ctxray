@@ -23,6 +23,7 @@ export { type LimitsOf, lint } from "./layers/lint.ts";
 export { applyLintConfig, limitsFor, ruleOf } from "./layers/lint-config.ts";
 export { checkPolicies, type Finding, type PolicyOutcome } from "./layers/policy.ts";
 export { checkReach, type ReachOptions } from "./layers/reach.ts";
+export { ruleDocsView, rulesOf, ruleUrl } from "./layers/rule-docs.ts";
 export { checkSupport, type HarnessProfile, type Requirement, type Support } from "./profile.ts";
 export { PROFILES } from "./profiles.ts";
 export { findRoot, openProject, type Project } from "./project.ts";

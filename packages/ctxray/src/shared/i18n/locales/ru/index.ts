@@ -200,6 +200,8 @@ export const ru: Catalog = {
   "lint.duplicateSkill": "Здесь уже есть скилл с именем «{name}»: {other}",
   "lint.duplicateText": "Тот же текст, что в {other}, модель прочитает его дважды",
   "lint.brokenLink": "Ссылка на {target} никуда не ведёт",
+  "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules-RU#{rule}",
+  "lint.docsTitle": "Что значит каждая проверка и как её исправить:",
   "lint.absolutePath": "„{value}“ ведёт в вашу домашнюю папку или на ваш диск: у команды и в CI такого пути нет",
   "lint.byteOrderMark":
     "Файл начинается с метки порядка байтов (BOM), и {harness} пропускает скилл. Сохраните его в UTF-8 без BOM",

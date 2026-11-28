@@ -25,6 +25,7 @@ export const InspectedProblem = z.object({
   severity: z.enum(["error", "warning"]),
   key: z.string().describe("Stable message id, like `lint.brokenLink`"),
   rule: LintRule.optional().describe("The check that found it, as `lint.rules` in the config names it"),
+  url: z.string().optional().describe("The wiki section on the check: what is wrong and how to fix it"),
   message: z.string().describe("The message in the language of the run"),
   path: z.string(),
   line: z.number().int().positive().optional(),

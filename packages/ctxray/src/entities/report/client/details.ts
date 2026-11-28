@@ -28,7 +28,12 @@ export const failureView = (app: App, failure: ReportFailure) => {
             problem.path && h("code", {}, problem.line ? `${problem.path}:${problem.line}` : problem.path),
             " ",
             t(problem.key, problem.params as Record<string, string>),
-            problem.rule && h("span", { class: "chip" }, problem.rule),
+            problem.rule &&
+              h(
+                "a",
+                { class: "chip", href: t("lint.docs", { rule: problem.rule }), target: "_blank", rel: "noopener" },
+                problem.rule,
+              ),
           ),
         ),
       ),

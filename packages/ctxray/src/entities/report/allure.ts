@@ -1,5 +1,5 @@
 import type { Report } from "#shared/contract/index.ts";
-import { cellsOf, failureText, titleOf } from "./cells.ts";
+import { cellsOf, failureText, type Label, titleOf } from "./cells.ts";
 
 const STATUS = {
   passed: "passed",
@@ -13,7 +13,7 @@ const hash = (text: string) => new Bun.CryptoHasher("md5").update(text).digest("
 
 // allure-results: a result file per test and harness, the categories ctxray's statuses fall into, and the
 // run's environment. Allure TestOps and `allure generate` read the folder as it is.
-export const toAllure = (report: Report, label: (key: string) => string): Record<string, string> => {
+export const toAllure = (report: Report, label: Label): Record<string, string> => {
   const files: Record<string, string> = {};
   const stop = Date.parse(report.createdAt);
   for (const { test, cell } of cellsOf(report)) {

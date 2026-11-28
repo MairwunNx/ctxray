@@ -249,6 +249,13 @@ input[type="search"] {
   color: var(--text-2);
   cursor: pointer;
 }
+a.chip {
+  text-decoration: none;
+}
+a.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .chip.on {
   background: var(--accent);
   border-color: var(--accent);
