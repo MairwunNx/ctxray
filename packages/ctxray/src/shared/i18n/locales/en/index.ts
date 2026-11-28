@@ -193,6 +193,7 @@ export const en = {
     "Bidi control {codes} reorders how this line shows: a reviewer reads something other than what the model gets",
   "lint.hiddenTags": "Invisible tag characters spell “{text}” to the model, and nobody sees them",
   "lint.hiddenText": "Invisible characters {codes} sit on this line: the model reads them, you don't see them",
+  "lint.unknownField": "No harness reads “{field}”. Did you mean “{suggestion}”?",
   "lint.personalData": "Personal data sits on this line ({kind}), and every model that reads the file sees it",
   "lint.misnamed": "{harness} never reads this file. Did you mean “{expected}”?",
   "lint.letterCase":

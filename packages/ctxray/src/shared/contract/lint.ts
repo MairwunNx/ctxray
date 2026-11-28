@@ -36,6 +36,7 @@ export const LINT_RULES = [
   "secret",
   "personal-data",
   "hidden-text",
+  "unknown-field",
   "dead-rule",
   "size",
   "unread",

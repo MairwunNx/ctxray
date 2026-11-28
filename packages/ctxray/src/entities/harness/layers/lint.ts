@@ -12,6 +12,7 @@ import { dirOf, joinPath, type Project } from "../project.ts";
 import { hiddenText } from "./hidden-text.ts";
 import { absolutePaths } from "./portable.ts";
 import { secretsIn } from "./secrets.ts";
+import { unknownFields } from "./unknown-field.ts";
 
 // The Agent Skills format: lowercase letters, digits, and single hyphens, up to 64 characters.
 const PORTABLE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -133,4 +134,5 @@ export const lint = async (
   ...(await absolutePaths(project, inventory)),
   ...(await secretsIn(project, inventory, redactor)),
   ...(await hiddenText(project, inventory)),
+  ...(await unknownFields(project, inventory)),
 ];

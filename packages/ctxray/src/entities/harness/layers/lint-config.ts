@@ -59,6 +59,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.hiddenBidi": "hidden-text",
   "lint.hiddenTags": "hidden-text",
   "lint.hiddenText": "hidden-text",
+  "lint.unknownField": "unknown-field",
   "resolve.deadRule": "dead-rule",
   "resolve.deadPattern": "dead-rule",
   "size.lines": "size",
