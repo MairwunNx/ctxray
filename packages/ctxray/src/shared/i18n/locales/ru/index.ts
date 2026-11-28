@@ -197,7 +197,8 @@ export const ru: Catalog = {
   "lint.globOutside": "Glob «{pattern}» выходит из своей папки через «..» и ничему не соответствует",
   "lint.skillName":
     "Имя скилла «{name}» работает не во всех ИИ-харнессах: нужны строчные буквы, цифры и дефисы, до 64 символов",
-  "lint.duplicateSkill": "Здесь уже есть скилл с именем «{name}»: {other}",
+  "lint.duplicateSkill":
+    "Здесь уже есть скилл «{name}» с другим текстом: {other}. В зависимости от харнесса модель получит один из них или оба под одним именем",
   "lint.duplicateText": "Тот же текст, что в {other}, модель прочитает его дважды",
   "lint.brokenLink": "Ссылка на {target} никуда не ведёт",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules-RU#{rule}",

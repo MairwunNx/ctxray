@@ -166,7 +166,8 @@ export const en = {
   "lint.globOutside": "Glob “{pattern}” points outside its folder with “..”, so it matches nothing",
   "lint.skillName":
     "Skill name “{name}” works in some harnesses only: use lowercase letters, digits, and hyphens, up to 64",
-  "lint.duplicateSkill": "Another skill here has the name “{name}”: {other}",
+  "lint.duplicateSkill":
+    "Another skill here has the name “{name}” and other text: {other}. Depending on the harness, the model gets one of them or both under one name",
   "lint.duplicateText": "Same text as {other}, so the model reads it twice",
   "lint.brokenLink": "The link to {target} leads nowhere",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules#{rule}",

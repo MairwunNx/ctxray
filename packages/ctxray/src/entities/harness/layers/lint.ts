@@ -17,10 +17,8 @@ import { hookScripts } from "./hook-script.ts";
 import { mcpCommands } from "./mcp-command.ts";
 import { absolutePaths } from "./portable.ts";
 import { secretsIn } from "./secrets.ts";
+import { skillNames } from "./skill-names.ts";
 import { unknownFields } from "./unknown-field.ts";
-
-// The Agent Skills format: lowercase letters, digits, and single hyphens, up to 64 characters.
-const PORTABLE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const GLOB_KEYS: Record<GlobProblem, MessageKey> = {
   empty: "lint.globEmpty",
@@ -35,19 +33,6 @@ const badGlobs = (inventory: Inventory): Problem[] =>
       return reason === undefined ? [] : [problem(GLOB_KEYS[reason], "error", path, { pattern })];
     }),
   );
-
-// Skills of one directory share a namespace. A nested directory's skill with the same name is fine.
-const skillNames = (inventory: Inventory): Problem[] => {
-  const seen = new Map<string, string>();
-  return inventory.skills.flatMap(({ name, path, dir }) => {
-    const found: Problem[] = [];
-    if (!PORTABLE_NAME.test(name) || name.length > 64) found.push(problem("lint.skillName", "warning", path, { name }));
-    const first = seen.get(`${dir}/${name}`);
-    if (first === undefined) seen.set(`${dir}/${name}`, path);
-    else found.push(problem("lint.duplicateSkill", "warning", path, { name, other: first }));
-    return found;
-  });
-};
 
 // Two instruction files with the same text cost tokens twice and drift apart on the next edit. A symlink and
 // its target are one file, the way AGENTS.md → CLAUDE.md gives each harness its name for it.
@@ -132,7 +117,7 @@ export const lint = async (
 ): Promise<Problem[]> => [
   ...inventory.problems,
   ...badGlobs(inventory),
-  ...skillNames(inventory),
+  ...(await skillNames(project, inventory)),
   ...(await duplicateText(project, inventory)),
   ...oversized(inventory, limitsOf),
   ...(await brokenLinks(project, inventory)),
