@@ -123,13 +123,15 @@ export const openProject = async (root: string): Promise<Project> => {
     const names = await Promise.all(parts.map((_, index) => listing(parts.slice(0, index).join("/"))));
     return parts.every((part, index) => names[index]?.has(part));
   };
+  // A file that isn't there needs no listing: the harnesses ask for CLAUDE.local.md and the like in every
+  // folder, and listing each of them read 47,000 folders of a monorepo and kept their names.
   const read = async (path: string) => {
     const file = Bun.file(join(root, path));
-    return (await exactly(path)) && (await file.exists()) ? file.text() : undefined;
+    return (await file.exists()) && (await exactly(path)) ? file.text() : undefined;
   };
   // Ignored files like CLAUDE.local.md are missing from the list but still count.
   const exists = async (path: string) =>
-    known.has(path) || ((await exactly(path)) && Bun.file(join(root, path)).exists());
+    known.has(path) || ((await Bun.file(join(root, path)).exists()) && (await exactly(path)));
   const readAll = (paths: readonly string[]) => inParallel(paths, read);
   return { root, files, dirs, read, readAll, exists };
 };
