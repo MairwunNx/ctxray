@@ -89,6 +89,10 @@ jobs:
           "$claude" plugin test packages/claude-plugin
           "$claude" plugin validate --strict .
           bun scripts/plugin-zip.ts
+      # OpenCode's skill tool lists a skill's files with ripgrep, and the egress guard keeps it from downloading
+      # its own: without rg on PATH, a skill never loads.
+      - name: Install ripgrep for OpenCode
+        run: sudo apt-get install -y ripgrep
       # L4 and L5: the binary launches every harness from its cache on the mock model, with their MCP servers
       # behind its shim. CI makes the run frozen: it needs the lockfile and never installs past it.
       - name: Smoke test capture
