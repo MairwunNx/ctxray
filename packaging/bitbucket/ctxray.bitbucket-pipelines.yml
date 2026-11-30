@@ -1,0 +1,150 @@
+# ctxray in Bitbucket Pipelines. Bitbucket has no include for another file, so copy the definitions below into
+# your bitbucket-pipelines.yml and refer to the steps from your own pipelines:
+#
+#   pipelines:
+#     default:
+#       - step: *ctxray
+#     pull-requests:
+#       "**":
+#         - step: *ctxray-fix
+#     branches:
+#       main:
+#         - step: *ctxray-fix
+#
+# ctxray fix posts to Bitbucket with a repository access token with the pullrequest:write and repository:write
+# scopes. Put it in the secured repository variable CTXRAY_FIX_TOKEN.
+#
+# A pull request gets the text fixes as comments on the lines it adds, with the new text ready to copy: Bitbucket's
+# API can't post a suggestion the review applies with a click. With CTXRAY_FIX_COMMIT: "true", the pull request
+# gets a commit to its branch instead. The main branch gets a pull request from ctxray/fix: nothing ever goes to
+# the main branch itself. Without the token, the patch stays as an artifact.
+#
+# With CTXRAY_FIX_AI: "true", a harness fixes what needs the meaning of the text too, as the autofix section of
+# the config sets it up. Put the key in the secured variable autofix.apiKeyEnv names.
+#
+# In a closed network, point image at your registry's mirror of the image, or at the image harnesses.Dockerfile
+# builds.
+definitions:
+  caches:
+    ctxray:
+      key:
+        files: [ctxray.lock]
+      path: .ctxray-cache
+  steps:
+    - step: &ctxray
+        name: ctxray
+        image: ghcr.io/mairwunnx/ctxray:__VERSION__-runtime
+        caches: [ctxray]
+        script:
+          # Bitbucket caches only inside the clone.
+          - export CTXRAY_CACHE_DIR="$BITBUCKET_CLONE_DIR/.ctxray-cache"
+          - ctxray test ${CTXRAY_ARGS:-}
+        after-script:
+          - mkdir -p test-results && cp .ctxray/report/junit.xml test-results/ctxray.xml 2>/dev/null || true
+        artifacts:
+          - .ctxray/report/**
+          - test-results/**
+    - step: &ctxray-fix
+        name: ctxray fix
+        image: ghcr.io/mairwunnx/ctxray:__VERSION__-runtime
+        caches: [ctxray]
+        clone:
+          depth: full
+        script:
+          - export CTXRAY_CACHE_DIR="$BITBUCKET_CLONE_DIR/.ctxray-cache"
+          - |
+            set -u
+            api="${CTXRAY_BITBUCKET_API:-https://api.bitbucket.org/2.0}/repositories/$BITBUCKET_REPO_FULL_NAME"
+            token="${CTXRAY_FIX_TOKEN:-}"
+            call() { curl -fsS -H "Authorization: Bearer $token" -H "Content-Type: application/json" "$@"; }
+            # Every page of a list, as one JSON array.
+            all() {
+              url="$1"
+              while [ -n "$url" ]; do
+                page="$(call "$url")" || return 1
+                echo "$page" | jq -c '.values[]'
+                url="$(echo "$page" | jq -r '.next // empty')"
+              done | jq -s .
+            }
+            remote="https://x-token-auth:$token@${BITBUCKET_GIT_HTTP_ORIGIN#*://}.git"
+            bot="-c user.name=ctxray -c user.email=ctxray@bots.bitbucket.org"
+            keep_patch() { echo "ctxray fix: $1. The patch is in the step's artifacts"; }
+            pr="${BITBUCKET_PR_ID:-}"
+            commit="${CTXRAY_FIX_COMMIT:-false}"
+            suggest=""
+            base=""
+            # A pull request's clone has the main branch merged in: the fixes go to the pull request's own commit.
+            if [ -n "$pr" ]; then
+              git checkout -q --detach "$BITBUCKET_COMMIT"
+              if [ -n "$token" ] && [ "$commit" != true ]; then
+                suggest=true
+                base="$(git merge-base "$BITBUCKET_PR_DESTINATION_COMMIT" HEAD)"
+              fi
+            fi
+            ai=""
+            [ "${CTXRAY_FIX_AI:-false}" = true ] && ai="--ai"
+            # One run: the fixes go into the working tree, and the JSON says what they are, as comments too. A model
+            # runs once, however the result goes out.
+            ctxray fix --json ${suggest:+--base "$base"} $ai ${CTXRAY_FIX_ARGS:-} > ctxray-fix.json || true
+            # A pull request: a comment on each line it adds that a fix changes, and the summary as a comment.
+            if [ -n "$suggest" ] && [ "$(jq '(.suggestions | length) + (.changed | length)' ctxray-fix.json)" -gt 0 ]; then
+              # A comment already on its line isn't posted again, and the summary gets updated, not repeated.
+              comments="$(all "$api/pullrequests/$pr/comments?pagelen=100" || echo '[]')"
+              jq -c --argjson comments "$comments" '.suggestions[] | {
+                content: {raw: ("ctxray fix suggests:\n\n```\n" + .replacement + "```")},
+                inline: ({path, to: .line} + (if .startLine < .line then {start_to: .startLine} else {} end))
+              } | select(. as $one | $comments | any(.[]; .content.raw == $one.content.raw
+                and .inline.path == $one.inline.path and .inline.to == $one.inline.to) | not)' ctxray-fix.json |
+                while read -r one; do
+                  echo "$one" | call -X POST --data @- "$api/pullrequests/$pr/comments" > /dev/null ||
+                    echo "ctxray fix: Bitbucket refused a comment"
+                done
+              summary="$(echo "$comments" | jq -r '[.[] | select(.inline == null and (.content.raw | startswith("**ctxray fix**")))][0].id // empty')"
+              if [ -n "$summary" ]; then
+                jq '{content: {raw: .summary}}' ctxray-fix.json | call -X PUT --data @- "$api/pullrequests/$pr/comments/$summary" > /dev/null || true
+              else
+                jq '{content: {raw: .summary}}' ctxray-fix.json | call -X POST --data @- "$api/pullrequests/$pr/comments" > /dev/null || true
+              fi
+            fi
+            # The files the fixes changed, the new ones a model wrote included, and nothing else of the clone.
+            git add -u
+            jq -r '.changed[]?' ctxray-fix.json | while read -r file; do [ -e "$file" ] && git add -- "$file"; done
+            git diff --cached --binary -M > ctxray-fix.patch
+            [ -s ctxray-fix.patch ] || exit 0
+            if [ -z "$token" ]; then
+              keep_patch "CTXRAY_FIX_TOKEN isn't set"
+            elif [ -n "$pr" ]; then
+              if [ "$commit" = true ]; then
+                git $bot commit -qm "fix: what ctxray fix found" &&
+                  git push -q "$remote" "HEAD:refs/heads/$BITBUCKET_BRANCH" || keep_patch "the token can't push"
+              else
+                keep_patch "the comments cover the text, the rest needs the patch"
+              fi
+            elif [ "${BITBUCKET_BRANCH:-}" = "$(call "$api" | jq -r '.mainbranch.name // empty')" ]; then
+              git switch -qC ctxray/fix
+              if git $bot commit -qm "fix: what ctxray fix found on $BITBUCKET_BRANCH" && git push -qf "$remote" ctxray/fix; then
+                open="$(call -G --data-urlencode 'q=source.branch.name="ctxray/fix" AND state="OPEN"' "$api/pullrequests" |
+                  jq -r '.values[0].id // empty')"
+                if [ -n "$open" ]; then
+                  jq '{description: .summary}' ctxray-fix.json | call -X PUT --data @- "$api/pullrequests/$open" > /dev/null
+                else
+                  jq --arg target "$BITBUCKET_BRANCH" '{title: "ctxray fix", description: .summary,
+                    source: {branch: {name: "ctxray/fix"}}, destination: {branch: {name: $target}}, close_source_branch: true}' ctxray-fix.json |
+                    call -X POST --data @- "$api/pullrequests" > /dev/null || keep_patch "the token can't open a pull request"
+                fi
+              else
+                keep_patch "the token can't push ctxray/fix"
+              fi
+            else
+              keep_patch "this branch is neither a pull request nor the main branch"
+            fi
+        artifacts:
+          - ctxray-fix.patch
+          - ctxray-fix.json
+
+pipelines:
+  default:
+    - step: *ctxray
+  pull-requests:
+    "**":
+      - step: *ctxray-fix

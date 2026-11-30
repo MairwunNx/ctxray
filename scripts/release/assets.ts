@@ -1,5 +1,5 @@
 // The files a GitHub release carries: one archive per platform, which is also its offline bundle (the binary,
-// the JSON Schemas, the GitLab template, and the Claude Code plugin), the same extras on their own, and SHA256SUMS.
+// the JSON Schemas, the GitLab and Bitbucket templates, and the Claude Code plugin), the same extras on their own, and SHA256SUMS.
 import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -7,7 +7,12 @@ import { $ } from "bun";
 import { archive, exe, type Target } from "./targets.ts";
 
 // Extras every archive carries next to the binary, and the release carries on their own.
-export const EXTRAS = ["ctxray.gitlab-ci.yml", "harnesses.Dockerfile", "ctxray-claude-plugin.zip"] as const;
+export const EXTRAS = [
+  "ctxray.gitlab-ci.yml",
+  "ctxray.bitbucket-pipelines.yml",
+  "harnesses.Dockerfile",
+  "ctxray-claude-plugin.zip",
+] as const;
 
 export const packArchive = async (target: Target, binary: string, assets: string, schemas: string) => {
   const stage = await mkdtemp(join(tmpdir(), "ctxray-archive-"));

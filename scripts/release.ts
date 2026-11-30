@@ -44,6 +44,11 @@ for (const [name, schema] of Object.entries(jsonSchemas())) {
 const plugin = (await $`bun scripts/plugin-zip.ts`.text()).trim();
 await cp(plugin, join(assets, "ctxray-claude-plugin.zip"));
 await stamp("packaging/gitlab/ctxray.gitlab-ci.yml", join(assets, "ctxray.gitlab-ci.yml"), version);
+await stamp(
+  "packaging/bitbucket/ctxray.bitbucket-pipelines.yml",
+  join(assets, "ctxray.bitbucket-pipelines.yml"),
+  version,
+);
 await stamp("packaging/docker/harnesses.Dockerfile", join(assets, "harnesses.Dockerfile"), version);
 await cp("packaging/install.sh", join(assets, "install.sh"));
 await cp("packaging/install.ps1", join(assets, "install.ps1"));
