@@ -10,7 +10,7 @@ COPY --chmod=755 ${TARGETARCH}/ctxray /usr/local/bin/ctxray
 WORKDIR /work
 ENTRYPOINT ["ctxray"]
 
-FROM node:24-trixie-slim AS runtime
+FROM node:26-trixie-slim AS runtime
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates git \
   && rm -rf /var/lib/apt/lists/*

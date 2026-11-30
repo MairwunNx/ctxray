@@ -45,6 +45,7 @@ L1 now catches the files a harness silently skips, and the secrets nobody meant 
 - 🧹 **No leftovers after a capture.** ctxray ends the harness's whole process group, so Cursor CLI's helpers no longer pile up over hundreds of sessions.
 - 🍞 **Bun 1.4.5.** The binaries and the images are built with Bun 1.4.5, and the npm package needs it.
 - 📚 **Fresher libraries.** ctxray ships with marked 18.3.0 and ignore 7.0.17.
+- 🐳 **Node 26 in the runtime image.** `ctxray:<version>-runtime` now runs the harnesses on Node 26, the current LTS.
 
 ## 0.1.0
 
