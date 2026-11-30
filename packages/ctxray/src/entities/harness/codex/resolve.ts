@@ -1,5 +1,5 @@
 import type { Instruction, Inventory } from "../inventory.ts";
-import { codexStaticListing, listedEntry } from "../listing.ts";
+import { codexStaticListing, type Listing, listedEntry } from "../listing.ts";
 import { chainTo } from "../project.ts";
 import {
   createRules,
@@ -24,19 +24,36 @@ export const withinBudget = (chain: readonly Instruction[], budget: number) => {
   return kept;
 };
 
+// What the chain and the listing come to for a cwd. The files the agent works with change neither, and a glob
+// in resolve() asks once per file: 50,000 files built the same listing 50,000 times.
+type Fixed = { kept: ReturnType<typeof withinBudget>; skills: Inventory["skills"]; listing: Listing };
+const fixedOf = new WeakMap<Inventory, Map<string, Fixed>>();
+
+const fixed = (inventory: Inventory, cwd: string): Fixed => {
+  const known = fixedOf.get(inventory) ?? new Map<string, Fixed>();
+  fixedOf.set(inventory, known);
+  const found = known.get(cwd);
+  if (found) return found;
+  const chain = chainTo(cwd);
+  const files = chain.flatMap((dir) => inventory.instructions.filter((file) => file.dir === dir));
+  // `.agents/skills` from the cwd up to the root, plus the project's `.codex/skills`.
+  const skills = inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir));
+  const made = {
+    kept: withinBudget(files, inventory.budget ?? Number.POSITIVE_INFINITY),
+    skills,
+    listing: codexStaticListing(skills),
+  };
+  known.set(cwd, made);
+  return made;
+};
+
 // Emulates Codex 0.169 (ADR 0006): the AGENTS.md chain from the root down to the cwd is fixed at session
 // start, so the files the agent works with change nothing.
 export const resolveCodex = (inventory: Inventory, { cwd }: Scope): StaticLoadout => {
-  const chain = chainTo(cwd);
   const counter = tokenCounterOf("codex");
   const { rules, add } = createRules(counter);
-  const files = chain.flatMap((dir) => inventory.instructions.filter((file) => file.dir === dir));
-  for (const { instruction, text } of withinBudget(files, inventory.budget ?? Number.POSITIVE_INFINITY)) {
-    add(instruction.path, "always", "cwd", text);
-  }
-  // `.agents/skills` from the cwd up to the root, plus the project's `.codex/skills`.
-  const skills = inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir));
-  const listing = codexStaticListing(skills);
+  const { kept, skills, listing } = fixed(inventory, cwd);
+  for (const { instruction, text } of kept) add(instruction.path, "always", "cwd", text);
   return withTokens(
     {
       harness: "codex",
