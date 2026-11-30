@@ -33,9 +33,9 @@
     "braces": "3.0.3",
     "elysia": "1.4.32",
     "gpt-tokenizer": "4.1.2",
-    "ignore": "7.0.14",
+    "ignore": "7.0.17",
     "ink": "8.0.0",
-    "marked": "18.2.0",
+    "marked": "18.3.0",
     "p-map": "7.1.1",
     "react": "19.3.1",
     "typed-inject": "5.0.0",
@@ -43,6 +43,6 @@
   },
   "devDependencies": {
     "@types/braces": "3.0.5",
-    "@types/react": "19.3.0"
+    "@types/react": "19.3.3"
   }
 }
