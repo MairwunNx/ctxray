@@ -333,6 +333,7 @@ export const ru: Catalog = {
   "corpus.invalid": "{file} должен экспортировать positive и negative — списки строк",
   "resolve.noAdapter": "ctxray пока не читает файлы {harness}",
   "resolve.noFolder": "Папки {dir} в проекте нет",
+  "resolve.noFiles": "Под «{pattern}» не подходит ни один файл проекта",
   "expect.failed": "{call}",
   "expect.expected": "Ожидалось",
   "expect.notExpected": "Не ожидалось",
@@ -347,6 +348,8 @@ export const ru: Catalog = {
     "{matcher} принимает loadout, шаг сессии, то, что шаг добавил, прогон или прогоны, а не {received}",
   "expect.thresholdRuns": "{matcher} принимает порог только для прогонов test.activate()",
   "expect.extra": "Загрузилось ещё",
+  "expect.files": "Для файлов",
+  "expect.sampled": "Проверено файлов",
   "capture.noAdapter": "ctxray пока не умеет запускать {harness}",
   "capture.noRuntime": "{harness} работает на {runtime}: установите {runtime} и добавьте в PATH",
   "capture.notInstalled":

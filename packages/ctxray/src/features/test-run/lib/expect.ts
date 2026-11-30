@@ -1,11 +1,12 @@
 import type { HarnessId } from "#shared/contract/index.ts";
+import { isGlob } from "#shared/glob/index.ts";
 import type { Threshold } from "#shared/stats/index.ts";
-import { contentsOf } from "./contents.ts";
+import { contentsOf, eachOf } from "./contents.ts";
 import { contentsOfRun } from "./contents-run.ts";
 import { captureMatchers } from "./expect-capture.ts";
 import { judgeRuns } from "./expect-runs.ts";
 import { CheckFailure, type FailureLine, fail, show } from "./failure.ts";
-import { compile, evaluate, shownOf, type Verb } from "./match.ts";
+import { type Compiled, compile, evaluate, shownOf, type Verb } from "./match.ts";
 import { isRun, isRunList } from "./runs.ts";
 import { currentCell } from "./scope.ts";
 import type { Target } from "./selectors.ts";
@@ -18,11 +19,13 @@ const idOf = (entry: unknown) => {
   return String(path ?? name ?? "");
 };
 
+// A glob holds when any entry matches it: `toInclude("**/capabilities/*.kt")`.
 const matchesId = (entry: unknown, id: string) => {
-  if (typeof entry === "string") return entry === id;
-  const { path, name } = (entry ?? {}) as { path?: unknown; name?: unknown };
-  return path === id || name === id;
+  const ids = typeof entry === "string" ? [entry] : [idOf(entry), String((entry as { name?: unknown })?.name ?? "")];
+  return isGlob(id) ? ids.some((one) => new Bun.Glob(id).match(one)) : ids.includes(id);
 };
+
+const SHOWN = 5;
 
 const isEntryList = (value: unknown): value is unknown[] =>
   Array.isArray(value) && typeof (value as { get?: unknown }).get === "function";
@@ -52,6 +55,8 @@ const matchers = (actual: unknown, negated: boolean) => {
     const compiled = compile(scope, target);
     if (isRunList(actual)) return judgeRuns(actual, verb, compiled, negated, threshold);
     if (threshold) fail("expect.thresholdRuns", { matcher: `${verb}()` });
+    const each = eachOf(actual);
+    if (each) return presenceEach(verb, compiled, each);
     const contents =
       (isRun(actual) ? contentsOfRun(actual, scope) : contentsOf(actual)) ??
       fail("expect.notLoadout", { matcher: `${verb}()`, received: show(actual) });
@@ -64,6 +69,23 @@ const matchers = (actual: unknown, negated: boolean) => {
         ? [{ label: "expect.extra" as const, value: outcome.extra.join(", ") }]
         : []),
       { label: "expect.received", value: shownOf(contents, verb) },
+    ]);
+  };
+
+  // `resolve("app/**/payments/**")`: the check holds for each file, and the failure names the files it didn't.
+  const presenceEach = (verb: Verb, compiled: Compiled, found: NonNullable<ReturnType<typeof eachOf>>) => {
+    const { files: each, matched } = found;
+    const failed = each.filter(({ contents }) => {
+      const outcome = evaluate(compiled, contents, verb);
+      return negated ? outcome.any : !outcome.all;
+    });
+    const shown = failed.slice(0, SHOWN).map(({ file }) => file);
+    const more = failed.length > SHOWN ? [`… ${failed.length - SHOWN}`] : [];
+    // `check` flips the plain verdict for `.not`: in plain terms a file that broke `.not` is one where it held.
+    check(negated ? failed.length > 0 : failed.length === 0, `${verb}(${compiled.label})`, () => [
+      { label: "expect.files", value: [...shown, ...more].join(", ") },
+      ...(matched > each.length ? [{ label: "expect.sampled" as const, value: `${each.length} / ${matched}` }] : []),
+      ...(failed[0] ? [{ label: "expect.received" as const, value: shownOf(failed[0].contents, verb) }] : []),
     ]);
   };
 

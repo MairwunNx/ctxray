@@ -45,7 +45,7 @@ const listOf = <T>(value: T | readonly T[] | undefined): readonly T[] | undefine
 const isWithin = (path: string, dir: string) => dir === "" || path === dir || path.startsWith(`${dir}/`);
 
 // Evenly spread over the list, so a sample of 3 out of 300 files isn't three neighbours.
-const spread = (files: readonly string[], sample: number | undefined) =>
+export const spread = (files: readonly string[], sample: number | undefined) =>
   sample === undefined || sample >= files.length
     ? [...files]
     : Array.from({ length: sample }, (_, index) => files[Math.floor((index * files.length) / sample)] ?? "");

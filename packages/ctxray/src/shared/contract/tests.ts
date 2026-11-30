@@ -87,7 +87,14 @@ export const DeclarativeTest = z.discriminatedUnion("layer", [
     ...base,
     layer: z.literal("L3"),
     cwd: z.string().optional(),
-    files: Ids.optional(),
+    files: Ids.optional().describe("Files the agent works with: with a glob, every matching file on its own"),
+    except: Ids.optional().describe("Files a glob in `files` leaves out"),
+    sample: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe("At most this many of the files a glob matches, 1000 by default"),
     expect: LoadoutExpect,
   }),
   z.strictObject({ ...base, layer: z.literal("L4"), cwd: z.string().optional(), expect: LoadoutExpect }),

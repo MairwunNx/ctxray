@@ -1,14 +1,15 @@
 import { join, posix } from "node:path";
 import { STATIC_ADAPTERS, type StaticLoadout } from "#entities/harness/index.ts";
 import type { CommandEntry, HarnessId, McpServer, RuleEntry, SkillEntry } from "#shared/contract/index.ts";
-import { attachContents, contentsOfLoadout } from "./contents.ts";
+import { attachContents, attachEach, contentsOfLoadout } from "./contents.ts";
 import { fail } from "./failure.ts";
+import { expandFiles, type FilesRequest } from "./resolve-files.ts";
 import type { CellScope } from "./scope.ts";
 import { attachSnapshot, snapshotOf } from "./snapshot.ts";
 import { type Tokens, tokensOf } from "./tokens.ts";
 
-// Both relative to the project root: the suite's fixture, or the repository.
-export type ResolveRequest = { cwd?: string; files?: readonly string[] };
+// Relative to the project root: the suite's fixture, or the repository. A string is `files`.
+export type ResolveRequest = { cwd?: string } & FilesRequest;
 
 // An array with lookup by path or name: `loadout.rules.get(".claude/rules/payments.md").reason`.
 export type EntryList<T> = T[] & { get: (id: string) => T };
@@ -72,15 +73,23 @@ const normal = (path: string) => {
 // L3: what the harness would load for this cwd and these files, predicted from the project's files alone.
 export const resolveIn =
   (scope: CellScope) =>
-  async ({ cwd = "", files = [] }: ResolveRequest = {}): Promise<ResolvedLoadout> => {
+  async (request: ResolveRequest | string = {}): Promise<ResolvedLoadout> => {
+    const { cwd = "", ...wanted } = typeof request === "string" ? { files: request } : request;
     const adapter = STATIC_ADAPTERS[scope.harness] ?? fail("resolve.noAdapter", { harness: scope.harness });
     const dir = normal(cwd);
     const { project } = scope.workspace;
     if (dir.startsWith("..") || (dir !== "" && !project.dirs.includes(dir))) fail("resolve.noFolder", { dir: cwd });
-    const paths = files.map(normal).filter((path) => !path.startsWith(".."));
-    const loadout = adapter.resolve(scope.inventory, { cwd: dir, files: paths });
-    for (const rule of loadout.rules) scope.seen.add(join(project.root, rule.path));
-    for (const skill of [...loadout.skills.listed, ...loadout.skills.loaded])
-      scope.seen.add(join(project.root, skill.path));
-    return toView(loadout, paths);
+    const expanded = expandFiles(project.files, wanted);
+    const paths = expanded.files.map(normal).filter((path) => !path.startsWith(".."));
+    const resolveFor = (files: readonly string[]) => {
+      const loadout = adapter.resolve(scope.inventory, { cwd: dir, files: [...files] });
+      for (const rule of loadout.rules) scope.seen.add(join(project.root, rule.path));
+      for (const skill of [...loadout.skills.listed, ...loadout.skills.loaded])
+        scope.seen.add(join(project.root, skill.path));
+      return loadout;
+    };
+    const view = toView(resolveFor(paths), paths);
+    if (!expanded.each) return view;
+    const each = paths.map((file) => ({ file, contents: contentsOfLoadout(resolveFor([file])) }));
+    return attachEach(view, each, expanded.matched);
   };

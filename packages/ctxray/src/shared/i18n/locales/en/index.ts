@@ -293,6 +293,7 @@ export const en = {
   "corpus.invalid": "{file} must export positive and negative prompts as lists of strings",
   "resolve.noAdapter": "ctxray can't read the files of {harness} yet",
   "resolve.noFolder": "Folder {dir} doesn't exist in the project",
+  "resolve.noFiles": "“{pattern}” matches no file of the project",
   "expect.failed": "{call}",
   "expect.expected": "Expected",
   "expect.notExpected": "Expected not",
@@ -307,6 +308,8 @@ export const en = {
     "{matcher} takes a loadout, a session step, what a step added, a run, or the runs, not {received}",
   "expect.thresholdRuns": "{matcher} takes a threshold only for the runs of test.activate()",
   "expect.extra": "Also loaded",
+  "expect.files": "For files",
+  "expect.sampled": "Files checked",
   "capture.noAdapter": "ctxray can't launch {harness} yet",
   "capture.noRuntime": "{harness} runs on {runtime}: install {runtime} and put it on PATH",
   "capture.notInstalled":

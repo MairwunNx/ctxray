@@ -80,7 +80,12 @@ export const registerDeclarative = (text: string) => {
         if (item.layer === "L3") {
           test.resolve(item.name, options, async ({ resolve }) =>
             checkLoadout(
-              await resolve({ ...(item.cwd && { cwd: item.cwd }), ...(item.files && { files: item.files }) }),
+              await resolve({
+                ...(item.cwd && { cwd: item.cwd }),
+                ...(item.files && { files: item.files }),
+                ...(item.except && { except: item.except }),
+                ...(item.sample !== undefined && { sample: item.sample }),
+              }),
               item.expect,
             ),
           );

@@ -33,7 +33,9 @@ export type TestOptions = {
 export type SuiteOptions = { fixture?: string }; // a project folder, relative to the test file
 
 export type BaseContext = { harness: HarnessId };
-export type ResolveContext = BaseContext & { resolve: (request?: ResolveRequest) => Promise<ResolvedLoadout> };
+export type ResolveContext = BaseContext & {
+  resolve: (request?: ResolveRequest | string) => Promise<ResolvedLoadout>;
+};
 // L4: launch the harness, take its first request. L5: drive a session turn by turn.
 export type AssembleContext = BaseContext & { assemble: (request?: SessionRequest) => Promise<CapturedRequest> };
 export type WireContext = BaseContext & { session: Session; startSession: (request?: SessionRequest) => Session };

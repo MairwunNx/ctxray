@@ -38,3 +38,16 @@ export const attachContents = <T extends object>(view: T, contents: Contents): T
 
 export const contentsOf = (value: unknown) =>
   typeof value === "object" && value !== null ? attached.get(value) : undefined;
+
+// A loadout of every file a glob matched, each on its own: a check holds when it holds for each file.
+export type EachFile = { file: string; contents: Contents };
+const perFile = new WeakMap<object, { files: readonly EachFile[]; matched: number }>();
+
+// `matched`: how many files the glob matched, of which `files` are the sample.
+export const attachEach = <T extends object>(view: T, files: readonly EachFile[], matched: number): T => {
+  perFile.set(view, { files, matched });
+  return view;
+};
+
+export const eachOf = (value: unknown) =>
+  typeof value === "object" && value !== null ? perFile.get(value) : undefined;
