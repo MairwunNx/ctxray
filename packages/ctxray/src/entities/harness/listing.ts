@@ -60,8 +60,16 @@ export const claudeListing = (skills: readonly ListedSkill[], budget = CLAUDE_LI
 // than 1,024 characters is cut first.
 export const CODEX_LISTING_TOKENS = Math.floor((272_000 * 2) / 100);
 const CODEX_DESCRIPTION = 1024;
-const bytes = (text: string) => new TextEncoder().encode(text).length;
+const utf8 = new TextEncoder();
+const bytes = (text: string) => utf8.encode(text).length;
 const cost = (line: string) => Math.ceil(bytes(`${line}\n`) / 4);
+// The UTF-8 length of one character of a spread string. A lone surrogate becomes U+FFFD: three bytes.
+const charBytes = (char: string) => {
+  const code = char.codePointAt(0) ?? 0;
+  if (code < 0x80) return 1;
+  if (code < 0x800) return 2;
+  return code < 0x10000 ? 3 : 4;
+};
 
 const codexDescription = (description: string) =>
   [...description].length > CODEX_DESCRIPTION
@@ -98,16 +106,22 @@ export const codexListing = (skills: readonly ListedSkill[], budget = CODEX_LIST
   }
   const chars = skills.map(() => 0);
   const spent = [...minimum];
+  // A line with a description costs its frame, the newline included, plus the description's bytes. Each added
+  // character adds its own bytes, so the round never encodes a whole line again: it did once per character.
+  const frame = skills.map((skill) => bytes(`${codexLine(skill, "x")}\n`) - 1);
+  const kept = skills.map(() => 0);
   let left = budget - minimumCost;
   for (let changed = true; changed; ) {
     changed = false;
-    skills.forEach((skill, index) => {
+    skills.forEach((_, index) => {
       const description = descriptions[index] as string[];
       if ((chars[index] as number) >= description.length) return;
-      const next = cost(codexLine(skill, description.slice(0, (chars[index] as number) + 1).join("")));
+      const grown = (kept[index] as number) + charBytes(description[chars[index] as number] as string);
+      const next = Math.ceil(((frame[index] as number) + grown) / 4);
       const delta = next - (spent[index] as number);
       if (delta > left) return;
       chars[index] = (chars[index] as number) + 1;
+      kept[index] = grown;
       spent[index] = next;
       left -= delta;
       changed = true;
