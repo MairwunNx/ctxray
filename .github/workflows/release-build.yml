@@ -75,7 +75,6 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-latest, mode: action }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, mode: action }
-          - { target: darwin-arm64, runner: macos-latest, mode: action }
           - { target: darwin-x64, runner: macos-15-intel, mode: action }
           - { target: windows-x64, runner: windows-latest, mode: action }
           - { target: windows-arm64, runner: windows-11-arm, mode: action }
