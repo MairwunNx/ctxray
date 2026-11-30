@@ -26,8 +26,7 @@ const foundOf = (args: unknown[]): Found => {
 };
 
 const apply = (text: string, pattern: Pattern) => {
-  const { id, regex, accept, keywords, secret } = pattern;
-  if (keywords && !keywords.some((keyword) => text.toLowerCase().includes(keyword))) return text;
+  const { id, regex, accept, secret } = pattern;
   return text.replace(regex, (...args: unknown[]) => {
     const found = foundOf(args);
     if (accept && !accept(found.match)) return found.match;
@@ -45,7 +44,20 @@ export const createRedactor = (extra: readonly RegExp[] = []): Redactor => {
     ...extra.map((regex) => ({ id: "custom", regex: global(regex) })),
   ];
 
-  const text = (value: string) => patterns.reduce(apply, value);
+  // A pattern with keywords runs only on a text that holds one of them. The lower-case text gets made once and
+  // again only after a pattern changed the text: once per keyword, it took most of the time L1 spent.
+  const text = (value: string) => {
+    let current = value;
+    let lower = value.toLowerCase();
+    for (const pattern of patterns) {
+      if (pattern.keywords && !pattern.keywords.some((keyword) => lower.includes(keyword))) continue;
+      const next = apply(current, pattern);
+      if (next === current) continue;
+      current = next;
+      lower = next.toLowerCase();
+    }
+    return current;
+  };
 
   const walk = (value: unknown): unknown => {
     if (typeof value === "string") return text(value);
