@@ -74,12 +74,8 @@ jobs:
       matrix:
         include:
           - { target: linux-x64, runner: ubuntu-latest, mode: action }
-          - { target: linux-arm64, runner: ubuntu-24.04-arm, mode: action }
-          - { target: darwin-x64, runner: macos-15-intel, mode: action }
           - { target: windows-x64, runner: windows-latest, mode: action }
-          - { target: windows-arm64, runner: windows-11-arm, mode: action }
           - { target: linux-x64-musl, runner: ubuntu-latest, mode: alpine }
-          - { target: linux-arm64-musl, runner: ubuntu-24.04-arm, mode: alpine }
           - { target: linux-x64-baseline, runner: ubuntu-latest, mode: archive }
     runs-on: ${{ matrix.runner }}
     env:
