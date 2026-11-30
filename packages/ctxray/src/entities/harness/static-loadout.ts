@@ -46,9 +46,11 @@ export const tokenCounterOf = (harness: HarnessId): TokenCounter => counterFor(f
 
 export const createRules = (counter: TokenCounter) => {
   const rules: RuleEntry[] = [];
+  const added = new Set<string>();
   const add = (path: string, activation: Activation, reason: string, text: string) => {
-    if (!rules.some((rule) => rule.path === path))
-      rules.push({ path, activation, reason, tokens: counter.count(text) });
+    if (added.has(path)) return;
+    added.add(path);
+    rules.push({ path, activation, reason, tokens: counter.count(text) });
   };
   return { rules, add };
 };

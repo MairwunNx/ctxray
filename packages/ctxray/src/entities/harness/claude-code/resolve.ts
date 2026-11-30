@@ -24,6 +24,10 @@ export const resolveClaudeCode = (inventory: Inventory, { cwd, files }: Scope): 
   const below = new Set(files.flatMap(parentDirs).filter((dir) => dir !== cwd && isInside(dir, cwd)));
   const agentsMode = !instructions.some((file) => isClaudeFile(file) && chain.includes(file.dir));
   const counter = tokenCounterOf("claude-code");
+  // Lookups by folder and path: a glob resolves once per file, and a scan of every instruction for each folder
+  // of each file made a monorepo's worth of files take seconds.
+  const byDir = Map.groupBy(instructions, (file) => file.dir);
+  const byPath = new Map(instructions.map((file) => [file.path, file]));
   const { rules, add: addRule } = createRules(counter);
 
   // Claude Code 2.1.311 expands `@imports` only for files in the cwd and below it: a CLAUDE.md above the cwd
@@ -38,12 +42,12 @@ export const resolveClaudeCode = (inventory: Inventory, { cwd, files }: Scope): 
     addRule(instruction.path, activation, reason, dropBlockComments(instruction.text));
     if (!expands) return;
     for (const path of instruction.imports) {
-      const imported = instructions.find((candidate) => candidate.path === path);
+      const imported = byPath.get(path);
       if (imported) add(imported, activation, `import:${instruction.path}`, true);
     }
   };
   const at = (dir: string, kind: Instruction["kind"]) =>
-    instructions.filter((file) => file.dir === dir && file.kind === kind && (kind !== "rule" || !file.globs));
+    (byDir.get(dir) ?? []).filter((file) => file.kind === kind && (kind !== "rule" || !file.globs));
   // One directory's files in Claude Code's order: CLAUDE.md, unconditional rules, CLAUDE.local.md.
   // AGENTS.md stands in where the directory has no CLAUDE.md of its own and the session reads AGENTS.md.
   const load = (dir: string, activation: Activation, reason: string) => {

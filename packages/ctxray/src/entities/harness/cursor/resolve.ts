@@ -20,7 +20,9 @@ export const resolveCursor = (inventory: Inventory, { cwd, files }: Scope): Stat
   const chain = chainTo(cwd);
   const counter = tokenCounterOf("cursor-cli");
   const { rules, add } = createRules(counter);
-  const at = (dir: string) => inventory.instructions.filter((file) => file.dir === dir);
+  // A lookup by folder: a glob resolves once per file, and each file walks its folders.
+  const byDir = Map.groupBy(inventory.instructions, (file) => file.dir);
+  const at = (dir: string) => byDir.get(dir) ?? [];
   for (const dir of chain) for (const file of at(dir).filter(always)) add(file.path, "always", "cwd", file.text);
   // The model can fetch a described rule from anywhere in the workspace, not only from the folders on the way.
   const fetchable = (dir: string) => chain.includes(dir) || isWithin(dir, cwd);
