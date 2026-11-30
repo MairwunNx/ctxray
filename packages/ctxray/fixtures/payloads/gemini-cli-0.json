@@ -1,18 +1,18 @@
 {
   "seq": 0,
-  "session": "eb0f212a",
+  "session": "a7f83216",
   "protocol": "gemini",
   "path": "/v1beta/models/gemini-2.5-flash:streamGenerateContent",
   "position": 0,
   "retries": 0,
-  "userAgent": "GeminiCLI-tui/0.70.0/gemini-2.5-flash (linux; x64; terminal)",
+  "userAgent": "GeminiCLI-tui/0.71.1/gemini-2.5-flash (linux; x64; terminal)",
   "headers": {},
   "body": {
     "contents": [
       {
         "parts": [
           {
-            "text": "<session_context>\nThis is the Gemini CLI. We are setting up the context for our chat.\nToday's date is Monday, November 23, 2026 (formatted according to the user's locale).\nMy operating system is: linux\nThe project's temporary directory is: <home>/.gemini/tmp/app\n- **Workspace Directories:**\n  - <work>/app\n- **Directory Structure:**\n\nShowing up to 200 items (files + folders).\n\n<work>/app/\n├───AGENTS.md\n├───build.gradle.kts\n├───CLAUDE.md\n├───.agents/\n│   └───skills/\n│       └───android-build/\n│           └───SKILL.md\n├───.claude/\n│   └───skills/\n│       └───android-build/\n│           └───SKILL.md\n├───.gemini/\n│   └───settings.json\n└───src/\n    └───main/\n        └───kotlin/\n            ├───payments/\n            │   ├───AGENTS.md\n            │   ├───Charge.kt\n            │   ├───CLAUDE.md\n            │   └───.gemini/\n            │       └───settings.json\n            └───web/\n                └───Page.kt\n\n\n<loaded_context>\n<project_context>\n--- Context from: <work>/AGENTS.md ---\n# Payments app\n\nBuild with Gradle. Never log card numbers.\n\n⟦ctx:AGENTS.md⟧\n--- End of Context from: <work>/AGENTS.md ---\n\n--- Context from: <work>/app/AGENTS.md ---\n# App module\n\nKeep Android code in Kotlin.\n\n⟦ctx:app/AGENTS.md⟧\n--- End of Context from: <work>/app/AGENTS.md ---\n\nThe following are instructions provided by the tool server 'github':\n---[start of server instructions]---\nUse the github tools for issues and pull requests of the payments repositories.\n---[end of server instructions]---\n\nThe following are instructions provided by the tool server 'jira':\n---[start of server instructions]---\nUse the jira tools to look up tickets of the PAY project.\n---[end of server instructions]---\n</project_context>\n</loaded_context>\n</session_context>"
+            "text": "<session_context>\nThis is the Gemini CLI. We are setting up the context for our chat.\nToday's date is Monday, November 30, 2026 (formatted according to the user's locale).\nMy operating system is: linux\nThe project's temporary directory is: <home>/.gemini/tmp/app\n- **Workspace Directories:**\n  - <work>/app\n- **Directory Structure:**\n\nShowing up to 200 items (files + folders).\n\n<work>/app/\n├───AGENTS.md\n├───build.gradle.kts\n├───CLAUDE.md\n├───.agents/\n│   └───skills/\n│       └───android-build/\n│           └───SKILL.md\n├───.claude/\n│   └───skills/\n│       └───android-build/\n│           └───SKILL.md\n├───.gemini/\n│   └───settings.json\n└───src/\n    └───main/\n        └───kotlin/\n            ├───payments/\n            │   ├───AGENTS.md\n            │   ├───Charge.kt\n            │   ├───CLAUDE.md\n            │   └───.gemini/\n            │       └───settings.json\n            └───web/\n                └───Page.kt\n\n\n<loaded_context>\n<project_context>\n--- Context from: <work>/AGENTS.md ---\n# Payments app\n\nBuild with Gradle. Never log card numbers.\n\n⟦ctx:AGENTS.md⟧\n--- End of Context from: <work>/AGENTS.md ---\n\n--- Context from: <work>/app/AGENTS.md ---\n# App module\n\nKeep Android code in Kotlin.\n\n⟦ctx:app/AGENTS.md⟧\n--- End of Context from: <work>/app/AGENTS.md ---\n\nThe following are instructions provided by the tool server 'github':\n---[start of server instructions]---\nUse the github tools for issues and pull requests of the payments repositories.\n---[end of server instructions]---\n\nThe following are instructions provided by the tool server 'jira':\n---[start of server instructions]---\nUse the jira tools to look up tickets of the PAY project.\n---[end of server instructions]---\n</project_context>\n</loaded_context>\n</session_context>"
           },
           {
             "text": "Wait for instructions."
