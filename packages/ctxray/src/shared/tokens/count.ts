@@ -19,9 +19,7 @@ export type ModelFamily = "google" | "anthropic" | "other";
 export const isCalibrated = (family: ModelFamily) =>
   family !== "anthropic" || ANTHROPIC_CALIBRATION.status === "measured";
 
-// Google's models count with the Gemma vocabulary, Claude with o200k scaled by the measured factors, every
-// other one with plain o200k. Without the vocabulary or the factors, o200k.
-export const counterFor = (family: ModelFamily): TokenCounter => {
+const counterOf = (family: ModelFamily): TokenCounter => {
   if (family === "anthropic") return calibratedCounter(O200K, ANTHROPIC_CALIBRATION) ?? O200K;
   if (family !== "google") return O200K;
   const gemma = gemmaTokenizer();
@@ -30,4 +28,37 @@ export const counterFor = (family: ModelFamily): TokenCounter => {
     method: GEMMA_METHOD,
     count: (text) => (text === "" ? 0 : gemma.encode(text, { add_special_tokens: false }).ids.length),
   };
+};
+
+// A glob in resolve() builds a loadout per file, and each one counts the same rules again: 70,000 files counted
+// every rule 70,000 times. A count depends on the text alone, so it's kept, up to this many characters of text.
+const REMEMBERED_CHARS = 32 * 1024 * 1024;
+const counters = new Map<ModelFamily, TokenCounter>();
+
+const remembering = (counter: TokenCounter): TokenCounter => {
+  const counts = new Map<string, number>();
+  let chars = 0;
+  return {
+    method: counter.method,
+    count: (text) => {
+      const known = counts.get(text);
+      if (known !== undefined) return known;
+      const count = counter.count(text);
+      if (chars + text.length > REMEMBERED_CHARS) {
+        counts.clear();
+        chars = 0;
+      }
+      counts.set(text, count);
+      chars += text.length;
+      return count;
+    },
+  };
+};
+
+// Google's models count with the Gemma vocabulary, Claude with o200k scaled by the measured factors, every
+// other one with plain o200k. Without the vocabulary or the factors, o200k.
+export const counterFor = (family: ModelFamily): TokenCounter => {
+  const counter = counters.get(family) ?? remembering(counterOf(family));
+  counters.set(family, counter);
+  return counter;
 };
