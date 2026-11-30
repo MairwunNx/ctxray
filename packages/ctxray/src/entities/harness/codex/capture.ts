@@ -18,7 +18,8 @@ const shell = (cmd: string, request: Exchange): ToolCall =>
     ? { name: "exec", freeform: true, input: `text(await tools.exec_command(${JSON.stringify({ cmd })}))` }
     : { name: "exec_command", input: { cmd } };
 
-// Codex at capture tier. It has no Read tool: reading a file is `cat` through its shell tool.
+// Codex at capture tier. It has no tools for files or skills: reading a file, a skill's SKILL.md included, is
+// `cat` through its shell tool, and writing one a here-document.
 export const CODEX_CAPTURE: CaptureAdapter = {
   binary: "codex",
   defaultModel: "gpt-5.5",
@@ -26,7 +27,17 @@ export const CODEX_CAPTURE: CaptureAdapter = {
   version: codexVersion,
   launch: launchCodex,
   call: ({ tool, input }, work, request) => {
-    if (tool === "Read") return shell(`cat ${quoted(join(work, String(input["path"])))}`, request);
+    if (tool === "Read" || (tool === "Skill" && typeof input["path"] === "string")) {
+      return shell(`cat ${quoted(join(work, String(input["path"])))}`, request);
+    }
+    if (tool === "Shell") return shell(String(input["command"]), request);
+    if (tool === "Write") {
+      const content = String(input["content"]);
+      return shell(
+        `cat > ${quoted(join(work, String(input["path"])))} <<'CTXRAY_EOF'\n${content}\nCTXRAY_EOF`,
+        request,
+      );
+    }
     const mcp = /^mcp__(.+?)__(.+)$/.exec(tool);
     if (mcp) return { name: mcp[2] as string, namespace: `mcp__${mcp[1]}`, input };
     return { name: tool, input };

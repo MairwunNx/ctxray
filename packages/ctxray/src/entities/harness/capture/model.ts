@@ -21,7 +21,9 @@ export type LaunchContext = {
 
 export type Launch = { command: string[]; env: Record<string, string>; stdin?: string };
 
-// The model's side of a turn, as a test names it: `Read` a file, or any tool by the harness's own name.
+// The model's side of a turn, as a test names it: `Read` a file (`path`), load a `Skill` (`name`, and the
+// `path` of its SKILL.md for a harness that reads it), run a `Shell` command, `Write` a file (`path`, `content`),
+// or any tool by the harness's own name.
 export type Intent = { tool: string; input: Record<string, unknown> };
 
 // One chunk of a request ctxray could tie to a source: a file by its path, or a piece of the harness.
@@ -47,5 +49,9 @@ export type CaptureAdapter = {
   call: (intent: Intent, work: string, request: Exchange) => ToolCall;
   // The name the model calls an MCP server's tool by, as the harness lists it.
   mcpName: (server: string, tool: string) => string;
+  // A harness that reaches MCP tools through a tool of its own, like Cursor CLI's `CallMcpTool`: how the model
+  // calls one, and which server and tool a call of the model's reached.
+  mcpCall?: (server: string, tool: string, input: Record<string, unknown>) => Intent;
+  mcpOf?: (call: { name: string; input: unknown }) => { server: string; tool: string } | undefined;
   segment: (request: Exchange, work: string) => Segment[];
 };

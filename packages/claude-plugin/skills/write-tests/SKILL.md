@@ -67,14 +67,14 @@ test.assemble("context budget", async ({ assemble }) => {
 });
 
 test.wire("nested instructions load on read", { requires: ["pathRules"] }, async ({ session }) => {
-  await session.model.calls("Read", { path: "app/src/main/kotlin/payments/Charge.kt" });
+  await session.model.read("app/src/main/kotlin/payments/Charge.kt");
   const step = await session.next();
   expect(step.added).loads("app/src/main/kotlin/payments/AGENTS.md");
   expect(step).toAgreeWithResolver();
 });
 ```
 
-`session.model.calls(tool, input)` makes the mock model call a tool, `session.model.says(text)` makes it answer. Tool names are Claude Code's (`Read`, `Skill`); ctxray translates them for other harnesses.
+The test plays the model with `session.model`: `read(path)`, `loadSkill(skill("refunds"))`, `callTool(mcp("jira").tool("search_issues"), input)`, `runCommand("ls")`, `write(path, content)`, and `say(text)`. ctxray turns each into the harness's own tool: Codex and Cursor CLI load a skill by reading its SKILL.md, Cursor CLI calls MCP tools through `CallMcpTool`. `calls(tool, input)` sends any tool by the harness's own name.
 
 ## Many rules at once: sets and corpus
 

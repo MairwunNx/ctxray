@@ -16,12 +16,12 @@ suite("payments rules", { fixture: "../payments" }, () => {
     { requires: ["pathRules"] },
     async ({ rule, session }) => {
       for (const file of rule.matchingFiles({ sample: 3 })) {
-        await session.model.calls("Read", { path: file });
+        await session.model.read(file);
         expect(await session.next()).loads(rule.path);
       }
       const other = rule.nonMatchingFile();
       if (other) {
-        await session.model.calls("Read", { path: other });
+        await session.model.read(other);
         expect((await session.next()).added).not.loads(rule.path);
       }
     },

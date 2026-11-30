@@ -38,9 +38,11 @@ const optionsOf = (one: DeclarativeTest): TestOptions => {
 
 const wire = async (session: Session, steps: Extract<DeclarativeTest, { layer: "L5" }>["steps"]) => {
   for (const step of steps) {
-    if (step.read !== undefined) await session.model.calls("Read", { path: step.read });
+    if (step.read !== undefined) await session.model.read(step.read);
+    else if (step.skill !== undefined) await session.model.loadSkill(step.skill);
+    else if (step.run !== undefined) await session.model.runCommand(step.run);
     else if (step.call) await session.model.calls(step.call.tool, step.call.input ?? {});
-    else if (step.say !== undefined) await session.model.says(step.say);
+    else if (step.say !== undefined) await session.model.say(step.say);
     if (!step.expect) continue;
     const next: CapturedRequest = await session.next();
     checkLoadout(next, step.expect);

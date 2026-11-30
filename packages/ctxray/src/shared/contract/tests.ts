@@ -56,6 +56,8 @@ const base = { name: z.string().min(1), requires: Requires, retries: z.number().
 
 const Step = z.strictObject({
   read: z.string().optional().describe("The mock model reads this file"),
+  skill: z.string().optional().describe("The mock model loads this skill, the way the harness does"),
+  run: z.string().optional().describe("The mock model runs this shell command"),
   call: z.strictObject({ tool: z.string(), input: z.record(z.string(), z.unknown()).optional() }).optional(),
   say: z.string().optional().describe("The mock model answers with text"),
   expect: LoadoutExpect.extend({

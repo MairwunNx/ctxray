@@ -1,10 +1,11 @@
-import { HarnessExit } from "#entities/harness/index.ts";
+import { CAPTURE_ADAPTERS, HarnessExit } from "#entities/harness/index.ts";
 import type { Exchange } from "#shared/contract/index.ts";
 import type { Capture, OpenSession } from "./capture.ts";
 import type { CapturedRequest } from "./captured.ts";
 import { fail, tailOf } from "./failure.ts";
 import { recordSession, requestOf } from "./request.ts";
 import type { CellScope } from "./scope.ts";
+import type { McpToolSubject, SkillSubject } from "./selectors.ts";
 
 // A harness at work against the mock model. The test plays the model: each call answers the harness's
 // latest request, and next() waits for the request that follows.
@@ -12,9 +13,15 @@ export type Session = {
   harness: string;
   first: () => Promise<CapturedRequest>; // the request the session starts with
   next: () => Promise<CapturedRequest>; // the request that follows the latest answer
+  // What the model does next. ctxray turns each action into the tool the harness has for it.
   model: {
-    calls: (tool: string, input?: Record<string, unknown>) => Promise<void>;
-    says: (text: string) => Promise<void>;
+    read: (path: string) => Promise<void>; // a file, relative to the project root
+    loadSkill: (skill: SkillSubject | string) => Promise<void>; // the skill tool, or a read of its SKILL.md
+    callTool: (tool: McpToolSubject, input?: Record<string, unknown>) => Promise<void>; // an MCP server's tool
+    runCommand: (command: string) => Promise<void>; // the harness's shell tool
+    write: (path: string, content: string) => Promise<void>;
+    say: (text: string) => Promise<void>;
+    calls: (tool: string, input?: Record<string, unknown>) => Promise<void>; // any tool by the harness's own name
   };
   // The harness's own events: Claude Code's stream-json, Codex's --json. The session must have started.
   events: () => Promise<readonly unknown[]>;
@@ -65,16 +72,31 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
     position++;
   };
 
+  const calls = async (tool: string, input: Record<string, unknown> = {}) => {
+    await answer({ tool, input });
+    if (tool === "Read" && typeof input["path"] === "string") files.push(input["path"]);
+  };
+
   const session: Session = {
     harness: scope.harness,
     first: () => build(0),
     next: () => build(position),
     model: {
-      calls: async (tool, input = {}) => {
-        await answer({ tool, input });
-        if (tool === "Read" && typeof input["path"] === "string") files.push(input["path"]);
+      read: (path) => calls("Read", { path }),
+      loadSkill: (skill) => {
+        const name = typeof skill === "string" ? skill : skill.name;
+        const path = scope.inventory.skills.find((one) => one.name === name)?.path;
+        return answer({ tool: "Skill", input: { name, ...(path && { path }) } });
       },
-      says: (text) => answer({ text }),
+      callTool: (tool, input = {}) => {
+        const adapter = CAPTURE_ADAPTERS[scope.harness] ?? fail("capture.noAdapter", { harness: scope.harness });
+        const intent = adapter.mcpCall?.(tool.server, tool.name, input);
+        return answer(intent ?? { tool: adapter.mcpName(tool.server, tool.name), input });
+      },
+      runCommand: (command) => answer({ tool: "Shell", input: { command } }),
+      write: (path, content) => answer({ tool: "Write", input: { path, content } }),
+      say: (text) => answer({ text }),
+      calls,
     },
     events: async () => (await open()).harness.events(),
     end: async () => {
