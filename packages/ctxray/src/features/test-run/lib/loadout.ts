@@ -1,7 +1,7 @@
 import { join, posix } from "node:path";
 import { STATIC_ADAPTERS, type StaticLoadout } from "#entities/harness/index.ts";
 import type { CommandEntry, HarnessId, McpServer, RuleEntry, SkillEntry } from "#shared/contract/index.ts";
-import { attachContents, attachEach, contentsOfLoadout } from "./contents.ts";
+import { attachContents, attachEach, type Contents, contentsOfLoadout } from "./contents.ts";
 import { fail } from "./failure.ts";
 import { expandFiles, type FilesRequest } from "./resolve-files.ts";
 import type { CellScope } from "./scope.ts";
@@ -90,6 +90,15 @@ export const resolveIn =
     };
     const view = toView(resolveFor(paths), paths);
     if (!expanded.each) return view;
-    const each = paths.map((file) => ({ file, contents: contentsOfLoadout(resolveFor([file])) }));
+    // The files of one folder mostly load the same: one Contents per distinct answer keeps 70,000 files from
+    // holding 70,000 copies of it.
+    const distinct = new Map<string, Contents>();
+    const each = paths.map((file) => {
+      const contents = contentsOfLoadout(resolveFor([file]));
+      const key = JSON.stringify(contents);
+      const known = distinct.get(key) ?? contents;
+      distinct.set(key, known);
+      return { file, contents: known };
+    });
     return attachEach(view, each, expanded.matched);
   };
