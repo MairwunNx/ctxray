@@ -85,7 +85,9 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
       read: (path) => calls("Read", { path }),
       loadSkill: (skill) => {
         const name = typeof skill === "string" ? skill : skill.name;
-        const path = scope.inventory.skills.find((one) => one.name === name)?.path;
+        // One skill in two folders: the copy under the session's cwd is the one the harness lists.
+        const copies = scope.inventory.skills.filter((one) => one.name === name);
+        const path = (copies.find((one) => cwd === "" || one.path.startsWith(`${cwd}/`)) ?? copies[0])?.path;
         return answer({ tool: "Skill", input: { name, ...(path && { path }) } });
       },
       callTool: (tool, input = {}) => {
