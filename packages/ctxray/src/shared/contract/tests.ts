@@ -99,7 +99,16 @@ export const DeclarativeTest = z.discriminatedUnion("layer", [
   }),
   z.strictObject({ ...base, layer: z.literal("L4"), cwd: z.string().optional(), expect: LoadoutExpect }),
   z.strictObject({ ...base, layer: z.literal("L5"), cwd: z.string().optional(), steps: z.array(Step).min(1) }),
-  z.strictObject({ ...base, layer: z.literal("L6"), ...prompts, expect: z.array(ActivationExpect).min(1) }),
+  z.strictObject({
+    ...base,
+    layer: z.literal("L6"),
+    ...prompts,
+    routes: z
+      .record(z.string(), z.union([z.string(), Ids, z.null()]))
+      .optional()
+      .describe("Each prompt and the skill it should load alone, or null for nothing"),
+    expect: z.array(ActivationExpect).optional(),
+  }),
   z.strictObject({
     ...base,
     layer: z.literal("L7"),

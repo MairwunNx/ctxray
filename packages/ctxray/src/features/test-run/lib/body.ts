@@ -2,6 +2,7 @@ import { checkBroken, collectRuns, judgeScenario, settle } from "./evals.ts";
 import { fail } from "./failure.ts";
 import { resolveIn } from "./loadout.ts";
 import type { TestDefinition } from "./model.ts";
+import { checkRoutes } from "./routes.ts";
 import type { Cell, RunContext } from "./run.ts";
 import { type CellScope, inCell } from "./scope.ts";
 import { createSession, type Session, type SessionRequest } from "./session.ts";
@@ -13,7 +14,11 @@ const runEval = async (definition: TestDefinition, cell: Cell, scope: CellScope,
   const base = { ...cell.item, harness: scope.harness };
   if (definition.kind === "activate") {
     checkBroken(runs);
-    await inCell(scope, () => definition.body({ ...base, runs }));
+    const { routes } = definition.options;
+    await inCell(scope, async () => {
+      await definition.body({ ...base, runs });
+      if (routes) checkRoutes(runs, routes);
+    });
   } else {
     await judgeScenario(runs, scope, definition.options.min, async (run) => {
       await inCell(scope, () => definition.body({ ...base, run }));

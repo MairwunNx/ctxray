@@ -1,4 +1,4 @@
-import { describe, expect, test as it } from "bun:test";
+import { expect as bunExpect, describe, expect, test as it } from "bun:test";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { type Collector, suite, test, withCollector } from "./dsl.ts";
 import { CheckFailure } from "./failure.ts";
@@ -25,6 +25,13 @@ describe("registration", () => {
       ["payments › refunds › skill", "activate", "/repo/fixtures/app"],
     ]);
     expect(tests[1]?.options).toEqual({ samples: 5 });
+  });
+
+  it("takes an L6 test with routes and no body", async () => {
+    const tests = await collect(() => test.activate("routing", { routes: { "Refund 5": "refunds", Hello: null } }));
+    bunExpect(tests.map(({ kind, options }) => [kind, Object.keys(options.routes ?? {})])).toEqual([
+      ["activate", ["Refund 5", "Hello"]],
+    ]);
   });
 
   it("numbers tests with the same name, so each keeps its own snapshot", async () => {

@@ -25,6 +25,8 @@ export type TestOptions = {
   prompt?: string;
   positive?: readonly string[];
   negative?: readonly string[];
+  // L6: each prompt and what it should load alone, or `null` for nothing. ctxray checks it after the body.
+  routes?: Readonly<Record<string, string | readonly string[] | null>>;
   samples?: number;
   turns?: number; // L6 and L7: model turns before ctxray says “that's all”, 2 and 30 by default
   min?: number; // L7: the share of runs that must pass, every one by default

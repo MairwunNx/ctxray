@@ -25,30 +25,45 @@ const SCENARIO_SAMPLES = 1;
 export const DEFAULT_TURNS = { activate: 2, scenario: 30 } as const;
 export const SAMPLE_TIMEOUT = 300_000;
 
-type Prompt = { group: "prompt" | "positive" | "negative"; index: number; text: string };
+// `pool` is what shares the group's runs: a list of prompts, or the prompts of `routes` with the same target.
+type Prompt = { group: "prompt" | "positive" | "negative" | "route"; index: number; text: string; pool: string };
 
 const promptsOf = (definition: TestDefinition): Prompt[] => {
-  const { prompt, positive = [], negative = [] } = definition.options;
+  const { prompt, positive = [], negative = [], routes = {} } = definition.options;
   return [
-    ...(prompt === undefined ? [] : [{ group: "prompt" as const, index: 0, text: prompt }]),
-    ...positive.map((text, index) => ({ group: "positive" as const, index, text })),
-    ...negative.map((text, index) => ({ group: "negative" as const, index, text })),
+    ...(prompt === undefined ? [] : [{ group: "prompt" as const, index: 0, text: prompt, pool: "prompt" }]),
+    ...positive.map((text, index) => ({ group: "positive" as const, index, text, pool: "positive" })),
+    ...negative.map((text, index) => ({ group: "negative" as const, index, text, pool: "negative" })),
+    ...Object.entries(routes).map(([text, target], index) => ({
+      group: "route" as const,
+      index,
+      text,
+      pool: `route:${JSON.stringify(target)}`,
+    })),
   ];
+};
+
+// How many runs each prompt gets: `samples`, or for L6 the config's `activate.runs` split within its pool.
+export const samplePlan = (definition: TestDefinition, runs: number) => {
+  const kind = definition.kind === "scenario" ? "scenario" : "activate";
+  const prompts = promptsOf(definition);
+  if (prompts.length === 0) fail("activate.noPrompts");
+  return prompts.map((prompt) => ({
+    prompt,
+    samples:
+      definition.options.samples ??
+      (kind === "scenario"
+        ? SCENARIO_SAMPLES
+        : Math.ceil(runs / prompts.filter((one) => one.pool === prompt.pool).length)),
+  }));
 };
 
 // Every prompt, `samples` times each, a few sessions side by side. A sample's tape is named by its prompt and
 // number, so a cassette survives a reworded test name only as long as its key holds.
 export const collectRuns = async (definition: TestDefinition, key: string, scope: CellScope, context: EvalContext) => {
   const kind = definition.kind === "scenario" ? "scenario" : "activate";
-  const prompts = promptsOf(definition);
-  if (prompts.length === 0) fail("activate.noPrompts");
-  const samplesOf = (prompt: Prompt) =>
-    definition.options.samples ??
-    (kind === "scenario"
-      ? SCENARIO_SAMPLES
-      : Math.ceil(context.activate.runs / prompts.filter((one) => one.group === prompt.group).length));
-  const jobs = prompts.flatMap((prompt) =>
-    Array.from({ length: samplesOf(prompt) }, (_, at) => ({ prompt, sample: at + 1 })),
+  const jobs = samplePlan(definition, context.activate.runs).flatMap(({ prompt, samples }) =>
+    Array.from({ length: samples }, (_, at) => ({ prompt, sample: at + 1 })),
   );
   const runs = await pMap(
     jobs,

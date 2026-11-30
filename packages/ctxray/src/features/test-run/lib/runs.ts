@@ -20,11 +20,19 @@ export type Run = {
   error?: Failure | undefined; // the session itself failed: the harness crashed, a cassette ran out
 };
 
-// The runs of a test, all of them, and by the corpus they came from.
-export type Runs = readonly Run[] & { readonly positive: readonly Run[]; readonly negative: readonly Run[] };
+// The runs of a test, all of them, by the corpus they came from, and `of(prompt)`: the runs of some prompts.
+export type Runs = readonly Run[] & {
+  readonly positive: readonly Run[];
+  readonly negative: readonly Run[];
+  of: (prompts: string | readonly string[]) => readonly Run[];
+};
 
 export const runsOf = (all: readonly Run[], positive: readonly Run[], negative: readonly Run[]): Runs =>
-  Object.assign([...all], { positive, negative });
+  Object.assign([...all], {
+    positive,
+    negative,
+    of: (prompts: string | readonly string[]) => all.filter((run) => [prompts].flat().includes(run.prompt)),
+  });
 
 export const isRun = (value: unknown): value is Run => (value as { kind?: unknown } | undefined)?.kind === "run";
 

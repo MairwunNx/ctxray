@@ -35,7 +35,7 @@ export const withCollector = async (collector: Collector, load: () => Promise<un
   }
 };
 
-type Args<B> = [body: B] | [options: TestOptions, body: B];
+type Args<B> = [body: B] | [options: TestOptions, body: B] | [options: TestOptions];
 
 export const suite = (name: string, ...args: [body: () => void] | [options: SuiteOptions, body: () => void]): void => {
   const collector = collecting();
@@ -63,9 +63,16 @@ export const formatName = (template: string, item: Readonly<Record<string, unkno
 
 type Extra = Pick<TestDefinition, "item" | "set">;
 
+const nobody: Body = () => {};
+
+const argsOf = (args: Args<Body>): [TestOptions, Body] => {
+  if (args.length === 2) return args;
+  return typeof args[0] === "function" ? [{}, args[0]] : [args[0], nobody];
+};
+
 const register = (kind: Kind, name: string, args: Args<Body>, extra: Extra) => {
   const collector = collecting();
-  const [options, body] = args.length === 1 ? [{}, args[0]] : args;
+  const [options, body] = argsOf(args);
   const suites = collector.frames.map((frame) => frame.name);
   const base = [...suites, name].join(" › ");
   const taken = new Set(collector.tests.map((test) => test.key));
@@ -87,6 +94,7 @@ const register = (kind: Kind, name: string, args: Args<Body>, extra: Extra) => {
 type Define<C> = {
   (name: string, body: (context: C) => unknown): void;
   (name: string, options: TestOptions, body: (context: C) => unknown): void;
+  (name: string, options: TestOptions): void; // L6 with `routes`: ctxray checks them, no body needed
 };
 type Each<C> = {
   (rules: ItemSet<"rules">): Define<C & { rule: Item }>;

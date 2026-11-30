@@ -31,6 +31,7 @@ const optionsOf = (one: DeclarativeTest): TestOptions => {
     positive: joined(one.positive, loaded?.positive),
     negative: joined(one.negative, loaded?.negative),
     ...(one.samples !== undefined && { samples: one.samples }),
+    ...(one.layer === "L6" && one.routes && { routes: one.routes }),
     ...(one.turns !== undefined && { turns: one.turns }),
     ...(one.layer === "L7" && one.min !== undefined && { min: one.min }),
   };
@@ -94,7 +95,7 @@ export const registerDeclarative = (text: string) => {
         } else if (item.layer === "L5") {
           test.wire(item.name, options, ({ session }) => wire(session, item.steps));
         } else if (item.layer === "L6") {
-          test.activate(item.name, options, ({ runs }) => activate(runs, item.expect));
+          test.activate(item.name, options, ({ runs }) => activate(runs, item.expect ?? []));
         } else {
           test.scenario(item.name, options, ({ run }) => scenario(run, item.expect));
         }

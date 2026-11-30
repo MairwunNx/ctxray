@@ -100,6 +100,8 @@ test.activate("payments prompts pick the refunds skill alone", { positive: promp
 });
 ```
 
+A routing table needs no body: `test.activate("payments routing", { routes: { "Refund order 123": "refunds", "Rename the build flavour": null } })` checks that each prompt loads its skill alone and the `null` ones nothing. `runs.of(prompt)` gives the runs of one prompt.
+
 `owner` reads CODEOWNERS. Activation is `always`, `path` (instructions with globs), `intent` (skills the model picks), or `manual`. `ctxray gen-prompts --from-descriptions --out <file>` writes a corpus from the skills' descriptions.
 
 ## Running
