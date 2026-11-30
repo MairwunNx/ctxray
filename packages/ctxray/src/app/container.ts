@@ -19,7 +19,12 @@ import { createMcpAddAction, createMcpCallAction } from "#features/mcp-serve/ind
 import { createSessionAction } from "#features/session/index.ts";
 import { createShowConfigAction } from "#features/show-config/index.ts";
 import { createShowReportAction } from "#features/show-report/index.ts";
-import { createBaselineAction, createStartingLoadout, createTestRunAction } from "#features/test-run/index.ts";
+import {
+  createBaselineAction,
+  createStartingLoadout,
+  createTestRunAction,
+  createTypesAction,
+} from "#features/test-run/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
 import type { Env } from "#shared/infra/index.ts";
 import type { Renderer } from "#shared/render/index.ts";
@@ -73,5 +78,6 @@ export const createRunInjector = (
     .provideFactory("diffAction", createDiffAction)
     .provideFactory("diffFileAction", createDiffFileAction)
     .provideFactory("diffReportAction", createDiffReportAction)
-    .provideFactory("baselineAction", createBaselineAction);
+    .provideFactory("baselineAction", createBaselineAction)
+    .provideFactory("typesAction", createTypesAction);
 export type RunInjector = ReturnType<typeof createRunInjector>;

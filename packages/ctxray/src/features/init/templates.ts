@@ -12,7 +12,7 @@ export default defineConfig({
 `;
 
 // Each harness reads its own root rules file: Claude Code doesn't read AGENTS.md, Codex doesn't read CLAUDE.md.
-export const TEST_TEMPLATE = `import { expect, rule, suite, test } from "@mairwunnx/ctxray";
+export const TEST_TEMPLATE = `import { expect, suite, test } from "@mairwunnx/ctxray";
 
 // The root rules file each harness reads.
 const rootRules: Record<string, string> = { "claude-code": "CLAUDE.md", codex: "AGENTS.md" };
@@ -20,7 +20,7 @@ const rootRules: Record<string, string> = { "claude-code": "CLAUDE.md", codex: "
 suite("loadout", () => {
   test.resolve("the root rules file loads for every file", async ({ harness, resolve }) => {
     const loadout = await resolve({ files: ["README.md"] });
-    expect(loadout).loads(rule(rootRules[harness] ?? "AGENTS.md"));
+    expect(loadout).loads(rootRules[harness] ?? "AGENTS.md");
   });
 });
 `;

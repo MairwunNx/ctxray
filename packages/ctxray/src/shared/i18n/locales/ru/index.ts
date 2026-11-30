@@ -747,6 +747,12 @@ export const ru: Catalog = {
     many: "{file}: {count} находок",
     other: "{file}: {count} находки",
   },
+  "command.types": "Записать ctxray-env.d.ts: правила, скиллы и MCP-серверы, которые принимают rule(), skill() и mcp()",
+  "option.typesCheck": "Только проверить, что файл актуален, — для CI",
+  "types.written":
+    "{file}: правил — {rules}, скиллов — {skills}, MCP-серверов — {servers}. Держите его рядом с тестами",
+  "types.fresh": "{file} актуален: правил — {rules}, скиллов — {skills}, MCP-серверов — {servers}",
+  "types.stale": "{file} устарел: запустите ctxray types",
   "baseline.hint":
     "Закоммитьте файл. ctxray test его читает, а ctxray baseline перезаписывает, когда вы что-то исправите",
   "option.noInstall": "Не ставить закреплённый харнесс, которого нет в кеше, а падать",

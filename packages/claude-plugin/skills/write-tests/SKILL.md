@@ -43,6 +43,7 @@ suite("payments", { fixture: "../payments" }, () => {   // fixture: the project 
 - `expect(x).lists(skill)`: the skill is in the listing the model picks from. Its body loads only when picked.
 - `resolve("app/**/payments/**")` or `resolve({ files: "app/**", except: "app/**/payments/**" })`: a glob checks every matching file on its own (1000 at most, spread evenly, unless `sample` says otherwise), and a failure names the files where the check broke. `toInclude("**/*.kt")` matches entries by glob.
 - `loadout.tokens()` is the whole context, `tokens("system" | "rules" | "skills" | "mcp" | "commands" | "tools")` one component, `tokens(rule(…) | skill(…) | mcp("jira"))` one entry, a list their sum. L3 knows no MCP schemas.
+- If the project has `ctxray-env.d.ts`, `rule()`, `skill()`, and `mcp()` accept only the names in it: run `ctxray types` after adding a rule or a skill.
 - Targets: `rule(path)`, `skill(name)`, `mcp(server)` and `mcp(server).tool(name)`, a plain string (a path, a skill or MCP server name, a project file, or a glob; a name two kinds share fails and asks for a selector), a set from `rules({…})` or `skills({…})`, or a list, every one of which must load. `.not` means none of them.
 - `only(x)`: x loads and nothing else that loads on demand (rules by path or intent, skill bodies). `nothing()`: nothing on demand. `anyOf(x)`: at least one.
 - `test.<kind>(name, body)` or `test.<kind>(name, options, body)`. Every test runs once per configured harness and gets `harness` in its context.
