@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
+import { isOn } from "#shared/infra/index.ts";
 import type { Inventory } from "../inventory.ts";
 import { resolveClaudeCode } from "./resolve.ts";
 
 // 40,000 files in 20,000 folders: a lookup per file in a list of folders took 3.3 s here, a set takes 60 ms.
 // The bound leaves room for a slow CI machine.
-test("a resolve of a monorepo's worth of files stays fast", () => {
+// A speed test for a developer's machine: shared CI runners are too uneven to time anything on.
+test.skipIf(isOn(process.env["CI"]))("a resolve of a monorepo's worth of files stays fast", () => {
   const files = Array.from({ length: 40_000 }, (_, at) => `modules/m${at % 100}/f${at % 20_000}/src/F${at}.kt`);
   const inventory = {
     harness: "claude-code",
