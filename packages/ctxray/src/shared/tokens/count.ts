@@ -32,8 +32,14 @@ const counterOf = (family: ModelFamily): TokenCounter => {
 
 // A glob in resolve() builds a loadout per file, and each one counts the same rules again: 70,000 files counted
 // every rule 70,000 times. A count depends on the text alone, so it's kept, up to this many characters of text.
-const REMEMBERED_CHARS = 32 * 1024 * 1024;
+let rememberedChars = 32 * 1024 * 1024;
 const counters = new Map<ModelFamily, TokenCounter>();
+
+// The config's `cache.tokens`, in megabytes of text. 0 keeps nothing.
+export const rememberTokens = (megabytes: number) => {
+  rememberedChars = Math.floor(megabytes * 1024 * 1024);
+  counters.clear();
+};
 
 const remembering = (counter: TokenCounter): TokenCounter => {
   const counts = new Map<string, number>();
@@ -44,7 +50,8 @@ const remembering = (counter: TokenCounter): TokenCounter => {
       const known = counts.get(text);
       if (known !== undefined) return known;
       const count = counter.count(text);
-      if (chars + text.length > REMEMBERED_CHARS) {
+      if (text.length > rememberedChars) return count;
+      if (chars + text.length > rememberedChars) {
         counts.clear();
         chars = 0;
       }

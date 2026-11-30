@@ -19,3 +19,23 @@ test.each<[string, UserConfig, Record<string, string>, number]>([
 ])("concurrency: %s", (_, config, env, concurrency) => {
   expect(finalizeConfig(config, env, []).concurrency).toBe(concurrency);
 });
+
+test.each<[string, UserConfig, Record<string, string>, { tokens: number; globs: number }]>([
+  ["defaults", {}, {}, { tokens: 32, globs: 200_000 }],
+  ["the config sets both", { cache: { tokens: 8, globs: 50_000 } }, {}, { tokens: 8, globs: 50_000 }],
+  ["0 is a setting, not a missing one", { cache: { tokens: 0, globs: 0 } }, {}, { tokens: 0, globs: 0 }],
+  [
+    "the variables beat the config",
+    { cache: { tokens: 8 } },
+    { CTXRAY_CACHE_TOKENS: "0", CTXRAY_CACHE_GLOBS: "1000" },
+    { tokens: 0, globs: 1000 },
+  ],
+  [
+    "a variable that isn't a number is ignored",
+    { cache: { globs: 7 } },
+    { CTXRAY_CACHE_GLOBS: "many" },
+    { tokens: 32, globs: 7 },
+  ],
+])("cache: %s", (_, config, env, cache) => {
+  expect(finalizeConfig(config, env, []).cache).toEqual(cache);
+});

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { counterFor, countTokens, type ModelFamily } from "./count.ts";
+import { counterFor, countTokens, type ModelFamily, rememberTokens } from "./count.ts";
 
 const TEXTS = [
   "",
@@ -17,4 +17,12 @@ test.each<ModelFamily>(["anthropic", "google", "other"])("%s counts a text the s
 
 test("other models count with o200k, remembered or not", () => {
   expect(TEXTS.map((text) => counterFor("other").count(text))).toEqual(TEXTS.map(countTokens));
+});
+
+// cache.tokens: 0 keeps no count, a tiny limit drops what doesn't fit, and the counts stay right.
+test.each([0, 0.00001, 32])("counts stay right with cache.tokens %p", (megabytes) => {
+  rememberTokens(megabytes);
+  const counts = [...TEXTS, ...TEXTS].map((text) => counterFor("other").count(text));
+  rememberTokens(32);
+  expect(counts).toEqual([...TEXTS, ...TEXTS].map(countTokens));
 });

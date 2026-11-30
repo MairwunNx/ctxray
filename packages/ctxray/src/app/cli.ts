@@ -1,9 +1,11 @@
 import { DEFAULT_CONFIG } from "#entities/user-config/index.ts";
 import { type CommandSpec, type OptionSpecs, type ParseError, parseFlags } from "#shared/cli/index.ts";
 import { ExitCode } from "#shared/contract/index.ts";
+import { limitGlobAnswers } from "#shared/glob/index.ts";
 import { CATALOGS, createTranslator, DEFAULT_LANG, type Translate } from "#shared/i18n/index.ts";
 import { type Env, isOn } from "#shared/infra/index.ts";
 import { createRenderer } from "#shared/render/index.ts";
+import { rememberTokens } from "#shared/tokens/index.ts";
 import { COMMANDS } from "./commands.ts";
 import { type Container, createRunInjector } from "./container.ts";
 import { helpView } from "./help.ts";
@@ -88,6 +90,10 @@ export const runCli = async (args: readonly string[], io: Io, container: Contain
     settings = configured;
     t = translator(settings.lang);
   }
+
+  // What the run keeps in memory to go faster on a large repository: the config's `cache`.
+  rememberTokens(config.cache.tokens);
+  limitGlobAnswers(config.cache.globs);
 
   const specs = [...COMMANDS.map((candidate) => candidate.spec).filter((spec) => !spec.hidden), HELP_SPEC];
   // Disposed in reverse on every way out: the run's injector first, then the renderer it prints through.

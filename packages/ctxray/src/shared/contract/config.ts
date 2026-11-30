@@ -142,6 +142,26 @@ export const UserConfig = z
       .optional()
       .describe("Harness sessions an L6 or L7 test runs at once, 1 by default. CTXRAY_CONCURRENCY sets it too"),
     budget: Budget.optional(),
+    cache: z
+      .strictObject({
+        tokens: z
+          .number()
+          .nonnegative()
+          .optional()
+          .describe(
+            "Megabytes of text whose token counts a run keeps, 32 by default. 0 keeps none. CTXRAY_CACHE_TOKENS sets it too",
+          ),
+        globs: z
+          .number()
+          .int()
+          .nonnegative()
+          .optional()
+          .describe(
+            "Glob answers a run keeps before it starts afresh, 200,000 by default. 0 keeps every one. CTXRAY_CACHE_GLOBS sets it too",
+          ),
+      })
+      .optional()
+      .describe("How much a run keeps in memory to go faster on a large repository"),
     activate: ActivateDefaults.optional(),
     exactTokens: z
       .boolean()

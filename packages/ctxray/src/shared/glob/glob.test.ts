@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { globProblem, isGlob, matchesGitignore } from "./glob.ts";
+import { globProblem, isGlob, limitGlobAnswers, matchesGitignore } from "./glob.ts";
 
 describe("globProblem", () => {
   test.each<[string, string | undefined]>([
@@ -43,4 +43,19 @@ test.each<[string, boolean]>([
   ["src/{a,b}.ts", true],
 ])("isGlob(%j) is %p", (pattern, glob) => {
   expect(isGlob(pattern)).toBe(glob);
+});
+
+// The matchers start afresh after a number of answers, or never with 0: the answers stay the same either way.
+test.each([1, 3, 0, 200_000])("matchesGitignore answers the same with cache.globs %i", (limit) => {
+  limitGlobAnswers(limit);
+  const paths = ["README.md", "docs/a.md", "src/a.ts", "app/src/payments/Charge.kt", "docs/a.md"];
+  const patterns = ["*.md", "/*.md", "src/**/*.{ts,tsx}", "**/payments/**/*.kt"];
+  const answers = patterns.map((pattern) => paths.map((path) => matchesGitignore(pattern, path)));
+  limitGlobAnswers(200_000);
+  expect(answers).toEqual([
+    [true, true, false, false, true],
+    [true, false, false, false, false],
+    [false, false, true, false, false],
+    [false, false, false, true, false],
+  ]);
 });

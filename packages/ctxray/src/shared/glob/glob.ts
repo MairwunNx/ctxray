@@ -28,8 +28,15 @@ const matchers = new Map<string, Ignore>();
 // `ignore` keeps the answer for every path it was asked about, and for each folder above it, in every matcher.
 // A glob over 70,000 files against hundreds of rules grew that to millions of objects. Past this many lookups
 // the matchers start afresh: building them again takes milliseconds, the answers stay the same.
-const LOOKUPS = 200_000;
+let limit = 200_000;
 let lookups = 0;
+
+// The config's `cache.globs`. 0 keeps every answer.
+export const limitGlobAnswers = (count: number) => {
+  limit = count;
+  lookups = 0;
+  matchers.clear();
+};
 
 const expand = (pattern: string): string[] => {
   try {
@@ -43,7 +50,7 @@ const expand = (pattern: string): string[] => {
 // .gitignore rules, as `ignore` implements them, plus brace expansion: `*.md` matches at any depth, a leading
 // slash anchors the pattern, a trailing one takes the whole folder. `path` is relative, with `/`.
 export const matchesGitignore = (pattern: string, path: string): boolean => {
-  if (++lookups > LOOKUPS) {
+  if (limit > 0 && ++lookups > limit) {
     matchers.clear();
     lookups = 1;
   }

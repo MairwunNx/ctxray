@@ -14,5 +14,6 @@ export {
   isCalibrated,
   LOCAL_METHOD,
   type ModelFamily,
+  rememberTokens,
   type TokenCounter,
 } from "./count.ts";

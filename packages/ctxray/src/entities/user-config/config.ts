@@ -27,6 +27,8 @@ export type Config = {
   readonly network: Network;
   readonly budget: Budget; // CTXRAY_BUDGET_USD sets the dollars
   readonly concurrency: number; // harness sessions at once, CTXRAY_CONCURRENCY. One: a small runner holds it
+  // What a run keeps in memory: megabytes of text with known token counts, glob answers before a fresh start.
+  readonly cache: { readonly tokens: number; readonly globs: number };
   // L6: the thresholds loads() holds runs to, and how many runs a test makes without `samples`.
   readonly activate: { readonly min: number; readonly max: number; readonly runs: number };
   readonly prices: Readonly<Record<string, Price>>;
@@ -48,6 +50,12 @@ export type Config = {
 const present = (value: string | undefined) => (value === undefined || value === "" ? undefined : value);
 
 const dollars = (value: string | undefined) => {
+  const parsed = Number(present(value));
+  return Number.isFinite(parsed) && parsed >= 0 && present(value) !== undefined ? parsed : undefined;
+};
+
+// A size or a count that may be 0, like CTXRAY_CACHE_TOKENS=0.
+const amount = (value: string | undefined) => {
   const parsed = Number(present(value));
   return Number.isFinite(parsed) && parsed >= 0 && present(value) !== undefined ? parsed : undefined;
 };
@@ -83,6 +91,10 @@ export const finalizeConfig = (merged: UserConfig, env: Env, files: readonly str
       ...(dollars(env["CTXRAY_BUDGET_USD"]) !== undefined && { usd: dollars(env["CTXRAY_BUDGET_USD"]) }),
     },
     concurrency: count(env["CTXRAY_CONCURRENCY"]) ?? merged.concurrency ?? 1,
+    cache: {
+      tokens: amount(env["CTXRAY_CACHE_TOKENS"]) ?? merged.cache?.tokens ?? 32,
+      globs: Math.floor(amount(env["CTXRAY_CACHE_GLOBS"]) ?? merged.cache?.globs ?? 200_000),
+    },
     activate: activateOf(merged.activate),
     prices: merged.prices ?? {},
     exactTokens: isOn(env["CTXRAY_EXACT_TOKENS"]) || merged.exactTokens === true,
