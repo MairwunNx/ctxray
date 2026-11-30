@@ -25,6 +25,11 @@ export const globProblem = (pattern: string): GlobProblem | undefined => {
 // match literally, so it matches nothing.
 const BRACE_BUDGET = 1000;
 const matchers = new Map<string, Ignore>();
+// `ignore` keeps the answer for every path it was asked about, and for each folder above it, in every matcher.
+// A glob over 70,000 files against hundreds of rules grew that to millions of objects. Past this many lookups
+// the matchers start afresh: building them again takes milliseconds, the answers stay the same.
+const LOOKUPS = 200_000;
+let lookups = 0;
 
 const expand = (pattern: string): string[] => {
   try {
@@ -38,6 +43,10 @@ const expand = (pattern: string): string[] => {
 // .gitignore rules, as `ignore` implements them, plus brace expansion: `*.md` matches at any depth, a leading
 // slash anchors the pattern, a trailing one takes the whole folder. `path` is relative, with `/`.
 export const matchesGitignore = (pattern: string, path: string): boolean => {
+  if (++lookups > LOOKUPS) {
+    matchers.clear();
+    lookups = 1;
+  }
   let matcher = matchers.get(pattern);
   if (!matcher) {
     matcher = ignore().add(expand(pattern.trim()));
