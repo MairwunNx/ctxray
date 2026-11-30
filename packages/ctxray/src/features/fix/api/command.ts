@@ -6,6 +6,7 @@ import type { Translate } from "#shared/i18n/index.ts";
 import { createRedactor } from "#shared/redact/index.ts";
 import { type Renderer, span } from "#shared/render/index.ts";
 import type { FixAction } from "../fix.action.ts";
+import { toJson } from "./json.ts";
 import { fixView } from "./view.ts";
 
 export const fixSpec: CommandSpec = {
@@ -14,6 +15,8 @@ export const fixSpec: CommandSpec = {
   options: {
     harness: { type: "string", summary: "option.harness", value: "ids" },
     "dry-run": { type: "boolean", summary: "option.fixDryRun" },
+    json: { type: "boolean", summary: "option.json" },
+    base: { type: "string", summary: "option.fixBase", value: "rev" },
     config: CONFIG_OPTION,
   },
   usesConfig: true,
@@ -37,11 +40,14 @@ export const createFixCommand =
       return ExitCode.usage;
     }
     const dryRun = values["dry-run"] === true;
-    const result = await fix({ harnesses: harnesses as HarnessId[] | undefined, dryRun });
+    const base = typeof values["base"] === "string" ? values["base"] : undefined;
+    const result = await fix({ harnesses: harnesses as HarnessId[] | undefined, dryRun, base });
     // Messages and the patch quote the files, so they pass the same redaction as any other output.
     const redactor = createRedactor(config.redact.patterns);
     const message = (problem: Problem) => redactor.text(t(problem.key, problem.params));
-    renderer.print(fixView(result, dryRun, t, message, (text) => redactor.text(text)));
+    const redact = (text: string) => redactor.text(text);
+    if (values["json"] === true) renderer.print(toJson(result, dryRun, t, message, redact).map((line) => [span(line)]));
+    else renderer.print(fixView(result, dryRun, t, message, redact));
     const errorLeft = result.outcomes.some(
       (outcome) => outcome.status !== "fixed" && outcome.problem.severity === "error",
     );

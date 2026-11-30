@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RegExpValue, UserConfig } from "./config.ts";
+import { FixResult } from "./fix.ts";
 import { Inspection } from "./inspection.ts";
 import { LoadoutSnapshot } from "./loadout.ts";
 import { Lockfile } from "./lockfile.ts";
@@ -17,6 +18,7 @@ const documents = {
   loadout: { schema: LoadoutSnapshot, io: "output" },
   session: { schema: Session, io: "output" },
   inspection: { schema: Inspection, io: "output" },
+  fix: { schema: FixResult, io: "output" }, // `ctxray fix --json`
   exchange: { schema: Exchange, io: "output" }, // one line of a trace file
   lockfile: { schema: Lockfile, io: "output" },
   tests: { schema: DeclarativeTests, io: "input" }, // `*.ctxray.jsonc`

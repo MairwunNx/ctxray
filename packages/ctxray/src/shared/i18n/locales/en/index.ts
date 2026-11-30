@@ -740,5 +740,10 @@ export const en = {
   "fix.legacyFrontmatter": ".cursorrules opens with ---, which a rule would read as frontmatter",
   "fix.outside": "The file lives outside the project",
   "fix.newFindings": "The fix would bring new findings to {paths}",
+  "fix.summaryIntro":
+    "each fix ran in a copy of the project first, and L1 and L2 found nothing new after it. Nothing here needs a model",
+  "fix.summaryPatch":
+    "These files change in ways a suggestion can't show, like a move or an encoding: {files}. The patch has them",
+  "option.fixBase": "Keep the suggestions of --json on the lines a review against this revision shows",
   "fix.stillThere": "The fix ran, and the finding is still there",
 } as const satisfies Record<string, Message>;

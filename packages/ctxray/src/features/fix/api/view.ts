@@ -1,7 +1,7 @@
 import { PROFILES, type Problem, ruleDocsView, ruleOf } from "#entities/harness/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
 import { type Line, type Span, span, type View } from "#shared/render/index.ts";
-import type { FixResult } from "../fix.action.ts";
+import type { FixReport } from "../fix.action.ts";
 import type { Outcome } from "../lib/outcomes.ts";
 
 export type Message = (problem: Problem) => string;
@@ -59,7 +59,7 @@ const diffView = (diff: string, redact: Redact): View =>
     .split("\n")
     .map((line) => [span(redact(line), TONES.find(([pattern]) => pattern.test(line))?.[1] ?? "plain")]);
 
-export const fixView = (result: FixResult, dryRun: boolean, t: Translate, message: Message, redact: Redact): View => {
+export const fixView = (result: FixReport, dryRun: boolean, t: Translate, message: Message, redact: Redact): View => {
   const by = (status: Outcome["status"]) => result.outcomes.filter((outcome) => outcome.status === status);
   if (result.outcomes.length === 0) return [[span(` ${t("fix.nothing")}`, "success")]];
   const notLeft = result.outcomes.filter((outcome) => outcome.status !== "fixed").map((outcome) => outcome.problem);
