@@ -1,9 +1,11 @@
 import { join, posix } from "node:path";
 import { STATIC_ADAPTERS, type StaticLoadout } from "#entities/harness/index.ts";
-import type { CommandEntry, Component, HarnessId, McpServer, RuleEntry, SkillEntry } from "#shared/contract/index.ts";
+import type { CommandEntry, HarnessId, McpServer, RuleEntry, SkillEntry } from "#shared/contract/index.ts";
+import { attachContents, contentsOfLoadout } from "./contents.ts";
 import { fail } from "./failure.ts";
 import type { CellScope } from "./scope.ts";
 import { attachSnapshot, snapshotOf } from "./snapshot.ts";
+import { type Tokens, tokensOf } from "./tokens.ts";
 
 // Both relative to the project root: the suite's fixture, or the repository.
 export type ResolveRequest = { cwd?: string; files?: readonly string[] };
@@ -19,8 +21,8 @@ export type ResolvedLoadout = {
   skills: { listed: EntryList<SkillEntry>; loaded: EntryList<SkillEntry> };
   mcp: { servers: EntryList<McpServer> };
   commands: EntryList<CommandEntry>;
-  // Without a run nothing knows the system prompt, tools, or MCP schemas, so only these components count.
-  tokens: { known: number; byComponent: Partial<Record<Component, number>>; exact: false; method: string };
+  // Without a run nothing knows the system prompt, tools, or MCP schemas: `tokens()` counts rules, skills, and commands.
+  tokens: Tokens;
 };
 
 type Entry = { path?: string | undefined; name?: string };
@@ -46,13 +48,19 @@ const toView = (loadout: StaticLoadout, files: readonly string[]): ResolvedLoado
     },
     mcp: { servers: entryList(loadout.mcp.servers, "mcp.servers") },
     commands: entryList(loadout.commands, "commands"),
-    tokens: {
-      known: Object.values(loadout.tokens.byComponent).reduce((total, tokens) => total + tokens, 0),
-      byComponent: loadout.tokens.byComponent,
-      exact: loadout.tokens.exact,
-      method: loadout.tokens.method,
-    },
+    tokens: tokensOf(
+      {
+        total: Object.values(loadout.tokens.byComponent).reduce((total, tokens) => total + tokens, 0),
+        byComponent: loadout.tokens.byComponent,
+        byMcpServer: undefined,
+        rules: loadout.rules,
+        skills: loadout.skills,
+        tools: [],
+      },
+      { exact: false, method: loadout.tokens.method, framing: undefined },
+    ),
   };
+  attachContents(view, contentsOfLoadout(loadout));
   return attachSnapshot(view, snapshotOf(loadout), "static");
 };
 

@@ -26,5 +26,6 @@ export type Runs = readonly Run[] & { readonly positive: readonly Run[]; readonl
 export const runsOf = (all: readonly Run[], positive: readonly Run[], negative: readonly Run[]): Runs =>
   Object.assign([...all], { positive, negative });
 
-export const isRunList = (value: unknown): value is readonly Run[] =>
-  Array.isArray(value) && value.every((item) => (item as { kind?: unknown })?.kind === "run");
+export const isRun = (value: unknown): value is Run => (value as { kind?: unknown } | undefined)?.kind === "run";
+
+export const isRunList = (value: unknown): value is readonly Run[] => Array.isArray(value) && value.every(isRun);

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { doubleUnderscore } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { claudeCodeVersion, launchClaudeCode } from "./launch.ts";
 import { segmentClaudeCode } from "./segment.ts";
@@ -14,5 +15,6 @@ export const CLAUDE_CODE_CAPTURE: CaptureAdapter = {
     if (tool === "Skill") return { name: "Skill", input: { skill: String(input["name"]) } };
     return { name: tool, input };
   },
+  mcpName: doubleUnderscore,
   segment: segmentClaudeCode,
 };

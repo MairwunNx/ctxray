@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { geminiName } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { geminiCliVersion, launchGeminiCli } from "./launch.ts";
 import { segmentGeminiCli } from "./segment.ts";
@@ -15,5 +16,6 @@ export const GEMINI_CLI_CAPTURE: CaptureAdapter = {
     if (tool === "Skill") return { name: "activate_skill", input: { name: String(input["name"]) } };
     return { name: tool, input };
   },
+  mcpName: geminiName,
   segment: segmentGeminiCli,
 };

@@ -25,7 +25,13 @@ const READERS: Record<Protocol, (body: Json) => MadeCall[]> = {
       .flatMap((block) => named(block["name"], block["input"])),
   responses: (body) =>
     list(body["input"]).flatMap((item) => {
-      if (item["type"] === "function_call") return named(item["name"], parsed(item["arguments"]));
+      // Codex sends an MCP tool as its name in a namespace: `mcp__jira` and `create_issue`.
+      if (item["type"] === "function_call") {
+        const space = item["namespace"];
+        const name =
+          typeof space === "string" && typeof item["name"] === "string" ? `${space}__${item["name"]}` : item["name"];
+        return named(name, parsed(item["arguments"]));
+      }
       if (item["type"] === "custom_tool_call") return named(item["name"], item["input"]);
       return [];
     }),

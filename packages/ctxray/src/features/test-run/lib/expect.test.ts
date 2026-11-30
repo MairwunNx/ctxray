@@ -2,7 +2,6 @@ import { expect as bunExpect, describe, test } from "bun:test";
 import { expect } from "./expect.ts";
 import { CheckFailure } from "./failure.ts";
 import { resolveIn } from "./loadout.ts";
-import { discover } from "./rules.ts";
 import { scopeIn } from "./scope.fixture.ts";
 import { type CellScope, inCell } from "./scope.ts";
 
@@ -72,14 +71,6 @@ describe("in a test on the payments fixture", () => {
     return inCell(scope, () => body(scope));
   };
   const snapshots: unknown[] = [];
-
-  test("toInclude takes a discover set", async () => {
-    await within("claude-code", async (scope) => {
-      const loadout = await resolveIn(scope)({ files: ["app/src/main/kotlin/payments/Charge.kt"] });
-      expect(loadout.rules).toInclude(discover.rules({ activation: "path", under: ".claude/rules/payments.md" }));
-      expect(loadout.rules.get(".claude/rules/payments.md").reason).toBe("glob:**/payments/**/*.kt");
-    });
-  });
 
   test("get names what the list holds", async () => {
     await within("codex", async (scope) => {

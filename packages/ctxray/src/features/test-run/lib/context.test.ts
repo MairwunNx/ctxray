@@ -3,8 +3,9 @@ import type { Policy } from "#shared/contract/index.ts";
 import type { CapturedLoadout } from "./captured.ts";
 import { overBudget } from "./context.ts";
 
+const parts: Record<string, number> = { system: 5_000, tools: 4_000 };
 const loadout = {
-  tokens: { total: 12_000, byComponent: { system: 5_000, tools: 4_000 } },
+  tokens: (of?: string) => (of === undefined ? 12_000 : (parts[of] ?? 0)),
 } as unknown as CapturedLoadout;
 
 test("policy limits apply to what the harness really sent, by severity and harness", () => {

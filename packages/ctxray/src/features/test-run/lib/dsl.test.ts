@@ -2,7 +2,7 @@ import { describe, expect, test as it } from "bun:test";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { type Collector, suite, test, withCollector } from "./dsl.ts";
 import { CheckFailure } from "./failure.ts";
-import { discover } from "./rules.ts";
+import { rules, skills } from "./rules.ts";
 
 const collect = async (register: () => void) => {
   const collector: Collector = { file: "/repo/tests/a.ctxray.ts", frames: [], tests: [], pending: [] };
@@ -43,10 +43,13 @@ describe("registration", () => {
     expect(tests[0]?.item).toEqual({ file: { path: "a.kt" } });
   });
 
-  it("keeps a discover set whole until the harness is known", async () => {
-    const tests = await collect(() => test.resolve.each(discover.rules({ under: "app" }))("{rule.path}", noop));
+  it.each([
+    ["rules", () => test.resolve.each(rules({ under: "app" }))("{rule.path}", noop)],
+    ["skills", () => test.resolve.each(skills())("{skill.name}", noop)],
+  ])("keeps a set of %s whole until the harness is known", async (_, register) => {
+    const tests = await collect(register);
     expect(tests).toHaveLength(1);
-    expect(tests[0]?.rules).toBeDefined();
+    expect(tests[0]?.set).toBeDefined();
   });
 });
 

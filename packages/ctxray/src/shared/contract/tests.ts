@@ -21,16 +21,31 @@ export const Bound = z
   })
   .describe("Limits a number stays within");
 
+// The DSL's `loads()` and `lists()` as data. Ids are what a string means in the DSL: a rule or skill by path, a
+// skill or MCP server by name, a project file, or a glob.
+export const LoadsExpect = z
+  .strictObject({
+    include: Ids.optional().describe("Every one of these loads"),
+    exclude: Ids.optional().describe("None of these loads"),
+    only: Ids.optional().describe("These load, and nothing else that loads on demand"),
+    anyOf: Ids.optional().describe("At least one of these loads"),
+    nothing: z.literal(true).optional().describe("Nothing that loads on demand loads"),
+  })
+  .describe("What reached the model");
+
 export const LoadoutExpect = z.strictObject({
-  rules: ListExpect.optional(),
-  skills: z.strictObject({ listed: ListExpect.optional(), loaded: ListExpect.optional() }).optional(),
-  mcp: z.strictObject({ servers: ListExpect.optional() }).optional(),
+  loads: LoadsExpect.optional(),
+  lists: LoadsExpect.optional().describe("Skills the model sees by description"),
   commands: ListExpect.optional(),
   tokens: z
     .strictObject({
       total: Bound.optional(),
-      byComponent: z.partialRecord(Component, Bound).optional(),
-      byMcpServer: z.record(z.string(), Bound).optional(),
+      of: z
+        .record(z.string(), Bound)
+        .optional()
+        .describe(
+          `A component (${Component.options.join(", ")}), or a rule, skill, or MCP server, as \`tokens()\` takes it`,
+        ),
     })
     .optional(),
   snapshot: z.boolean().optional().describe("Match the loadout snapshot, L3 to L5"),
@@ -49,16 +64,11 @@ const Step = z.strictObject({
 });
 
 const Group = z.enum(["all", "positive", "negative"]);
-export const ActivationExpect = z
-  .strictObject({
-    skill: z.string().optional(),
-    rule: z.string().optional(),
-    anyOf: Ids.optional(),
-    min: z.number().min(0).max(1).optional().describe("The lower bound of the rate must reach it"),
-    max: z.number().min(0).max(1).optional().describe("The upper bound must stay under it: the subject must not load"),
-    runs: Group.optional().describe("Which prompts' runs count, all by default"),
-  })
-  .describe("A skill, a rule, or any of several, and the rate it should load at");
+export const ActivationExpect = LoadsExpect.extend({
+  min: z.number().min(0).max(1).optional().describe("The lower bound of the rate must reach it"),
+  max: z.number().min(0).max(1).optional().describe("For `exclude`: the upper bound must stay under it"),
+  runs: Group.optional().describe("Which prompts' runs count, all by default"),
+}).describe("What should load and at what rate: each key is a check of its own");
 
 const prompts = {
   prompt: z.string().optional(),
@@ -89,8 +99,7 @@ export const DeclarativeTest = z.discriminatedUnion("layer", [
     expect: z.strictObject({
       changed: ListExpect.optional().describe("Files the agent changed"),
       tools: ListExpect.optional().describe("Tools the agent called"),
-      skills: ListExpect.optional().describe("Skills that loaded"),
-      rules: ListExpect.optional().describe("Rules that loaded"),
+      loads: LoadsExpect.optional(),
     }),
   }),
 ]);
@@ -111,4 +120,6 @@ export const DeclarativeTests = z
 export type DeclarativeTests = z.output<typeof DeclarativeTests>;
 export type LoadoutExpect = z.output<typeof LoadoutExpect>;
 export type ListExpect = z.output<typeof ListExpect>;
+export type LoadsExpect = z.output<typeof LoadsExpect>;
+export type ActivationExpect = z.output<typeof ActivationExpect>;
 export type Bound = z.output<typeof Bound>;

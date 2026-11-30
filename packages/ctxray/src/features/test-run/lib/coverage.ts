@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { rulesOf } from "./rules.ts";
+import { itemsOf } from "./rules.ts";
 import type { CellResult } from "./run.ts";
 import type { Workspace } from "./scope.ts";
 
@@ -46,7 +46,7 @@ export const coverageOf = async (
 ): Promise<Coverage[]> => {
   const coverage: Coverage[] = [];
   for (const harness of harnesses.filter((id) => STATIC_ADAPTERS[id])) {
-    const rules = rulesOf(repository.project, await repository.inventoryOf(harness));
+    const rules = itemsOf(repository.project, await repository.inventoryOf(harness));
     if (rules.length === 0) continue;
     const looked = seen(harness);
     const loaded = evalLoaded(results, harness, repository.root);

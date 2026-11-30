@@ -24,7 +24,7 @@ const base = (harness: HarnessId): CellResult => ({
 });
 
 const tokensOf = (loadout: CapturedLoadout, component: string) =>
-  component === "total" ? loadout.tokens.total : (loadout.tokens.byComponent[component as Component] ?? 0);
+  component === "total" ? loadout.tokens() : loadout.tokens(component as Component);
 
 // The token limits of the policies on what the harness really sent: system prompt, tools, and MCP included,
 // which L2 can't see.
@@ -77,7 +77,7 @@ const checkOne = async (
   };
   const session = createSession(capture, scope);
   try {
-    const { loadout } = await session.firstRequest();
+    const loadout = await session.first();
     await session.end();
     const sessions = scope.sessions;
     const { errors, warnings } = overBudget(loadout, policies, harness);
@@ -93,7 +93,7 @@ const checkOne = async (
     return {
       ...base(harness),
       status: errors.length > 0 ? "failed" : "passed",
-      tokens: loadout.tokens.total,
+      tokens: loadout.tokens(),
       exact: loadout.tokens.exact,
       sessions,
       duration: performance.now() - started,

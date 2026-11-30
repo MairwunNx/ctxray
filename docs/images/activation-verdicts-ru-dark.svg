@@ -35,7 +35,7 @@
 <rect x="170.0" y="209" width="75.66" height="14" rx="7" fill="#12261e" stroke="#3fb950" stroke-width="1.5"/>
 <circle cx="170.0" cy="216" r="5" fill="#3fb950"/>
 <text x="588" y="214" font-size="13" fill="#3fb950" font-weight="700">Проходит</text>
-<text x="588" y="231" font-size="12" fill="#9198a1">not.toActivate: верхняя граница 0,19 ниже 0,2</text>
+<text x="588" y="231" font-size="12" fill="#9198a1">.not.loads: верхняя граница 0,19 ниже 0,2</text>
 <circle cx="176" cy="280" r="5" fill="#9198a1"/>
 <text x="188" y="284" font-size="12" fill="#9198a1">доля</text>
 <rect x="230.88" y="273" width="34" height="14" rx="7" fill="#151b23" stroke="#9198a1" stroke-width="1"/>

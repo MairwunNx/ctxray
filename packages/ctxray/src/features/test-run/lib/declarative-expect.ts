@@ -1,5 +1,8 @@
-import type { Bound, ListExpect, LoadoutExpect } from "#shared/contract/index.ts";
+import type { Bound, ListExpect, LoadoutExpect, LoadsExpect } from "#shared/contract/index.ts";
+import type { Threshold } from "#shared/stats/index.ts";
 import { expect } from "./expect.ts";
+import { anyOf, nothing, only, type Target } from "./selectors.ts";
+import type { Tokens } from "./tokens.ts";
 
 // A list's expectations as the DSL's matchers: `include` is toInclude, `exclude` is .not.toInclude.
 export const checkList = (actual: unknown, list: ListExpect | undefined) => {
@@ -17,29 +20,37 @@ export const checkBound = (actual: number, bound: Bound | undefined) => {
   if (bound.atLeast !== undefined) expect(actual).toBeGreaterThanOrEqual(bound.atLeast);
 };
 
-type Viewed = {
-  rules: unknown;
-  skills: { listed: unknown; loaded: unknown };
-  mcp: { servers: unknown };
-  commands: unknown;
-  tokens: { total?: number; known?: number; byComponent: Partial<Record<string, number>>; byMcpServer?: unknown };
+type Thresholds = { min?: Threshold | undefined; max?: Threshold | undefined };
+
+// Each key of `loads` or `lists` is one check, the way the DSL writes it.
+export const checkLoads = (
+  actual: unknown,
+  verb: "loads" | "lists",
+  wanted: LoadsExpect | undefined,
+  { min, max }: Thresholds = {},
+) => {
+  if (!wanted) return;
+  const checks: [Target, boolean][] = [
+    ...(wanted.include ? [[wanted.include, false] as [Target, boolean]] : []),
+    ...(wanted.exclude ? [[wanted.exclude, true] as [Target, boolean]] : []),
+    ...(wanted.only ? [[only(wanted.only), false] as [Target, boolean]] : []),
+    ...(wanted.anyOf ? [[anyOf(wanted.anyOf), false] as [Target, boolean]] : []),
+    ...(wanted.nothing ? [[nothing(), false] as [Target, boolean]] : []),
+  ];
+  for (const [target, negated] of checks) {
+    const matcher = negated ? expect(actual).not : expect(actual);
+    matcher[verb](target, negated ? max : min);
+  }
 };
+
+type Viewed = { commands: unknown; tokens: Tokens };
 
 // What a loadout of L3, L4, or L5 should hold.
 export const checkLoadout = (loadout: Viewed, wanted: LoadoutExpect) => {
-  checkList(loadout.rules, wanted.rules);
-  checkList(loadout.skills.listed, wanted.skills?.listed);
-  checkList(loadout.skills.loaded, wanted.skills?.loaded);
-  checkList(loadout.mcp.servers, wanted.mcp?.servers);
+  checkLoads(loadout, "loads", wanted.loads);
+  checkLoads(loadout, "lists", wanted.lists);
   checkList(loadout.commands, wanted.commands);
-  const { tokens } = loadout;
-  checkBound(tokens.total ?? tokens.known ?? 0, wanted.tokens?.total);
-  for (const [component, bound] of Object.entries(wanted.tokens?.byComponent ?? {})) {
-    checkBound(tokens.byComponent[component] ?? 0, bound);
-  }
-  const byServer = tokens.byMcpServer as ((server: string) => number) | undefined;
-  for (const [server, bound] of Object.entries(wanted.tokens?.byMcpServer ?? {})) {
-    checkBound(byServer ? byServer(server) : 0, bound);
-  }
+  checkBound(loadout.tokens(), wanted.tokens?.total);
+  for (const [of, bound] of Object.entries(wanted.tokens?.of ?? {})) checkBound(loadout.tokens(of), bound);
   if (wanted.snapshot) expect(loadout).toMatchLoadoutSnapshot();
 };

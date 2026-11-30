@@ -1,7 +1,7 @@
-import { type DeclarativeTest, DeclarativeTests } from "#shared/contract/index.ts";
+import { type ActivationExpect, type DeclarativeTest, DeclarativeTests } from "#shared/contract/index.ts";
 import type { CapturedRequest } from "./captured.ts";
 import { corpus } from "./corpus.ts";
-import { checkList, checkLoadout } from "./declarative-expect.ts";
+import { checkList, checkLoadout, checkLoads } from "./declarative-expect.ts";
 import { suite, test } from "./dsl.ts";
 import { expect } from "./expect.ts";
 import { CheckFailure } from "./failure.ts";
@@ -42,30 +42,26 @@ const wire = async (session: Session, steps: Extract<DeclarativeTest, { layer: "
     else if (step.call) await session.model.calls(step.call.tool, step.call.input ?? {});
     else if (step.say !== undefined) await session.model.says(step.say);
     if (!step.expect) continue;
-    const next: CapturedRequest = await session.nextRequest();
-    checkLoadout(next.loadout, step.expect);
+    const next: CapturedRequest = await session.next();
+    checkLoadout(next, step.expect);
     if (step.expect.agreeWithResolver) expect(next).toAgreeWithResolver();
   }
 };
 
-const activate = (runs: Runs, wanted: Extract<DeclarativeTest, { layer: "L6" }>["expect"]) => {
+const activate = (runs: Runs, wanted: readonly ActivationExpect[]) => {
   for (const one of wanted) {
     const group = one.runs === "positive" ? runs.positive : one.runs === "negative" ? runs.negative : runs;
-    const matcher = one.skill
-      ? expect(group).skill(one.skill)
-      : one.rule
-        ? expect(group).rule(one.rule)
-        : expect(group).anyOf(one.anyOf ?? []);
-    if (one.max !== undefined) matcher.not.toActivate({ max: one.max });
-    else matcher.toActivate(one.min === undefined ? undefined : { min: one.min });
+    checkLoads(group, "loads", one, {
+      min: one.min === undefined ? undefined : { min: one.min },
+      max: one.max === undefined ? undefined : { max: one.max },
+    });
   }
 };
 
 const scenario = (run: Run, wanted: Extract<DeclarativeTest, { layer: "L7" }>["expect"]) => {
   checkList(run.changed, wanted.changed);
   checkList(run.tools, wanted.tools);
-  checkList(run.skills, wanted.skills);
-  checkList(run.rules, wanted.rules);
+  checkLoads(run, "loads", wanted.loads);
 };
 
 // Registers the file's tests through the DSL, so they run, skip, and report like any other.

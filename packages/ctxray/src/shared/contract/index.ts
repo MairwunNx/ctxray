@@ -80,10 +80,12 @@ export {
 export { Layer, SkipReason, TestStatus } from "./result.ts";
 export { SESSION_SCHEMA_VERSION, Session, Turn } from "./session.ts";
 export {
+  type ActivationExpect,
   type Bound,
   DeclarativeTest,
   DeclarativeTests,
   type ListExpect,
   type LoadoutExpect,
+  type LoadsExpect,
 } from "./tests.ts";
 export { Exchange, type Json, Protocol, type Step, type ToolCall, TRACE_SCHEMA_VERSION } from "./trace.ts";

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { opencodeName } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { launchOpencode, opencodeVersion } from "./launch.ts";
 import { segmentOpencode } from "./segment.ts";
@@ -14,5 +15,6 @@ export const OPENCODE_CAPTURE: CaptureAdapter = {
     if (tool === "Skill") return { name: "skill", input: { name: String(input["name"]) } };
     return { name: tool, input };
   },
+  mcpName: opencodeName,
   segment: segmentOpencode,
 };

@@ -1,7 +1,6 @@
 import type { StaticLoadout } from "#entities/harness/index.ts";
 import type {
   CommandEntry,
-  Component,
   Exchange,
   HarnessId,
   LoadoutSnapshot,
@@ -11,9 +10,10 @@ import type {
   SkillEntry,
   SystemSection,
 } from "#shared/contract/index.ts";
-import { fail } from "./failure.ts";
+import { attachContents, contentsOfLoadout } from "./contents.ts";
 import { type EntryList, entryList } from "./loadout.ts";
 import { attachSnapshot } from "./snapshot.ts";
+import { type Tokens, tokensOf } from "./tokens.ts";
 
 // What a harness really sent on one request (L4, L5), with lookups like the L3 view.
 export type CapturedLoadout = {
@@ -26,27 +26,23 @@ export type CapturedLoadout = {
   mcp: { servers: EntryList<McpServer>; tools: EntryList<McpTool> };
   commands: EntryList<CommandEntry>;
   duplicates: readonly { path: string; sameAs?: string | undefined }[];
-  tokens: {
-    total: number;
-    byComponent: Partial<Record<Component, number>>;
-    byMcpServer: (server: string) => number; // its schemas and instructions, as they load
-    exact: boolean; // true only when the provider counted them
-    method: string;
-    framing: number | undefined; // exact counts: what no component owns
-  };
+  tokens: Tokens;
 };
 
-// One request of a session: its loadout, what this request added to the one before, and what ctxray's L3
-// resolver predicts for the same cwd and files.
-export type CapturedRequest = {
+// What one request brought in on top of the one before. `expect(step.added).loads(…)` checks it.
+export type Added = { rules: readonly string[]; skills: readonly string[] };
+
+// One request of a session: its loadout, what it added to the one before, and what ctxray's L3 resolver
+// predicts for the same cwd and files.
+export type CapturedRequest = CapturedLoadout & {
   kind: "request";
   index: number;
-  loadout: CapturedLoadout;
-  added: { rules: readonly string[]; skills: readonly string[] };
+  added: Added;
   predicted: StaticLoadout;
   raw: Exchange;
   snapshot: LoadoutSnapshot; // the loadout as the contract has it, for a diff between two runs
 };
+export type Step = CapturedRequest;
 
 // Names only: tokens move with the date, the paths, and git status in the payload, the names don't.
 const snapshotOfCapture = (loadout: LoadoutSnapshot) => ({
@@ -77,13 +73,6 @@ const withoutOwn = (loadout: LoadoutSnapshot): LoadoutSnapshot => ({
 
 export const toCaptured = (full: LoadoutSnapshot): CapturedLoadout => {
   const loadout = withoutOwn(full);
-  const byMcpServer = (server: string) =>
-    loadout.tokens.byMcpServer[server] ??
-    fail("expect.noEntry", {
-      id: server,
-      what: "mcp.servers",
-      present: Object.keys(loadout.tokens.byMcpServer).join(", ") || "—",
-    });
   const view: CapturedLoadout = {
     harness: loadout.harness.name,
     version: loadout.harness.version,
@@ -106,17 +95,43 @@ export const toCaptured = (full: LoadoutSnapshot): CapturedLoadout => {
     },
     commands: entryList(loadout.commands, "commands"),
     duplicates: loadout.duplicates ?? [],
-    tokens: {
-      total: loadout.tokens.total,
-      byComponent: loadout.tokens.byComponent,
-      byMcpServer,
-      exact: loadout.tokens.exact,
-      method: loadout.tokens.method,
-      framing: loadout.tokens.framing,
-    },
+    tokens: tokensOf(
+      {
+        total: loadout.tokens.total,
+        byComponent: loadout.tokens.byComponent,
+        byMcpServer: loadout.tokens.byMcpServer,
+        rules: loadout.rules,
+        skills: loadout.skills,
+        tools: loadout.mcp.tools,
+      },
+      { exact: loadout.tokens.exact, method: loadout.tokens.method, framing: loadout.tokens.framing },
+    ),
   };
-  const variant = [loadout.harness.version, loadout.harness.model].filter(Boolean).join(" ");
-  return attachSnapshot(view, snapshotOfCapture(loadout), variant);
+  attachContents(view, contentsOfLoadout(loadout));
+  return attachSnapshot(view, snapshotOfCapture(loadout), captureVariant(loadout));
+};
+
+export const captureVariant = (loadout: LoadoutSnapshot) =>
+  [loadout.harness.version, loadout.harness.model].filter(Boolean).join(" ");
+
+// A step is its loadout too: the view's fields, its contents, and its snapshot, with what the step added.
+export const toStep = (
+  view: CapturedLoadout,
+  extra: Omit<CapturedRequest, keyof CapturedLoadout>,
+  added: {
+    rules: readonly LoadoutSnapshot["rules"][number][];
+    skills: readonly LoadoutSnapshot["skills"]["loaded"][number][];
+  },
+): CapturedRequest => {
+  const step: CapturedRequest = { ...view, ...extra };
+  const contents = contentsOfLoadout({
+    rules: added.rules,
+    skills: { listed: [], loaded: added.skills },
+    mcp: { servers: [] },
+  });
+  attachContents(step.added, { ...contents, diff: true });
+  attachContents(step, contentsOfLoadout(withoutOwn(extra.snapshot)));
+  return attachSnapshot(step, snapshotOfCapture(withoutOwn(extra.snapshot)), captureVariant(extra.snapshot));
 };
 
 export const isRequest = (value: unknown): value is CapturedRequest =>

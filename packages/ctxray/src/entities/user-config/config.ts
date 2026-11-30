@@ -26,7 +26,7 @@ export type Config = {
   readonly network: Network;
   readonly budget: Budget; // CTXRAY_BUDGET_USD sets the dollars
   readonly concurrency: number; // harness sessions at once, CTXRAY_CONCURRENCY. One: a small runner holds it
-  // L6: the thresholds toActivate() holds runs to, and how many runs a test makes without `samples`.
+  // L6: the thresholds loads() holds runs to, and how many runs a test makes without `samples`.
   readonly activate: { readonly min: number; readonly max: number; readonly runs: number };
   readonly prices: Readonly<Record<string, Price>>;
   readonly exactTokens: boolean; // CTXRAY_EXACT_TOKENS=1

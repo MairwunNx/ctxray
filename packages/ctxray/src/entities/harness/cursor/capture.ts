@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { cursorName } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { cursorCliVersion, launchCursorCli } from "./launch.ts";
 import { segmentCursorCli } from "./segment.ts";
@@ -15,5 +16,6 @@ export const CURSOR_CLI_CAPTURE: CaptureAdapter = {
     if (tool === "Read") return { name: "Read", input: { path: join(work, String(input["path"])) } };
     return { name: tool, input };
   },
+  mcpName: cursorName,
   segment: segmentCursorCli,
 };

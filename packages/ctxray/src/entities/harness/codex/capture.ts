@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { Exchange, Json, ToolCall } from "#shared/contract/index.ts";
+import { doubleUnderscore } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { codexVersion, launchCodex } from "./launch.ts";
 import { segmentCodex } from "./segment.ts";
@@ -30,5 +31,6 @@ export const CODEX_CAPTURE: CaptureAdapter = {
     if (mcp) return { name: mcp[2] as string, namespace: `mcp__${mcp[1]}`, input };
     return { name: tool, input };
   },
+  mcpName: doubleUnderscore,
   segment: segmentCodex,
 };

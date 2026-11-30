@@ -1,8 +1,8 @@
 import type { Capability } from "#entities/harness/index.ts";
 import type { HarnessId, Layer } from "#shared/contract/index.ts";
-import type { CapturedLoadout } from "./captured.ts";
+import type { CapturedRequest } from "./captured.ts";
 import type { ResolvedLoadout, ResolveRequest } from "./loadout.ts";
-import type { RuleSet } from "./rules.ts";
+import type { ItemSet } from "./rules.ts";
 import type { Run, Runs } from "./runs.ts";
 import type { Session, SessionRequest } from "./session.ts";
 
@@ -35,7 +35,7 @@ export type SuiteOptions = { fixture?: string }; // a project folder, relative t
 export type BaseContext = { harness: HarnessId };
 export type ResolveContext = BaseContext & { resolve: (request?: ResolveRequest) => Promise<ResolvedLoadout> };
 // L4: launch the harness, take its first request. L5: drive a session turn by turn.
-export type AssembleContext = BaseContext & { assemble: (request?: SessionRequest) => Promise<CapturedLoadout> };
+export type AssembleContext = BaseContext & { assemble: (request?: SessionRequest) => Promise<CapturedRequest> };
 export type WireContext = BaseContext & { session: Session; startSession: (request?: SessionRequest) => Session };
 // L6: every run of every prompt. L7: one run at a time, the body checks it.
 export type ActivateContext = BaseContext & { runs: Runs };
@@ -53,8 +53,8 @@ export type ContextOf<K extends Kind> = K extends "resolve"
 // biome-ignore lint/suspicious/noExplicitAny: a body's context differs per kind, the registry holds them all
 export type Body = (context: any) => unknown;
 
-// One registered test. `rules` is set by `.each(discover.rules(…))`: its rules depend on the harness, so the
-// test turns into one per rule only when the matrix knows the harness.
+// One registered test. `set` comes from `.each(rules(…))` or `.each(skills(…))`: what it selects depends on the
+// harness, so the test turns into one per rule or skill only when the matrix knows the harness.
 export type TestDefinition = {
   file: string; // absolute
   suites: readonly string[];
@@ -64,6 +64,6 @@ export type TestDefinition = {
   kind: Kind;
   options: TestOptions;
   item?: Readonly<Record<string, unknown>>;
-  rules?: RuleSet;
+  set?: ItemSet;
   body: Body;
 };

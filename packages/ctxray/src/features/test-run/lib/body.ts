@@ -36,7 +36,7 @@ export const runBody = async (definition: TestDefinition, cell: Cell, scope: Cel
     sessions.push(session);
     return session;
   };
-  const assemble = async (request: SessionRequest = {}) => (await startSession(request).firstRequest()).loadout;
+  const assemble = async (request: SessionRequest = {}) => startSession(request).first();
   const base = { ...cell.item, harness: scope.harness, resolve: resolveIn(scope), assemble, startSession };
   let error: unknown;
   try {

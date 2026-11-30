@@ -7,11 +7,11 @@ import { recordSession, requestOf } from "./request.ts";
 import type { CellScope } from "./scope.ts";
 
 // A harness at work against the mock model. The test plays the model: each call answers the harness's
-// latest request, and nextRequest() waits for the request that follows.
+// latest request, and next() waits for the request that follows.
 export type Session = {
   harness: string;
-  firstRequest: () => Promise<CapturedRequest>;
-  nextRequest: () => Promise<CapturedRequest>;
+  first: () => Promise<CapturedRequest>; // the request the session starts with
+  next: () => Promise<CapturedRequest>; // the request that follows the latest answer
   model: {
     calls: (tool: string, input?: Record<string, unknown>) => Promise<void>;
     says: (text: string) => Promise<void>;
@@ -67,8 +67,8 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
 
   const session: Session = {
     harness: scope.harness,
-    firstRequest: () => build(0),
-    nextRequest: () => build(position),
+    first: () => build(0),
+    next: () => build(position),
     model: {
       calls: async (tool, input = {}) => {
         await answer({ tool, input });

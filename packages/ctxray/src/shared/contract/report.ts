@@ -29,7 +29,7 @@ export const ReportFailure = z.object({
 export type ReportFailure = z.infer<typeof ReportFailure>;
 
 export const ReportStat = z.object({
-  subject: z.string().describe("Like `skill(refunds)` or `not skill(payouts)`"),
+  subject: z.string().describe("Like `loads(skill(refunds))` or `not loads(skill(payouts))`"),
   successes: z.number().int().nonnegative(),
   samples: z.number().int().nonnegative(),
   rate: z.number(),

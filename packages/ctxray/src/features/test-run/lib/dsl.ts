@@ -9,7 +9,7 @@ import {
   type TestDefinition,
   type TestOptions,
 } from "./model.ts";
-import { isRuleSet, type Rule, type RuleSet } from "./rules.ts";
+import { type Item, type ItemSet, isItemSet } from "./rules.ts";
 
 type Frame = { name: string; fixture: string | undefined };
 
@@ -61,7 +61,7 @@ export const formatName = (template: string, item: Readonly<Record<string, unkno
     return typeof value === "string" ? value : JSON.stringify(value);
   });
 
-type Extra = Pick<TestDefinition, "item" | "rules">;
+type Extra = Pick<TestDefinition, "item" | "set">;
 
 const register = (kind: Kind, name: string, args: Args<Body>, extra: Extra) => {
   const collector = collecting();
@@ -89,7 +89,8 @@ type Define<C> = {
   (name: string, options: TestOptions, body: (context: C) => unknown): void;
 };
 type Each<C> = {
-  (rules: RuleSet): Define<C & { rule: Rule }>;
+  (rules: ItemSet<"rules">): Define<C & { rule: Item }>;
+  (skills: ItemSet<"skills">): Define<C & { skill: Item }>;
   <Item extends Readonly<Record<string, unknown>>>(items: readonly Item[]): Define<C & Item>;
 };
 export type TestKind<C> = Define<C> & { each: Each<C> };
@@ -97,9 +98,9 @@ export type TestKind<C> = Define<C> & { each: Each<C> };
 const define = <K extends Kind>(kind: K): TestKind<ContextOf<K>> => {
   const single = (name: string, ...args: Args<Body>) => register(kind, name, args, {});
   const each =
-    (source: RuleSet | readonly Readonly<Record<string, unknown>>[]) =>
+    (source: ItemSet | readonly Readonly<Record<string, unknown>>[]) =>
     (template: string, ...args: Args<Body>) => {
-      if (isRuleSet(source)) return register(kind, template, args, { rules: source });
+      if (isItemSet(source)) return register(kind, template, args, { set: source });
       for (const item of source) {
         if (typeof item !== "object" || item === null) fail("dsl.eachItem", { name: template });
         register(kind, formatName(template, item), args, { item });

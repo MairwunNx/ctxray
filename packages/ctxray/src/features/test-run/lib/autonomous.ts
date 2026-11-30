@@ -77,7 +77,7 @@ export const runSample = async (
       ].filter((id) => !startIds.has(id)),
       turns: turns.length,
       cut: relay?.cut() ?? false,
-      loadout: peak?.loadout,
+      loadout: peak,
       snapshot: peak?.snapshot,
       ...(ended === "timeout" && {
         error: toFailure(new CheckFailure("run.timeout", { ms: timeout })),

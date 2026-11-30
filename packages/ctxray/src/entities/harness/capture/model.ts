@@ -45,5 +45,7 @@ export type CaptureAdapter = {
   version: (binary: string, env: Record<string, string>) => Promise<string>;
   launch: (binary: string, context: LaunchContext, inventory: Inventory) => Promise<Launch>;
   call: (intent: Intent, work: string, request: Exchange) => ToolCall;
+  // The name the model calls an MCP server's tool by, as the harness lists it.
+  mcpName: (server: string, tool: string) => string;
   segment: (request: Exchange, work: string) => Segment[];
 };

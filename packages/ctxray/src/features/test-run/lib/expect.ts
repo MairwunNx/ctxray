@@ -1,17 +1,21 @@
 import type { HarnessId } from "#shared/contract/index.ts";
+import type { Threshold } from "#shared/stats/index.ts";
+import { contentsOf } from "./contents.ts";
+import { contentsOfRun } from "./contents-run.ts";
 import { captureMatchers } from "./expect-capture.ts";
-import { runMatchers } from "./expect-runs.ts";
+import { judgeRuns } from "./expect-runs.ts";
 import { CheckFailure, type FailureLine, fail, show } from "./failure.ts";
-import { idOf } from "./loadout.ts";
-import { isRuleSet, selectRules } from "./rules.ts";
+import { compile, evaluate, shownOf, type Verb } from "./match.ts";
+import { isRun, isRunList } from "./runs.ts";
 import { currentCell } from "./scope.ts";
+import type { Target } from "./selectors.ts";
 import { attachedSnapshot } from "./snapshot.ts";
 
-// What `toInclude` compares by: a rule's path, a skill's or server's name, or the string itself.
-const idsOf = (value: unknown): string[] => {
-  if (isRuleSet(value)) return selectRules(currentCell(), value).map((rule) => rule.path);
-  const items = Array.isArray(value) ? value : [value];
-  return items.map((item) => (typeof item === "string" ? item : idOf(item as { path?: string; name?: string })));
+// What `toInclude` compares by: a path, a name, or the string itself.
+const idOf = (entry: unknown) => {
+  if (typeof entry === "string") return entry;
+  const { path, name } = (entry ?? {}) as { path?: unknown; name?: unknown };
+  return String(path ?? name ?? "");
 };
 
 const matchesId = (entry: unknown, id: string) => {
@@ -42,13 +46,34 @@ const matchers = (actual: unknown, negated: boolean) => {
   const compare = (matcher: string, limit: number, holds: (value: number) => boolean) =>
     check(holds(number(actual, `expect(received).${matcher}(${limit})`)), `${matcher}(${limit})`, versus(limit));
 
+  // `loads` and `lists` ask the same of every layer: a loadout, a step, what a step added, a run, or the runs.
+  const presence = (verb: Verb) => (target: Target, threshold?: Threshold) => {
+    const scope = currentCell();
+    const compiled = compile(scope, target);
+    if (isRunList(actual)) return judgeRuns(actual, verb, compiled, negated, threshold);
+    if (threshold) fail("expect.thresholdRuns", { matcher: `${verb}()` });
+    const contents =
+      (isRun(actual) ? contentsOfRun(actual, scope) : contentsOf(actual)) ??
+      fail("expect.notLoadout", { matcher: `${verb}()`, received: show(actual) });
+    const outcome = evaluate(compiled, contents, verb);
+    check(negated ? outcome.any : outcome.all, `${verb}(${compiled.label})`, () => [
+      ...(negated
+        ? [{ label: "expect.unexpected" as const, value: [...outcome.present, ...outcome.extra].join(", ") || "—" }]
+        : [{ label: "expect.missing" as const, value: outcome.missing.join(", ") || "—" }]),
+      ...(!negated && outcome.extra.length > 0
+        ? [{ label: "expect.extra" as const, value: outcome.extra.join(", ") }]
+        : []),
+      { label: "expect.received", value: shownOf(contents, verb) },
+    ]);
+  };
+
   return {
     toBe: (expected: unknown) => check(Object.is(actual, expected), "toBe(expected)", versus(expected)),
     // An entry list equals a list of strings when it holds those ids in that order: `toEqual(["github", "jira"])`.
     toEqual: (expected: unknown) => {
       const byIds =
         isEntryList(actual) && Array.isArray(expected) && expected.every((item) => typeof item === "string");
-      const received = byIds ? actual.map((entry) => idsOf(entry)[0]) : actual;
+      const received = byIds ? actual.map(idOf) : actual;
       check(Bun.deepEquals(received, expected), "toEqual(expected)", versus(expected));
     },
     toBeDefined: () => check(actual !== undefined, "toBeDefined()", versus(undefined)),
@@ -66,23 +91,24 @@ const matchers = (actual: unknown, negated: boolean) => {
         versus(pattern),
       ),
     // Every expected id is there; with `.not`, none of them is.
-    toInclude: (expected: unknown) => {
+    toInclude: (expected: string | readonly string[]) => {
       const entries = Array.isArray(actual) ? actual : [];
-      const ids = idsOf(expected);
+      const ids = typeof expected === "string" ? [expected] : [...expected];
       const present = ids.filter((id) => entries.some((entry) => matchesId(entry, id)));
       const missing = ids.filter((id) => !present.includes(id));
       check(negated ? present.length > 0 : missing.length === 0, "toInclude(expected)", () => [
         negated
           ? { label: "expect.unexpected", value: present.join(", ") }
           : { label: "expect.missing", value: missing.join(", ") },
-        { label: "expect.received", value: entries.map((entry) => idsOf(entry)[0]).join(", ") || "—" },
+        { label: "expect.received", value: entries.map(idOf).join(", ") || "—" },
       ]);
     },
-    ...captureMatchers(actual, negated, check),
-    ...runMatchers(actual),
+    loads: presence("loads"),
+    lists: presence("lists"),
+    ...captureMatchers(actual, negated),
     toMatchLoadoutSnapshot: () => {
       if (negated) fail("expect.noNot", { matcher: "toMatchLoadoutSnapshot()" });
-      const snapshot = attachedSnapshot(actual) ?? fail("expect.notLoadout", { received: show(actual) });
+      const snapshot = attachedSnapshot(actual) ?? fail("expect.notSnapshot", { received: show(actual) });
       currentCell().snapshot(snapshot.value, snapshot.variant);
     },
   };

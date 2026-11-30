@@ -3,7 +3,7 @@ import { buildLoadout, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import { exactSummary, type Piece } from "#entities/proxy/index.ts";
 import type { Exchange, LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { OpenSession } from "./capture.ts";
-import { type CapturedLoadout, type CapturedRequest, toCaptured } from "./captured.ts";
+import { type CapturedRequest, toCaptured, toStep } from "./captured.ts";
 import { fail } from "./failure.ts";
 import type { CellScope } from "./scope.ts";
 
@@ -57,19 +57,14 @@ export const requestOf = async (
   const loadout = session.exact ? await withExact(built, session, raw, segments) : built;
   const hadRules = new Set(before?.rules.map((rule) => rule.path));
   const hadSkills = new Set(before?.skills.loaded.map((skill) => skill.name));
-  const view: CapturedLoadout = toCaptured(loadout);
-  return {
-    kind: "request",
-    index: raw.position ?? 0,
-    loadout: view,
-    added: {
-      rules: loadout.rules.map((rule) => rule.path).filter((path) => !hadRules.has(path)),
-      skills: loadout.skills.loaded.map((skill) => skill.name).filter((name) => !hadSkills.has(name)),
-    },
-    predicted,
-    raw,
-    snapshot: loadout,
-  };
+  const rules = loadout.rules.filter((rule) => !hadRules.has(rule.path));
+  const skills = loadout.skills.loaded.filter((skill) => !hadSkills.has(skill.name) && !skill.own);
+  const added = { rules: rules.map((rule) => rule.path), skills: skills.map((skill) => skill.name) };
+  return toStep(
+    toCaptured(loadout),
+    { kind: "request", index: raw.position ?? 0, added, predicted, raw, snapshot: loadout },
+    { rules, skills },
+  );
 };
 
 const idsOf = (loadout: LoadoutSnapshot) => [

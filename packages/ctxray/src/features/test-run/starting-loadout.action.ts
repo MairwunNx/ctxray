@@ -26,7 +26,7 @@ export const createStartingLoadout =
     };
     const session = createSession(capture, scope);
     try {
-      return (await session.firstRequest()).snapshot;
+      return (await session.first()).snapshot;
     } finally {
       await session.end().catch(() => {});
       await capture.stop(false);

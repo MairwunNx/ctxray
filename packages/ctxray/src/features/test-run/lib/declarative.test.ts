@@ -33,12 +33,16 @@ const FILE = `{
     "fixture": "../payments",
     "tests": [
       { "layer": "L3", "name": "rules on read", "cwd": "app", "files": ["app/src/main/kotlin/payments/Charge.kt"],
-        "expect": { "rules": { "include": [".claude/rules/payments.md"], "exclude": [".claude/rules/web.md"] } } },
+        "expect": {
+          "loads": { "include": [".claude/rules/payments.md"], "exclude": [".claude/rules/web.md"], "anyOf": ["**/payments/*.md"] },
+          "lists": { "include": ["refunds"] },
+          "tokens": { "total": { "lessThan": 25000 }, "of": { "rules": { "moreThan": 0 }, ".claude/rules/payments.md": { "atMost": 500 } } }
+        } },
       { "layer": "L4", "name": "budget", "expect": { "tokens": { "total": { "lessThan": 25000 } } } },
       { "layer": "L5", "name": "nested", "requires": ["pathRules"], "steps": [{ "read": "a.kt", "expect": { "agreeWithResolver": true } }] },
       { "layer": "L6", "name": "refunds", "corpus": "prompts.json", "samples": 3,
-        "expect": [{ "skill": "refunds", "min": 0.9, "runs": "positive" }, { "skill": "payouts", "max": 0.05 }] },
-      { "layer": "L7", "name": "refund", "prompt": "Refund order 5", "min": 0.8, "expect": { "tools": { "include": ["Skill"] } } },
+        "expect": [{ "only": ["refunds"], "min": 0.9, "runs": "positive" }, { "exclude": ["payouts"], "max": 0.05 }, { "nothing": true, "runs": "negative" }] },
+      { "layer": "L7", "name": "refund", "prompt": "Refund order 5", "min": 0.8, "expect": { "tools": { "include": ["Skill"] }, "loads": { "include": ["refunds"] } } },
     ],
   }],
 }`;
@@ -63,6 +67,17 @@ describe("declarative tests", () => {
     const [resolve] = await collect(FILE);
     const scope = await scopeIn("claude-code");
     await inCell(scope, () => resolve?.body({ resolve: resolveIn(scope) }));
+  });
+
+  test("an L3 test that expects too much fails", async () => {
+    const [resolve] = await collect(
+      FILE.replace('"exclude": [".claude/rules/web.md"]', '"exclude": [".claude/rules/kotlin.md"]'),
+    );
+    const scope = await scopeIn("claude-code");
+    const failed = await inCell(scope, async () => resolve?.body({ resolve: resolveIn(scope) })).catch(
+      (error: CheckFailure) => error,
+    );
+    expect((failed as CheckFailure).params["call"]).toBe('expect(received).not.loads([".claude/rules/kotlin.md"])');
   });
 
   test("a file outside the schema names where", async () => {

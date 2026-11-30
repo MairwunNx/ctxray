@@ -5,7 +5,7 @@ import type { Capture } from "./capture.ts";
 import { formatName } from "./dsl.ts";
 import type { EvalContext } from "./evals.ts";
 import { KIND_LAYERS, type TestDefinition } from "./model.ts";
-import { selectRules } from "./rules.ts";
+import { selectSet, setKind } from "./rules.ts";
 import type { CellScope, SessionRecord, Stat } from "./scope.ts";
 import { decide, type Selection } from "./selection.ts";
 import { type Snapshots, snapshotKey } from "./snapshot.ts";
@@ -51,12 +51,13 @@ const isEval = (layer: Layer) => layer === "L6" || layer === "L7";
 export type Cell = { name: string; key: string; item: Readonly<Record<string, unknown>> | undefined };
 
 const cellsOf = (definition: TestDefinition, scope: CellScope): Cell[] => {
-  if (!definition.rules) return [{ name: definition.name, key: definition.key, item: definition.item }];
-  // A test per rule, named by its path, so history and snapshots stay put when rules come and go.
-  return selectRules(scope, definition.rules).map((rule) => ({
-    name: formatName(definition.name, { rule }),
-    key: `${definition.key} › ${rule.path}`,
-    item: { rule },
+  if (!definition.set) return [{ name: definition.name, key: definition.key, item: definition.item }];
+  // A test per rule or skill, named by its path, so history and snapshots stay put when they come and go.
+  const field = setKind(definition.set) === "rules" ? "rule" : "skill";
+  return selectSet(scope, definition.set).map((item) => ({
+    name: formatName(definition.name, { [field]: item }),
+    key: `${definition.key} › ${item.path}`,
+    item: { [field]: item },
   }));
 };
 
@@ -68,7 +69,7 @@ const timed = async <T>(run: () => Promise<T>) => {
 
 // A test per rule that doesn't run expands to no rules: its placeholders show as “…”, not as `{rule.path}`.
 const unexpanded = (definition: TestDefinition) =>
-  definition.rules ? definition.name.replace(/\{rule(\.[^}]*)?\}/g, "…") : definition.name;
+  definition.set ? definition.name.replace(/\{(rule|skill)(\.[^}]*)?\}/g, "…") : definition.name;
 
 export const runDefinition = async (
   definition: TestDefinition,

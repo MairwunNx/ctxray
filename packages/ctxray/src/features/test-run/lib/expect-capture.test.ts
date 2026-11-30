@@ -2,9 +2,12 @@ import { expect as bunExpect, describe, test } from "bun:test";
 import { join } from "node:path";
 import { buildLoadout, CAPTURE_ADAPTERS, openProject, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import type { Exchange } from "#shared/contract/index.ts";
-import { type CapturedRequest, toCaptured } from "./captured.ts";
+import { type CapturedRequest, toCaptured, toStep } from "./captured.ts";
 import { expect } from "./expect.ts";
 import { CheckFailure } from "./failure.ts";
+import { scopeIn } from "./scope.fixture.ts";
+import { inCell } from "./scope.ts";
+import { nothing, only, rule, skill } from "./selectors.ts";
 
 // Requests Claude Code 2.1.311 sent for the capture fixture, started in `app`, before and after it read Charge.kt.
 const FIXTURES = join(import.meta.dir, "../../../../fixtures");
@@ -27,17 +30,14 @@ const requestOf = async (index: number, files: string[]): Promise<CapturedReques
     work: "<work>",
     first: index === 0,
   });
-  const before = index === 0 ? [] : (await requestOf(index - 1, [])).loadout.rules.map((rule) => rule.path);
-  const rules = loadout.rules.map((rule) => rule.path).filter((path) => !before.includes(path));
-  return {
-    kind: "request",
-    index,
-    loadout: toCaptured(loadout),
-    added: { rules, skills: [] },
-    predicted,
-    raw,
-    snapshot: loadout,
-  };
+  const before = index === 0 ? [] : (await requestOf(index - 1, [])).rules.map((one) => one.path);
+  const rules = loadout.rules.filter((one) => !before.includes(one.path));
+  const added = { rules: rules.map((one) => one.path), skills: [] };
+  return toStep(
+    toCaptured(loadout),
+    { kind: "request", index, added, predicted, raw, snapshot: loadout },
+    { rules, skills: [] },
+  );
 };
 
 const failureOf = (check: () => void) => {
@@ -50,23 +50,52 @@ const failureOf = (check: () => void) => {
   }
 };
 
-describe("toLoadRule", () => {
-  test.each<[string, (request: CapturedRequest) => void, string[] | undefined]>([
-    ["a rule the read brought in", (request) => expect(request).toLoadRule(".claude/rules/payments.md"), undefined],
-    ["a rule from the start, with .not", (request) => expect(request).not.toLoadRule("CLAUDE.md"), undefined],
+// The capture fixture is the payments project: its inventory names what strings and selectors mean.
+const inPayments = async <T>(check: () => T) => inCell(await scopeIn("claude-code"), check);
+
+describe("loads() on a step and on what it added", () => {
+  test.each<[string, (step: CapturedRequest) => void, string[] | undefined]>([
+    ["a rule the read brought in", (step) => expect(step.added).loads(rule(".claude/rules/payments.md")), undefined],
+    ["the step holds a rule from the start", (step) => expect(step).loads("CLAUDE.md"), undefined],
+    [
+      "a rule from the start isn't something the read added",
+      (step) => expect(step.added).not.loads("CLAUDE.md"),
+      undefined,
+    ],
     [
       "a rule the read brought in, with .not",
-      (request) => expect(request).not.toLoadRule(".claude/rules/kotlin.md"),
+      (step) => expect(step.added).not.loads(".claude/rules/kotlin.md"),
       ["expect.failed", "expect.unexpected: .claude/rules/kotlin.md", bunExpect.stringContaining("expect.received:")],
     ],
     [
       "a rule that never loaded",
-      (request) => expect(request).toLoadRule(".claude/rules/web.md"),
+      (step) => expect(step).loads(rule(".claude/rules/web.md")),
       ["expect.failed", "expect.missing: .claude/rules/web.md", bunExpect.stringContaining("expect.received:")],
     ],
+    [
+      "only() names what else the read added",
+      (step) => expect(step.added).loads(only(".claude/rules/payments.md")),
+      [
+        "expect.failed",
+        "expect.missing: —",
+        bunExpect.stringContaining("expect.extra:"),
+        bunExpect.stringContaining("expect.received:"),
+      ],
+    ],
+    ["no skill body loaded", (step) => expect(step).not.loads(skill("refunds")), undefined],
+    ["the read loaded path rules, so not nothing()", (step) => expect(step.added).not.loads(nothing()), undefined],
   ])("%s", async (_, check, expected) => {
-    const request = await requestOf(1, [READ]);
-    bunExpect(failureOf(() => check(request))).toEqual(expected);
+    const step = await requestOf(1, [READ]);
+    bunExpect(await inPayments(() => failureOf(() => check(step)))).toEqual(expected);
+  });
+
+  test("tokens() of the step: the whole, a component, an MCP server", async () => {
+    const step = await requestOf(1, [READ]);
+    await inPayments(() => {
+      bunExpect(step.tokens()).toBe(step.snapshot.tokens.total);
+      bunExpect(step.tokens("rules")).toBe(step.snapshot.tokens.byComponent.rules ?? 0);
+      bunExpect(step.tokens(rule(".claude/rules/payments.md"))).toBeGreaterThan(0);
+    });
   });
 });
 

@@ -112,8 +112,8 @@ export type Budget = z.output<typeof Budget>;
 const share = z.number().min(0).max(1);
 export const ActivateDefaults = z
   .strictObject({
-    min: share.optional().describe("Share of runs a skill or rule must load in for toActivate(): 0.8 by default"),
-    max: share.optional().describe("Share of runs it may load in at most for .not.toActivate(): 0.2 by default"),
+    min: share.optional().describe("Share of runs a skill or rule must load in for loads() on L6 runs: 0.8 by default"),
+    max: share.optional().describe("Share of runs it may load in at most for .not.loads() on L6 runs: 0.2 by default"),
     runs: z
       .number()
       .int()
