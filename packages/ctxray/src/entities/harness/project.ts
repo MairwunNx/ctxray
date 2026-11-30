@@ -48,13 +48,18 @@ const gitFiles = async (root: string): Promise<string[] | undefined> => {
   // Untracked files cost git a walk of the whole tree, seconds in a large repository: ask for them once.
   const git = await $`git ls-files -z --cached -- . ${NOT_OWN}`.cwd(root).quiet().nothrow();
   if (git.exitCode !== 0) return undefined;
-  const untracked = nulSeparated(
-    await $`git ls-files -z --others --exclude-standard -- . ${NOT_OWN}`.cwd(root).quiet().text(),
-  );
+  // The other questions go to git at once: the walk for untracked files takes the longest, the rest fit in it.
+  const [others, gone, verbose, stagedText] = await Promise.all([
+    $`git ls-files -z --others --exclude-standard -- . ${NOT_OWN}`.cwd(root).quiet().text(),
+    $`git ls-files -z --deleted`.cwd(root).quiet().text(),
+    $`git ls-files -v -z`.cwd(root).quiet().text(),
+    $`git ls-files -s -z`.cwd(root).quiet().text(),
+  ]);
+  const untracked = nulSeparated(others);
   // git lists what the index holds: a file deleted from the working tree, or hidden by skip-worktree, isn't
   // there for any harness to read.
-  const deleted = new Set(nulSeparated(await $`git ls-files -z --deleted`.cwd(root).quiet().text()));
-  const flagged = nulSeparated(await $`git ls-files -v -z`.cwd(root).quiet().text())
+  const deleted = new Set(nulSeparated(gone));
+  const flagged = nulSeparated(verbose)
     .filter((entry) => entry.startsWith("S "))
     .map((entry) => entry.slice(2));
   const hidden = await inParallel(flagged, async (path) =>
@@ -64,7 +69,7 @@ const gitFiles = async (root: string): Promise<string[] | undefined> => {
   // Sorted like the walk without git, so both read the same.
   const files = [...nulSeparated(git.stdout.toString()), ...untracked].filter((path) => !deleted.has(path)).sort();
   // Tracked links carry mode 120000. Untracked ones git knows nothing about, so lstat tells.
-  const staged = nulSeparated(await $`git ls-files -s -z`.cwd(root).quiet().text());
+  const staged = nulSeparated(stagedText);
   const untrackedLinks = await inParallel(untracked, async (path) =>
     (await lstat(join(root, path)).catch(() => undefined))?.isSymbolicLink() ? path : undefined,
   );
