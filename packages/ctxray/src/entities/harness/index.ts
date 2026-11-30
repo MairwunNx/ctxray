@@ -16,6 +16,11 @@ export {
 export { parseUserMcp, userMcpFile } from "./capture/user-mcp.ts";
 export type { UserScope } from "./capture/user-scope.ts";
 export { filesOfRequest, readTranscript, type Transcript } from "./claude-code/transcript.ts";
+export { applyEdits } from "./fix/apply.ts";
+export { FIXERS } from "./fix/fixers.ts";
+export { type Edit, findingId, type NoFix, type Skip } from "./fix/model.ts";
+export { movedPath } from "./fix/overlay.ts";
+export { filesToRead, fixerOf, type Plan, planFixes, type TaggedEdit } from "./fix/plan.ts";
 export type { Command, Instruction, Inventory, McpDeclaration, Problem, Severity, Skill } from "./inventory.ts";
 export { findDeadRules } from "./layers/dead-rules.ts";
 export { checkFiles, type FileCheckSettings } from "./layers/files.ts";

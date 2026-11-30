@@ -1,6 +1,8 @@
-import { listOf, splitFrontmatter } from "#shared/markdown/index.ts";
+import { listOf, renameFrontmatterKey, splitFrontmatter } from "#shared/markdown/index.ts";
+import { type Fixer, NOTHING, writeText } from "../fix/model.ts";
 import { expandImports } from "../imports.ts";
 import { type Instruction, type Problem, problem } from "../inventory.ts";
+import { suggestField } from "../layers/fields.ts";
 import { joinPath, type Project, readMatching } from "../project.ts";
 
 const CONTEXT = /^(?:(.*)\/)?(CLAUDE|AGENTS)\.md$/;
@@ -32,6 +34,20 @@ const ruleOf = (path: string, dir: string, text: string, problems: Problem[]): I
   }
   const globs = listOf(data["paths"]);
   return { path, dir, kind: "rule", imports: [], text: body, ...(globs ? { globs } : {}) };
+};
+
+// `rule-field`: a misspelt `paths`, like `path` or `Paths`, gets its name. Any other field does nothing in a
+// rule, and whether it goes or the rule moves to another harness is for you to decide.
+export const fixRuleField: Fixer = {
+  fix: ({ path, params }, files) => {
+    const field = String(params["field"]);
+    const text = files.text(path);
+    if (text === undefined) return NOTHING;
+    if (suggestField(field, new Set(["paths"])) !== "paths") return { skip: "fix.noSuggestion" };
+    if ("paths" in splitFrontmatter(text).data) return { skip: "fix.fieldTaken", params: { field: "paths" } };
+    const fixed = renameFrontmatterKey(text, field, "paths");
+    return fixed === undefined ? NOTHING : { edits: [writeText(path, fixed)] };
+  },
 };
 
 export const findInstructions = async (project: Project): Promise<Found> => {

@@ -1,0 +1,48 @@
+import { decodeText, type Edit, type FileView } from "./model.ts";
+
+// Where a path ends up after the moves, a folder's files with their folder.
+export const movedPath = (path: string, moves: readonly { from: string; to: string }[]): string =>
+  moves.reduce(
+    (current, { from, to }) =>
+      current === from ? to : current.startsWith(`${from}/`) ? to + current.slice(from.length) : current,
+    path,
+  );
+
+export type Overlay = FileView & { apply: (edit: Edit) => void };
+
+// The project in memory: the files read so far and the list of every file, with each edit applied in turn.
+export const createOverlay = (files: readonly string[], contents: ReadonlyMap<string, Uint8Array>): Overlay => {
+  let list = [...files];
+  const bytes = new Map(contents);
+  const isUnder = (path: string, dir: string) => path.startsWith(`${dir}/`);
+  const lower = (path: string) => path.toLowerCase();
+  return {
+    bytes: (path) => bytes.get(path),
+    text: (path) => {
+      const found = bytes.get(path);
+      return found === undefined ? undefined : decodeText(found);
+    },
+    taken: (path, except) =>
+      list.some(
+        (file) =>
+          !(except !== undefined && (file === except || isUnder(file, except))) &&
+          (lower(file) === lower(path) || lower(file).startsWith(`${lower(path)}/`)),
+      ),
+    under: (dir) => list.filter((file) => isUnder(file, dir)),
+    apply: (edit) => {
+      if (edit.kind === "write") {
+        bytes.set(edit.path, edit.bytes);
+        if (!list.includes(edit.path)) list.push(edit.path);
+      } else if (edit.kind === "move") {
+        const moves = [edit];
+        list = list.map((file) => movedPath(file, moves));
+        for (const [path, content] of [...bytes]) {
+          const to = movedPath(path, moves);
+          if (to === path) continue;
+          bytes.delete(path);
+          bytes.set(to, content);
+        }
+      }
+    },
+  };
+};

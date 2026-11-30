@@ -2,6 +2,7 @@ import { cacheSpec, createCacheCommand } from "#features/cache/index.ts";
 import { calibrateSpec, createCalibrateCommand } from "#features/calibrate/index.ts";
 import { createDiffCommand, diffSpec } from "#features/diff/index.ts";
 import { createDoctorCommand, doctorSpec } from "#features/doctor/index.ts";
+import { createFixCommand, fixSpec } from "#features/fix/index.ts";
 import { createGenPromptsCommand, genPromptsSpec } from "#features/gen-prompts/index.ts";
 import { createHarnessCommand, harnessSpec } from "#features/harness-install/index.ts";
 import { createInitCommand, initSpec } from "#features/init/index.ts";
@@ -28,6 +29,7 @@ export type Command = {
 
 export const COMMANDS: readonly Command[] = [
   { spec: inspectSpec, handler: (injector) => injector.injectFunction(createInspectCommand) },
+  { spec: fixSpec, handler: (injector) => injector.injectFunction(createFixCommand) },
   { spec: testSpec, handler: (injector) => injector.injectFunction(createTestCommand) },
   { spec: baselineSpec, handler: (injector) => injector.injectFunction(createBaselineCommand) },
   { spec: typesSpec, handler: (injector) => injector.injectFunction(createTypesCommand) },

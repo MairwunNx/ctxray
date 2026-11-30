@@ -1,4 +1,5 @@
 import type { HarnessId } from "#shared/contract/index.ts";
+import type { Fixer } from "../fix/model.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
 import type { Project } from "../project.ts";
 import { checkStarted, ownerOf, parseConfig, type Started, wordsOf } from "./script-files.ts";
@@ -44,4 +45,12 @@ export const mcpCommands = async (project: Project, inventory: Inventory): Promi
       line,
     ),
   );
+};
+
+// `mcp-command`: the execute bit on the script, the one thing a fix can't get wrong. A missing script needs you: only you know where it went.
+export const fixMcpCommand: Fixer = {
+  fix: ({ key, params }) =>
+    key === "lint.mcpNotExecutable"
+      ? { edits: [{ kind: "chmod", path: String(params["script"]) }] }
+      : { skip: "fix.missingScript" },
 };

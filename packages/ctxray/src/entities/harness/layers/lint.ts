@@ -11,6 +11,7 @@ import { type Inventory, type Problem, problem } from "../inventory.ts";
 import { dirOf, joinPath, type Project } from "../project.ts";
 import { builtinCommands } from "./builtin-command.ts";
 import { descriptions } from "./descriptions.ts";
+import { duplicateText } from "./duplicate-text.ts";
 import { encodings } from "./encoding.ts";
 import { hiddenText } from "./hidden-text.ts";
 import { hookScripts } from "./hook-script.ts";
@@ -34,26 +35,6 @@ const badGlobs = (inventory: Inventory): Problem[] =>
       return reason === undefined ? [] : [problem(GLOB_KEYS[reason], "error", path, { pattern })];
     }),
   );
-
-// Two instruction files with the same text cost tokens twice and drift apart on the next edit. A symlink and
-// its target are one file, the way AGENTS.md → CLAUDE.md gives each harness its name for it.
-const duplicateText = async (project: Project, inventory: Inventory): Promise<Problem[]> => {
-  const seen = new Map<string, { path: string; real: string }>();
-  const reals = await inParallel(inventory.instructions, ({ path }) =>
-    realpath(join(project.root, path)).catch(() => path),
-  );
-  return inventory.instructions.flatMap(({ path, text }, index) => {
-    const normal = text.replace(/\s+/g, " ").trim();
-    if (normal === "") return [];
-    const first = seen.get(normal);
-    if (first === undefined) {
-      seen.set(normal, { path, real: reals[index] ?? path });
-      return [];
-    }
-    if (first.real === reals[index]) return [];
-    return [problem("lint.duplicateText", "warning", path, { other: first.path })];
-  });
-};
 
 // The size limits of one file: lint overrides can give folders limits of their own.
 export type LimitsOf = (path: string) => ResolvedLimits;

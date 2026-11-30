@@ -1,4 +1,5 @@
 import type { HarnessId } from "#shared/contract/index.ts";
+import { type Fixer, NOTHING } from "../fix/model.ts";
 import { configReadersOf, readersOf } from "../locations.ts";
 
 // A file named or placed almost right: the harness looks for another name and never reads it. Spike 0017
@@ -78,4 +79,35 @@ export const nearMiss = (path: string): NearMiss | undefined => {
   const name = expected.split("/").at(-1) ?? "";
   const globbed = !CANONICAL.has(name.toLowerCase()) && expected.replace(/\.\w+$/, "") === path.replace(/\.\w+$/, "");
   return { expected, kind: sameLetters && !globbed ? "case" : "name", readers };
+};
+
+// The folder to move instead of the file: the one whose name is wrong while the rest of the path is right,
+// when no file in it heads for another folder. `.Claude/rules/a.md` moves `.Claude`, its settings.json too.
+const folderMove = (from: string, to: string, under: (dir: string) => string[]) => {
+  const [source, target] = [from.split("/"), to.split("/")];
+  if (source.length !== target.length) return undefined;
+  const differ = source.findIndex((part, index) => part !== target[index]);
+  if (
+    differ === -1 ||
+    differ === source.length - 1 ||
+    source.slice(differ + 1).join("/") !== target.slice(differ + 1).join("/")
+  )
+    return undefined;
+  const [dir, next] = [source.slice(0, differ + 1).join("/"), target.slice(0, differ + 1).join("/")];
+  const elsewhere = under(dir).some((file) => {
+    const expected = nearMiss(file)?.expected;
+    return expected !== undefined && !expected.startsWith(`${next}/`);
+  });
+  return elsewhere ? undefined : { from: dir, to: next };
+};
+
+// `letter-case` and `misnamed-file`: the file takes the name the harness looks for, when no file holds it.
+export const fixNearMiss: Fixer = {
+  fix: ({ path, params }, files) => {
+    const expected = nearMiss(path)?.expected ?? String(params["expected"]);
+    if (expected === path || files.bytes(path) === undefined) return NOTHING;
+    const move = folderMove(path, expected, files.under) ?? { from: path, to: expected };
+    if (files.taken(move.to, move.from)) return { skip: "fix.taken", params: { path: move.to } };
+    return { edits: [{ kind: "move", ...move }] };
+  },
 };

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { inParallel } from "#shared/infra/index.ts";
-import { type Frontmatter, splitFrontmatter } from "#shared/markdown/index.ts";
+import { type Frontmatter, quoteLooseFrontmatter, splitFrontmatter } from "#shared/markdown/index.ts";
+import { type Fixer, NOTHING, writeText } from "./fix/model.ts";
 import { type Problem, problem } from "./inventory.ts";
 import { type Project, readMatching } from "./project.ts";
 
@@ -9,9 +10,26 @@ export type SkillFile = { path: string; dir: string; folder: string; bom: boolea
 
 // Every `<dir>/<root>/<folder>/SKILL.md` that matches, where `root` is like `.claude/skills`.
 // Reading text drops a byte order mark, so the first bytes tell.
-const startsWithBom = async (project: Project, path: string) => {
-  const head = await Bun.file(join(project.root, path)).slice(0, 3).bytes();
-  return head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf;
+const hasBom = (head: Uint8Array) => head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf;
+const startsWithBom = async (project: Project, path: string) =>
+  hasBom(await Bun.file(join(project.root, path)).slice(0, 3).bytes());
+
+// `byte-order-mark`: the same file without its first three bytes.
+export const fixByteOrderMark: Fixer = {
+  fix: ({ path }, files) => {
+    const bytes = files.bytes(path);
+    return bytes && hasBom(bytes) ? { edits: [{ kind: "write", path, bytes: bytes.subarray(3) }] } : NOTHING;
+  },
+};
+
+// `loose-frontmatter`: quotes around the values strict YAML stumbles on, read the way the harness reads them.
+export const fixLooseFrontmatter: Fixer = {
+  fix: ({ path }, files) => {
+    const text = files.text(path);
+    if (text === undefined) return NOTHING;
+    const quoted = quoteLooseFrontmatter(text);
+    return quoted === undefined ? { skip: "fix.cannotQuote" } : { edits: [writeText(path, quoted)] };
+  },
 };
 
 export const readSkillFiles = async (project: Project, pattern: RegExp, problems: Problem[]): Promise<SkillFile[]> => {

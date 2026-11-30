@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { inParallel } from "#shared/infra/index.ts";
+import { type Fixer, NOTHING } from "../fix/model.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
 import { configReadersOf } from "../locations.ts";
 import { PROFILES } from "../profiles.ts";
@@ -37,6 +38,34 @@ export const encodingOf = (bytes: Uint8Array): Encoding => {
   if (head.length >= 4 && zeros * 4 >= head.length) return { kind: "utf16", bom: false };
   const offset = invalidAt(bytes);
   return offset === -1 ? undefined : { kind: "invalid", offset };
+};
+
+// UTF-16 to UTF-8 without a byte order mark. Without one, the zero bytes tell the order: ASCII letters in
+// little-endian come first, so the zeros sit at odd offsets.
+const fromUtf16 = (bytes: Uint8Array): Uint8Array | undefined => {
+  const marked = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
+  const head = bytes.subarray(0, 1024);
+  const odd = head.filter((byte, index) => byte === 0 && index % 2 === 1).length;
+  const even = head.filter((byte, index) => byte === 0 && index % 2 === 0).length;
+  const little = marked ? bytes[0] === 0xff : odd >= even;
+  try {
+    const decoder = new TextDecoder(little ? "utf-16le" : "utf-16be", { fatal: true, ignoreBOM: false });
+    return new TextEncoder().encode(decoder.decode(bytes));
+  } catch {
+    return undefined;
+  }
+};
+
+// `encoding`: UTF-16 turns into UTF-8. A file that only breaks UTF-8 could be in any of a dozen code pages,
+// and a wrong guess changes letters, so it stays as it is.
+export const fixEncoding: Fixer = {
+  fix: ({ key, path }, files) => {
+    const bytes = files.bytes(path);
+    if (key === "lint.notUtf8") return { skip: "fix.unknownEncoding" };
+    if (!bytes || encodingOf(bytes)?.kind !== "utf16") return NOTHING;
+    const utf8 = fromUtf16(bytes);
+    return utf8 ? { edits: [{ kind: "write", path, bytes: utf8 }] } : { skip: "fix.unknownEncoding" };
+  },
 };
 
 const lineAt = (bytes: Uint8Array, offset: number) =>

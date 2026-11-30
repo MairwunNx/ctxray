@@ -1,6 +1,9 @@
 // Cursor reads an .mdc rule's frontmatter line by line, not as YAML (its local build, 2026.11): `globs: *.ts`
 // works there although YAML rejects it. `true` and `false` turn into booleans, quotes come off, and a key
 // with nothing after it takes the `- item` lines below it as a list.
+import { flagOf, setFrontmatterValue } from "#shared/markdown/index.ts";
+import { type Fixer, NOTHING, writeText } from "../fix/model.ts";
+
 const scalarOf = (raw: string): string | boolean => {
   const text = raw.trim();
   if (text === "true") return true;
@@ -35,4 +38,17 @@ export const cursorFrontmatter = (text: string): CursorFrontmatter => {
     } else data[key] = scalarOf(value);
   }
   return { data, body: parts.slice(1).join("---").trim() };
+};
+
+// `rule-field`: `alwaysApply: "true"` turns into the `true` Cursor reads. A value that names no flag, like
+// `"sometimes"`, says nothing a fix could keep.
+export const fixAlwaysApply: Fixer = {
+  fix: ({ path, params }, files) => {
+    const flag = flagOf(params["value"]);
+    const text = files.text(path);
+    if (text === undefined) return NOTHING;
+    if (flag === undefined) return { skip: "fix.noSuggestion" };
+    const fixed = setFrontmatterValue(text, "alwaysApply", String(flag));
+    return fixed === undefined ? NOTHING : { edits: [writeText(path, fixed)] };
+  },
 };

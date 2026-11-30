@@ -4,6 +4,7 @@ import { createCacheAction } from "#features/cache/index.ts";
 import { createCalibrateAction } from "#features/calibrate/index.ts";
 import { createDiffAction, createDiffFileAction, createDiffReportAction } from "#features/diff/index.ts";
 import { createDoctorAction } from "#features/doctor/index.ts";
+import { createFixAction } from "#features/fix/index.ts";
 import { createGenPromptsAction } from "#features/gen-prompts/index.ts";
 import {
   createHarnessAddAction,
@@ -59,6 +60,7 @@ export const createRunInjector = (
     .provideValue("config", config)
     .provideFactory("showConfigAction", createShowConfigAction)
     .provideFactory("inspectAction", createInspectAction)
+    .provideFactory("fixAction", createFixAction)
     .provideFactory("testRunAction", createTestRunAction)
     .provideFactory("harnessAddAction", createHarnessAddAction)
     .provideFactory("harnessRemoveAction", createHarnessRemoveAction)

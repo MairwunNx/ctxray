@@ -47,19 +47,27 @@ const decode = (cps: readonly number[]) => {
   return text.length > 80 ? `${text.slice(0, 80)}…` : text;
 };
 
-const scanLine = (line: string, number: number, first: boolean): Hidden[] => {
-  const chars = [...line];
+// Where on the line each kind of hidden character sits, by index into its code points.
+const flagged = (chars: readonly string[], first: boolean): Record<HiddenKind, number[]> => {
   const found: Record<HiddenKind, number[]> = { bidi: [], tags: [], invisible: [] };
   for (let index = 0; index < chars.length; index++) {
     const cp = chars[index]?.codePointAt(0) ?? 0;
     if (cp === BLACK_FLAG) index = flagEnd(chars, index);
-    else if (isTag(cp)) found.tags.push(cp);
-    else if (BIDI.test(chars[index] ?? "")) found.bidi.push(cp);
+    else if (isTag(cp)) found.tags.push(index);
+    else if (BIDI.test(chars[index] ?? "")) found.bidi.push(index);
     else if (INVISIBLE.has(cp)) {
       const bom = cp === 0xfeff && first && index === 0;
-      if (!bom && !joins(cp, chars[index - 1], chars[index + 1])) found.invisible.push(cp);
-    } else if (isSelector(cp) && !selects(cp, chars[index - 1])) found.invisible.push(cp);
+      if (!bom && !joins(cp, chars[index - 1], chars[index + 1])) found.invisible.push(index);
+    } else if (isSelector(cp) && !selects(cp, chars[index - 1])) found.invisible.push(index);
   }
+  return found;
+};
+
+const scanLine = (line: string, number: number, first: boolean): Hidden[] => {
+  const chars = [...line];
+  const at = flagged(chars, first);
+  const cpsOf = (indexes: number[]) => indexes.map((index) => chars[index]?.codePointAt(0) ?? 0);
+  const found = { bidi: cpsOf(at.bidi), tags: cpsOf(at.tags), invisible: cpsOf(at.invisible) };
   const unique = (cps: number[]) => [...new Set(cps)].map(code);
   const hidden: Hidden[] = [];
   if (found.bidi.length > 0) hidden.push({ line: number, kind: "bidi", codes: unique(found.bidi) });
@@ -73,3 +81,14 @@ const scanLine = (line: string, number: number, first: boolean): Hidden[] => {
 // `byte-order-mark`'s business.
 export const findHidden = (text: string): Hidden[] =>
   text.split("\n").flatMap((line, index) => scanLine(line, index + 1, index === 0));
+
+// The text without the hidden characters of one kind on one line (from 1): exactly those the check found, so
+// a joiner inside an emoji stays.
+export const withoutHidden = (text: string, line: number, kind: HiddenKind): string => {
+  const lines = text.split("\n");
+  const chars = [...(lines[line - 1] ?? "")];
+  const drop = new Set(flagged(chars, line === 1)[kind]);
+  if (drop.size === 0) return text;
+  lines[line - 1] = chars.filter((_, index) => !drop.has(index)).join("");
+  return lines.join("\n");
+};

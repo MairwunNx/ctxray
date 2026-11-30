@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { firstLine, listOf, splitFrontmatter, textOf } from "#shared/markdown/index.ts";
+import { type Fixer, lineEnding, NOTHING, writeText } from "../fix/model.ts";
 import type { Command, Instruction, Inventory, McpDeclaration, Problem, Skill } from "../inventory.ts";
 import { problem } from "../inventory.ts";
 import { type Project, readMatching } from "../project.ts";
@@ -84,6 +85,23 @@ const sameFiles = async (project: Project, paths: readonly string[]) => {
       }),
   );
   return new Set(twins.filter((path) => path !== undefined));
+};
+
+// The rule `legacy-cursorrules`'s fix moves .cursorrules into.
+export const LEGACY_RULE = ".cursor/rules/cursorrules.mdc";
+
+// `legacy-cursorrules`: .cursorrules moves into an Always Apply rule, its text as it was below the frontmatter.
+// A file that opens with `---` of its own would read as frontmatter there, so it waits for you.
+export const fixLegacyCursorrules: Fixer = {
+  fix: ({ path }, files) => {
+    const text = files.text(path);
+    if (text === undefined) return NOTHING;
+    if (/^\u{FEFF}?---/u.test(text)) return { skip: "fix.legacyFrontmatter" };
+    if (files.taken(LEGACY_RULE)) return { skip: "fix.taken", params: { path: LEGACY_RULE } };
+    const eol = lineEnding(text);
+    const rule = `---${eol}alwaysApply: true${eol}---${eol}${text.replace(/^\u{FEFF}/u, "")}`;
+    return { edits: [{ kind: "move", from: path, to: LEGACY_RULE }, writeText(LEGACY_RULE, rule)] };
+  },
 };
 
 // Cursor CLI and the Cursor editor share one rules system: one discovery serves both (ADR 0010).
