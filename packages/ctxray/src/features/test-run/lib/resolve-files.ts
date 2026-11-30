@@ -5,11 +5,8 @@ import { spread } from "./rules.ts";
 export type FilesRequest = {
   files?: string | readonly string[]; // paths or globs, relative to the project root
   except?: string | readonly string[]; // paths or globs a glob leaves out
-  sample?: number; // at most this many of the files a glob matches, spread evenly: 1000 by default
+  sample?: number; // at most this many of the files a glob matches, spread evenly: all of them by default
 };
-
-// A resolve takes about half a millisecond: 1000 files stay under a second, a monorepo's 70,000 wouldn't.
-const SAMPLE = 1000;
 
 const listOf = (value: string | readonly string[] | undefined): readonly string[] =>
   value === undefined ? [] : typeof value === "string" ? [value] : value;
@@ -29,5 +26,5 @@ export const expandFiles = (projectFiles: readonly string[], request: FilesReque
       (file) => wanted.some((pattern) => matches(pattern, file)) && !except.some((pattern) => matches(pattern, file)),
     );
   if (files.length === 0) fail("resolve.noFiles", { pattern: wanted.join(", ") });
-  return { files: spread(files, request.sample ?? SAMPLE), each: true, matched: files.length };
+  return { files: spread(files, request.sample), each: true, matched: files.length };
 };
