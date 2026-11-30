@@ -5,9 +5,20 @@
 #   ctxray:
 #     extends: .ctxray
 #
+# ctxray fix runs in a job of its own: extend .ctxray-fix, and give it a project access token with the api and
+# write_repository scopes in the masked variable CTXRAY_FIX_TOKEN (CI_JOB_TOKEN can't comment or open MRs).
+#
+#   ctxray-fix:
+#     extends: .ctxray-fix
+#
+# A merge request gets the fixes as suggestions, or as a commit to its branch with CTXRAY_FIX_COMMIT: "true". The
+# default branch gets a merge request from ctxray/fix: nothing ever goes to the default branch itself. Without
+# the token, the patch stays as an artifact.
+#
 # In a closed network, keep a copy in a project of your own and include it with `project:` and `file:`. Point
 # CTXRAY_IMAGE at your registry's mirror of the image, or at the image harnesses.Dockerfile builds.
-.ctxray:
+# What every ctxray job shares: the image, the cache of harnesses, and the variables.
+.ctxray-base:
   image:
     name: $CTXRAY_IMAGE
     entrypoint: [""]
@@ -20,6 +31,9 @@
     key:
       files: [ctxray.lock]
     paths: [.ctxray-cache/]
+
+.ctxray:
+  extends: .ctxray-base
   script:
     - ctxray test $CTXRAY_ARGS
   artifacts:
@@ -27,3 +41,77 @@
     paths: [.ctxray/report/]
     reports:
       junit: .ctxray/report/junit.xml
+
+.ctxray-fix:
+  extends: .ctxray-base
+  variables:
+    CTXRAY_FIX_COMMIT: "false"
+    GIT_DEPTH: "0"
+  script:
+    - |
+      set -u
+      api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
+      token="${CTXRAY_FIX_TOKEN:-}"
+      call() { curl -fsS -H "PRIVATE-TOKEN: $token" -H "Content-Type: application/json" "$@"; }
+      remote="$CI_SERVER_PROTOCOL://oauth2:$token@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git"
+      bot="-c user.name=ctxray -c user.email=ctxray@$CI_SERVER_HOST"
+      keep_patch() { echo "ctxray fix: $1. The patch is in the job's artifacts"; }
+      mr="${CI_MERGE_REQUEST_IID:-}"
+      # A merge request: suggestions on the lines it adds, and the summary as a note.
+      if [ -n "$mr" ] && [ -n "$token" ] && [ "$CTXRAY_FIX_COMMIT" != true ]; then
+        base="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+        ctxray fix --dry-run --json --base "$base" > ctxray-suggest.json || true
+        if [ "$(jq '(.suggestions | length) + (.changed | length)' ctxray-suggest.json)" -gt 0 ]; then
+          # A suggestion already on the line stays as it is, and the summary note gets updated, not repeated.
+          notes="$(call "$api/merge_requests/$mr/notes?per_page=100" || echo '[]')"
+          jq -c --arg base "$base" --arg head "$CI_COMMIT_SHA" --argjson notes "$notes" '.suggestions[] | {
+            body: ("```suggestion:-\(.line - .startLine)+0\n" + .replacement + "```"),
+            position: {position_type: "text", base_sha: $base, start_sha: $base, head_sha: $head,
+              old_path: .path, new_path: .path, new_line: .line}
+          } | select(. as $one | $notes | any(.[]; .body == $one.body and .position.new_path == $one.position.new_path
+            and .position.new_line == $one.position.new_line) | not)' ctxray-suggest.json | while read -r one; do
+            call -X POST --data "$one" "$api/merge_requests/$mr/discussions" > /dev/null || echo "ctxray fix: GitLab refused a suggestion"
+          done
+          summary="$(echo "$notes" | jq -r '[.[] | select(.body | startswith("**ctxray fix**"))][0].id // empty')"
+          if [ -n "$summary" ]; then
+            jq '{body: .summary}' ctxray-suggest.json | call -X PUT --data @- "$api/merge_requests/$mr/notes/$summary" > /dev/null || true
+          else
+            jq '{body: .summary}' ctxray-suggest.json | call -X POST --data @- "$api/merge_requests/$mr/notes" > /dev/null || true
+          fi
+        fi
+      fi
+      ctxray fix --json > ctxray-fix.json || true
+      git add -u
+      git diff --cached --binary -M > ctxray-fix.patch
+      [ -s ctxray-fix.patch ] || exit 0
+      if [ -z "$token" ]; then
+        keep_patch "CTXRAY_FIX_TOKEN isn't set"
+      elif [ -n "$mr" ]; then
+        if [ "$CTXRAY_FIX_COMMIT" = true ]; then
+          git $bot commit -qm "fix: what ctxray fix found" &&
+            git push -q "$remote" "HEAD:$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" || keep_patch "the token can't push"
+        else
+          keep_patch "suggestions cover the text, the rest needs the patch"
+        fi
+      elif [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        git switch -qC ctxray/fix
+        if git $bot commit -qm "fix: what ctxray fix found on $CI_DEFAULT_BRANCH" && git push -qf "$remote" ctxray/fix; then
+          open="$(call "$api/merge_requests?state=opened&source_branch=ctxray/fix" | jq -r '.[0].iid // empty')"
+          body="$(jq '{description: .summary}' ctxray-fix.json)"
+          if [ -n "$open" ]; then
+            echo "$body" | call -X PUT --data @- "$api/merge_requests/$open" > /dev/null
+          else
+            echo "$body" | jq --arg target "$CI_DEFAULT_BRANCH" \
+              '. + {source_branch: "ctxray/fix", target_branch: $target, title: "ctxray fix", remove_source_branch: true}' |
+              call -X POST --data @- "$api/merge_requests" > /dev/null || keep_patch "the token can't open a merge request"
+          fi
+        else
+          keep_patch "the token can't push ctxray/fix"
+        fi
+      else
+        keep_patch "this branch is neither a merge request nor the default branch"
+      fi
+  artifacts:
+    when: always
+    paths: [ctxray-fix.patch, ctxray-fix.json]
+    expire_in: 1 week

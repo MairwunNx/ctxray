@@ -14,6 +14,9 @@
 | `working-directory` | `.` | The project's folder |
 | `cache` | `true` | Cache the harnesses between runs |
 | `download-base` | GitHub Releases | Where the releases live, for a mirror |
+| `fix` | `false` | Run `ctxray fix` after the run: suggestions on a pull request, a pull request from `ctxray/fix` on the default branch, a patch artifact when the token can't write. Needs `contents: write` and `pull-requests: write` |
+| `fix-commit` | `false` | On a pull request, commit the fixes to its branch instead of suggesting them |
+| `token` | `github.token` | The token `fix` reviews, pushes, and opens pull requests with |
 
 On a pull request, `ctxray diff` shows what the change adds to the agent's context:
 

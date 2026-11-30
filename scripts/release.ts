@@ -68,7 +68,7 @@ for (const dir of await npmPackages(targets, binary, join(OUT, "npm"))) {
 }
 
 const packaging = join(OUT, "packaging");
-for (const file of ["action.yml", "README.md"]) {
+for (const file of ["action.yml", "fix.sh", "README.md"]) {
   await stamp(join("packaging/action", file), join(packaging, "action", file), version);
 }
 if (targets.length === TARGETS.length) {
