@@ -17,7 +17,7 @@
   <img alt="OpenCode" src="https://img.shields.io/badge/OpenCode-4B5563">
 </p>
 
-🩻 **ctxray** is an X-ray for agent harnesses. It shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode loaded into the model: rules, skills, MCP tools, the system prompt, and the tokens each one costs. Then it checks that in CI, so a broken rule never reaches your team.
+🩻 **ctxray** is an X-ray for agent harnesses. It shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode loaded into the model: rules, skills, MCP tools, the system prompt, and the tokens each one costs. Then it checks that in CI, from white box to black box: it reads your agent files, runs the real harness against a scripted model, and lets a real model work. A broken rule never reaches your team.
 
 [Русская версия](https://github.com/MairwunNx/ctxray/blob/master/README.RU.md)
 
