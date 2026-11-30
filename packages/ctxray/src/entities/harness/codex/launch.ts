@@ -37,9 +37,8 @@ const configOf = (context: LaunchContext) =>
     "[otel]",
     'exporter = "none"',
     "",
-    `[projects.${toml(context.dirs.work)}]`,
-    'trust_level = "trusted"',
-    "",
+    // An untrusted project keeps its .codex/config.toml, its MCP servers and hooks, out of the run (0.171.0).
+    ...(context.ownConfigOnly ? [] : [`[projects.${toml(context.dirs.work)}]`, 'trust_level = "trusted"', ""]),
   ].join("\n");
 
 type Server = { command?: string; args?: string[]; url?: string };
@@ -85,16 +84,19 @@ export const launchCodex = async (binary: string, context: LaunchContext) => {
       binary,
       "exec",
       "--json",
-      // The run works on a copy of the project: the agent may change it, the way a scenario needs.
-      "-s",
-      "workspace-write",
+      // The run works on a copy of the project: the agent may change it, the way a scenario needs. Codex's own
+      // sandbox keeps .agents and .codex read-only (0.171.0), and those are the files `ctxray fix --ai` fixes:
+      // there ctxray's sandbox takes its place.
+      ...(context.ownConfigOnly ? ["--dangerously-bypass-approvals-and-sandbox"] : ["-s", "workspace-write"]),
       "-m",
       context.model,
       "--skip-git-repo-check",
-      ...(await serverOverrides(context)),
+      ...(context.ownConfigOnly ? [] : await serverOverrides(context)),
+      ...(context.system ? ["-c", `developer_instructions=${toml(context.system)}`] : []),
       context.prompt,
     ],
     env: { ...context.env, CODEX_HOME: codexHome, CTXRAY_PROVIDER_KEY: "ctxray-dummy-key" },
+    sandboxesItself: !context.ownConfigOnly,
   };
 };
 

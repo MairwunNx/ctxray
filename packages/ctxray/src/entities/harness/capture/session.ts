@@ -33,7 +33,9 @@ export type SessionOptions = {
   port: ModelPort;
   remoteMcp: RemoteMcp;
   timeout: number; // milliseconds a harness may take for one turn
-  user?: UserScope | undefined; // `userScope: "inherit"`
+  user?: UserScope | undefined; // `userScope: "inherit"`, or the run's own scope
+  system?: string | undefined; // `ctxray fix --ai`: instructions on top of the harness's system prompt
+  ownConfigOnly?: boolean | undefined; // `ctxray fix --ai`: the project's MCP servers and hooks stay out
   onDirs?: (dirs: RunDirs) => void; // the session's folders, before the harness starts
 };
 
@@ -93,10 +95,13 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     shim,
     remote,
     user: options.user,
+    system: options.system,
+    ownConfigOnly: options.ownConfigOnly,
   };
   const launch = await adapter.launch(options.binary, context, options.inventory);
   await settleCopy(dirs);
-  const command = adapter.sandboxesItself ? launch.command : sandboxed(launch.command, dirs.root);
+  const command =
+    (launch.sandboxesItself ?? adapter.sandboxesItself) ? launch.command : sandboxed(launch.command, dirs.root);
   const child = Bun.spawn(command, {
     cwd: join(dirs.work, options.cwd),
     env: launch.env,

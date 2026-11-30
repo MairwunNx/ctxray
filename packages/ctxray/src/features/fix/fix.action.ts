@@ -6,21 +6,32 @@ import {
   findRoot,
   fixerOf,
   openProject,
+  ruleOf,
   type Skip,
   type TaggedEdit,
 } from "#entities/harness/index.ts";
 import type { Config } from "#entities/user-config/index.ts";
-import type { FixSuggestion, HarnessId } from "#shared/contract/index.ts";
-import { inParallel } from "#shared/infra/index.ts";
+import type { FixAi, FixSuggestion, HarnessId, LintRule } from "#shared/contract/index.ts";
+import { type Env, inParallel } from "#shared/infra/index.ts";
+import { diffSince, headOf } from "./lib/ai/git.ts";
+import { fixWithModel } from "./lib/ai/run.ts";
+import { aiRulesOf } from "./lib/ai/select.ts";
+import { type AiOptions, prepareAi } from "./lib/ai/setup.ts";
 import { type Attempt, attemptFixes } from "./lib/attempt.ts";
-import { copyForFix, diffOf } from "./lib/copy.ts";
+import { copyForFix } from "./lib/copy.ts";
 import { type CheckSettings, checkProject, type Item } from "./lib/findings.ts";
 import { type Outcome, outcomesOf } from "./lib/outcomes.ts";
 import { reviewableLines, suggest } from "./lib/suggestions.ts";
 import { blame, newFindings } from "./lib/verify.ts";
 
-// `base`: the revision a review compares with, so suggestions stay on the lines its diff shows.
-export type FixRequest = { harnesses?: readonly HarnessId[] | undefined; dryRun: boolean; base?: string | undefined };
+// `base`: the revision a review compares with, so suggestions stay on the lines its diff shows. `ai`: a harness
+// fixes what needs the meaning of the text, after the fixes without a model.
+export type FixRequest = {
+  harnesses?: readonly HarnessId[] | undefined;
+  dryRun: boolean;
+  base?: string | undefined;
+  ai?: AiOptions | undefined;
+};
 
 export type FixReport = {
   root: string;
@@ -30,6 +41,8 @@ export type FixReport = {
   written: boolean;
   suggestions: FixSuggestion[]; // the text edits, as a review suggests them
   unsuggested: string[]; // changed files only the patch carries
+  ai?: FixAi | undefined;
+  failure?: string | undefined; // the harness that fixes failed: its last words
 };
 
 // Each attempt takes back at least one fix that brought new findings, and the last one takes back all.
@@ -67,14 +80,19 @@ const pathsOf = (edits: readonly TaggedEdit[]) => [
 // Fixes go into a copy first. L1 and L2 run there again, and a fix that brings a new finding is taken back
 // and the copy fixed anew without it. Only what survives reaches the working tree, and only without --dry-run.
 export const createFixAction =
-  (config: Config, cwd: string) =>
+  (config: Config, cwd: string, env: Env, self: readonly string[]) =>
   async (request: FixRequest): Promise<FixReport> => {
     const { root } = await findRoot(await realpath(cwd));
     const project = await openProject(root);
     const settings = settingsOf(config, request.harnesses);
+    // A config problem of --ai stops the run before anything gets copied.
+    const ai = request.ai && (await prepareAi(config, env, cwd, self, request.ai, settings.harnesses));
     const { items, inventories } = await checkProject(project, settings);
     const fixable = items.filter((item: Item) => !item.policy && fixerOf(item.problem));
-    if (fixable.length === 0) return { ...EMPTY, root, outcomes: outcomesOf(items, NO_FIXES) };
+    const forModel = ai
+      ? items.filter((item) => !item.policy && aiRulesOf(ai.settings).has(ruleOf(item.problem.key) as LintRule))
+      : [];
+    if (fixable.length === 0 && forModel.length === 0) return { ...EMPTY, root, outcomes: outcomesOf(items, NO_FIXES) };
     const known = new Set(project.files);
     const read = inventories.flatMap((one) => [...one.instructions, ...one.skills, ...one.commands].map((f) => f.path));
     const copy = await copyForFix(
@@ -83,6 +101,7 @@ export const createFixAction =
     );
     try {
       const check = async (dir: string) => checkProject(await openProject(dir), settings);
+      const start = await headOf(copy.work);
       const excluded = new Set<string>();
       const harmful = new Map<string, string[]>();
       let attempt: Attempt = await attemptFixes(copy, check, excluded);
@@ -97,16 +116,24 @@ export const createFixAction =
         }
         attempt = await attemptFixes(copy, check, excluded);
       }
-      const diff = attempt.edits.length > 0 ? await diffOf(copy.work) : "";
+      let outcomes = outcomesOf(items, { ...attempt, harmful });
+      let edits = attempt.edits;
+      let summary: FixAi | undefined;
+      let failure: string | undefined;
+      if (ai) {
+        const model = await fixWithModel(ai, copy, check, items, outcomes, request.dryRun);
+        ({ outcomes, ai: summary, failure } = model);
+        edits = [...edits, ...model.edits];
+      }
+      const diff = edits.length > 0 ? await diffSince(copy.work, start) : "";
       const reviewable = request.base === undefined ? undefined : await reviewableLines(root, request.base);
-      const suggested = suggest(attempt.edits, await readBefore(root, attempt.edits), reviewable);
-      if (!request.dryRun && attempt.edits.length > 0) await applyEdits(root, attempt.edits);
-      const outcomes = outcomesOf(items, { ...attempt, harmful });
+      const suggested = suggest(edits, await readBefore(root, edits), reviewable);
+      if (!request.dryRun && edits.length > 0) await applyEdits(root, edits);
       const written = !request.dryRun && diff !== "";
-      return { root, outcomes, diff, changed: pathsOf(attempt.edits), written, ...suggested };
+      return { root, outcomes, diff, changed: pathsOf(edits), written, ...suggested, ai: summary, failure };
     } finally {
       await copy.remove();
     }
   };
-createFixAction.inject = ["config", "cwd"] as const;
+createFixAction.inject = ["config", "cwd", "env", "self"] as const;
 export type FixAction = ReturnType<typeof createFixAction>;

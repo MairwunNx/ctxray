@@ -1,0 +1,12 @@
+{
+  "rounds": [
+    {
+      "writes": {
+        "AGENTS.md": "# Payments\n\nRead the [release guide](docs/releasing.md) before you tag a version.\n\nAlways run `bun test` before a commit.\n",
+        ".agents/skills/deploy/SKILL.md": "---\nname: deploy\ndescription: \"Use when the user asks to deploy the payments service to staging: runs make deploy and checks /health.\"\n---\n\nDeploys the payments service to staging with `make deploy ENV=staging`, then checks /health.\n",
+        "src/app.ts": "export const answer = 43;\n"
+      },
+      "report": "FIXED F1: described when to use the skill\nFIXED F2: pointed the link at docs/releasing.md\n"
+    }
+  ]
+}

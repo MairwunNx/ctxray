@@ -2,6 +2,7 @@ import { realpath } from "node:fs/promises";
 import { relative, sep } from "node:path";
 import { findRoot, rootPieces, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import type { Progress as CacheProgress } from "#entities/harness-cache/index.ts";
+import { createSpend, type SpendTotal } from "#entities/proxy/index.ts";
 import { type Config, egressOf, resolveNetwork } from "#entities/user-config/index.ts";
 import type { HarnessId, LoadoutPieces } from "#shared/contract/index.ts";
 import { type Env, isCi } from "#shared/infra/index.ts";
@@ -21,7 +22,6 @@ import { settleMissing } from "./lib/installed.ts";
 import { type CellResult, runDefinition } from "./lib/run.ts";
 import { fullName, type Selection } from "./lib/selection.ts";
 import { createSnapshots, type SnapshotStats } from "./lib/snapshot.ts";
-import { createSpend, type SpendTotal } from "./lib/spend.ts";
 import { createWorkspaces } from "./lib/workspace.ts";
 
 export type TestRunRequest = {

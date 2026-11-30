@@ -32,6 +32,11 @@ test.each<[HarnessId, Intent, unknown]>([
   ],
   [
     "codex",
+    { tool: "Write", input: { path: "n.md", content: "x\r\n" } },
+    { name: "exec_command", input: { cmd: "cat > '/work/n.md' <<'CTXRAY_EOF'\nx\r\nCTXRAY_EOF" } },
+  ],
+  [
+    "codex",
     { tool: "mcp__jira__search_issues", input: {} },
     { name: "search_issues", namespace: "mcp__jira", input: {} },
   ],

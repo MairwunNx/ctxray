@@ -14,11 +14,25 @@ keep_patch() {
   echo "$1" >&2
 }
 
+# With fix-ai, a harness fixes what needs the meaning of the text too.
+ai=()
+[ "${FIX_AI:-false}" = true ] && ai=(--ai)
+# More arguments, split on spaces.
+read -r -a extra <<<"${FIX_ARGS:-}"
+
 # A pull request's checkout is the merge commit: its first parent is the base the review compares with.
+base=()
 if [ "$EVENT" = pull_request ] && [ "$FIX_COMMIT" != true ]; then
   git fetch -q --no-tags --depth=2 origin "$GITHUB_SHA" || true
-  ctxray fix --dry-run --json --base HEAD^1 >"$out/suggest.json"
-  if [ "$(jq '(.suggestions | length) + (.changed | length)' "$out/suggest.json")" -gt 0 ]; then
+  base=(--base HEAD^1)
+fi
+
+# One run: the fixes go into the working tree, and the JSON says what they are, as suggestions too. A model runs
+# once, however the result goes out.
+ctxray fix --json "${base[@]}" "${ai[@]}" "${extra[@]}" >"$out/fix.json"
+
+if [ ${#base[@]} -gt 0 ]; then
+  if [ "$(jq '(.suggestions | length) + (.changed | length)' "$out/fix.json")" -gt 0 ]; then
     # A suggestion already on the line isn't posted again.
     gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments" --jq '.[] | {path, line, body}' |
       jq -s . >"$out/posted.json" 2>/dev/null || echo '[]' >"$out/posted.json"
@@ -29,16 +43,17 @@ if [ "$EVENT" = pull_request ] && [ "$FIX_COMMIT" != true ]; then
       comments: [.suggestions[] | {path, line, side: "RIGHT", body: ("```suggestion\n" + .replacement + "```")}
         + (if .startLine < .line then {start_line: .startLine, start_side: "RIGHT"} else {} end)
         | select(. as $one | $posted[0] | any(.[]; .path == $one.path and .line == $one.line and .body == $one.body) | not)]
-    }' "$out/suggest.json" >"$out/review.json"
+    }' "$out/fix.json" >"$out/review.json"
     [ "$(jq '.comments | length' "$out/review.json")" -gt 0 ] && gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" --input "$out/review.json" >/dev/null ||
       echo "ctxray fix: the token can't review this pull request, the patch artifact has the fixes" >&2
   fi
 fi
 
-ctxray fix --json >"$out/fix.json"
 jq -r '.summary // empty' "$out/fix.json" >"$out/summary.md"
 cat "$out/summary.md" >>"$GITHUB_STEP_SUMMARY"
+# The files the fixes changed, the new ones a model wrote included, and nothing else of the checkout.
 git add -u
+jq -r '.changed[]?' "$out/fix.json" | while read -r file; do [ -e "$file" ] && git add -- "$file"; done
 git diff --cached --binary -M >"$patch"
 [ -s "$patch" ] || exit 0
 

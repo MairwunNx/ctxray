@@ -1,15 +1,8 @@
-import {
-  type Answer,
-  addUsage,
-  costOf,
-  type Exchange,
-  NO_USAGE,
-  type Price,
-  priceOf,
-  type Usage,
-  usageOf,
-} from "#entities/proxy/index.ts";
 import type { Budget } from "#shared/contract/index.ts";
+import type { Answer } from "./forward.ts";
+import type { Exchange } from "./model.ts";
+import { costOf, type Price, priceOf } from "./prices.ts";
+import { addUsage, NO_USAGE, type Usage, usageOf } from "./usage.ts";
 
 // What the real model cost this run so far. `cost` leaves out the models nobody priced: `unpriced` names them.
 export type SpendTotal = { usage: Usage; cost: number; unpriced: readonly string[]; answers: number };

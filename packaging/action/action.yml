@@ -24,6 +24,12 @@ inputs:
   fix-commit:
     description: On a pull request, commit the fixes to its branch instead of suggesting them. Check out the branch itself with ref
     default: "false"
+  fix-args:
+    description: More arguments for ctxray fix, like --harness codex. They split on spaces
+    default: ""
+  fix-ai:
+    description: Let a harness fix what needs the meaning of the text, with ctxray fix --ai and the autofix section of the config. Put the key in the step's env under the name autofix.apiKeyEnv gives
+    default: "false"
   token:
     description: The token ctxray fix reviews, pushes, and opens pull requests with
     default: ${{ github.token }}
@@ -74,6 +80,8 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         FIX_COMMIT: ${{ inputs.fix-commit }}
+        FIX_AI: ${{ inputs.fix-ai }}
+        FIX_ARGS: ${{ inputs.fix-args }}
         EVENT: ${{ github.event_name }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}

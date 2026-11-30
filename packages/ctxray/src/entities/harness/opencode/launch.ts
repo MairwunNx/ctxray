@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
-import type { LaunchContext } from "../capture/model.ts";
+import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { parseUserMcp, readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, opencodeUserScope } from "../capture/user-scope.ts";
 import { chainTo, joinPath } from "../project.ts";
@@ -49,7 +49,7 @@ const providerOf = ({ provider, model, baseUrl }: LaunchContext) => {
 // The isolation recipe of ADR 0008: the generated config over the project's, no stored credentials, no update
 // checks, no model catalogue download, no LSP downloads, and npm offline, so no plugin install leaves the run.
 export const launchOpencode = async (binary: string, context: LaunchContext) => {
-  await wrapServers(context);
+  if (!context.ownConfigOnly) await wrapServers(context);
   await inheritUser(context);
   const { id, config } = providerOf(context);
   const settings = {
@@ -61,9 +61,23 @@ export const launchOpencode = async (binary: string, context: LaunchContext) => 
     provider: config,
   };
   return {
-    command: [binary, "run", "--format", "json", "-m", `${id}/${context.model}`],
-    stdin: context.prompt,
-    env: { ...context.env, ...isolation, OPENCODE_CONFIG_CONTENT: JSON.stringify(settings) },
+    // Own config only: no project opencode.json and no plugins, so neither its MCP servers nor its hooks (1.19.6).
+    command: [
+      binary,
+      "run",
+      "--format",
+      "json",
+      "-m",
+      `${id}/${context.model}`,
+      ...(context.ownConfigOnly ? ["--pure"] : []),
+    ],
+    stdin: promptWithSystem(context),
+    env: {
+      ...context.env,
+      ...isolation,
+      OPENCODE_CONFIG_CONTENT: JSON.stringify(settings),
+      ...(context.ownConfigOnly && { OPENCODE_DISABLE_PROJECT_CONFIG: "1" }),
+    },
   };
 };
 

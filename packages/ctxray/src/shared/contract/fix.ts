@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Budget } from "./budget.ts";
 import { HarnessId } from "./harness.ts";
 import { InspectedProblem } from "./inspection.ts";
 
@@ -23,6 +24,30 @@ export const FixSuggestion = z.object({
 });
 export type FixSuggestion = z.infer<typeof FixSuggestion>;
 
+// What the model did with `--ai`, or with `--dry-run` what it would get and might cost.
+export const FixAi = z.object({
+  harness: HarnessId,
+  model: z.string(),
+  backend: z.enum(["real", "mock"]).describe("`mock` answers with the edits of a cassette"),
+  rounds: z.number().int().nonnegative().optional().describe("Rounds the harness ran"),
+  tokens: z.number().int().nonnegative().optional().describe("Tokens the model used"),
+  usd: z.number().nonnegative().optional().describe("What the model cost, for a priced model"),
+  stopped: z
+    .enum(["done", "rounds", "budget", "failed"])
+    .optional()
+    .describe("Why it stopped: nothing left, `maxRounds`, the budget, or the harness failed"),
+  prompt: z.string().optional().describe("With --dry-run: the prompt of the first round, redacted"),
+  estimate: z
+    .object({
+      tokens: z.tuple([z.number(), z.number()]),
+      usd: z.tuple([z.number(), z.number()]).optional(),
+      budget: Budget.optional().describe("Where the budget stops the run"),
+    })
+    .optional()
+    .describe("With --dry-run: a rough range of what the run costs"),
+});
+export type FixAi = z.infer<typeof FixAi>;
+
 // What `ctxray fix --json` prints.
 export const FixResult = z.object({
   schemaVersion: z.literal(FIX_SCHEMA_VERSION),
@@ -35,5 +60,6 @@ export const FixResult = z.object({
     .optional()
     .describe("Changed files a suggestion can't carry: moves, modes, encodings, lines outside `--base`'s diff"),
   summary: z.string().optional().describe("The result in Markdown, for a review or a merge request"),
+  ai: FixAi.optional().describe("Set with --ai"),
 });
 export type FixResult = z.infer<typeof FixResult>;

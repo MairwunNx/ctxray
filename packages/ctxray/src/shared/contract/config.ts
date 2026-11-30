@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { Autofix } from "./autofix.ts";
+import { Budget, Price } from "./budget.ts";
+
+export { Budget, Price };
+
 import { HarnessId } from "./harness.ts";
 import { Limits } from "./limits.ts";
 import { LintConfig } from "./lint.ts";
@@ -90,25 +95,6 @@ export const Network = z.strictObject({
 });
 export type Network = z.output<typeof Network>;
 
-const usd = z.number().nonnegative();
-export const Price = z
-  .strictObject({
-    input: usd.describe("US dollars per million input tokens"),
-    output: usd.describe("US dollars per million output tokens"),
-    cacheRead: usd.optional().describe("Per million cached input tokens, the input price if unset"),
-    cacheWrite: usd.optional().describe("Per million tokens written to the cache, the input price if unset"),
-  })
-  .describe("What a model costs");
-export type Price = z.output<typeof Price>;
-
-export const Budget = z
-  .strictObject({
-    usd: usd.optional().describe("Stop sending to the real model once the run cost this much"),
-    tokens: z.number().int().positive().optional().describe("Stop once the run used this many tokens"),
-  })
-  .describe("Limits of a run with the real backend");
-export type Budget = z.output<typeof Budget>;
-
 const share = z.number().min(0).max(1);
 export const ActivateDefaults = z
   .strictObject({
@@ -173,6 +159,7 @@ export const UserConfig = z
     redact: z.strictObject({ patterns: z.array(RedactPattern).optional() }).optional(),
     limits: Limits.optional(),
     lint: LintConfig.optional(),
+    autofix: Autofix.optional(),
     reporters: z.array(Reporter).optional(),
     lang: z.string().optional().describe("CLI language: `auto`, `en`, or `ru`"),
     report: z

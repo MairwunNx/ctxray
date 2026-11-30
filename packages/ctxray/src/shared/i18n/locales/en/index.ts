@@ -64,6 +64,7 @@ export const en = {
     "Policy “{id}” checks nothing. Give it maxTokens, denyMcp, requireMcp, or requireFiles in {files}",
   "config.duplicatePolicy": "{where}: two policies share an id",
   "config.caMissing": "{where}: CA file {file} doesn't exist",
+  "config.fileMissing": "{where}: {file} doesn't exist",
   "config.extendsMissing": "{where}: can't find “{name}” to extend. Install the package or fix the path",
   "config.cycle": "Configs extend each other in a loop: {chain}",
   "error.unknownHarness": "Unknown harness “{name}”. Known ones: {known}",
@@ -725,7 +726,7 @@ export const en = {
   "fix.written": { one: "Changed {count} file", other: "Changed {count} files" },
   "fix.verified": "L1 and L2 ran again on the result: what got fixed is gone, and nothing new turned up",
   "fix.dryRun": "Dry run: nothing was written. Run ctxray fix to apply the diff",
-  "fix.manual.meaning": "Needs someone who knows what the text means",
+  "fix.manual.meaning": "Needs someone who knows what the text means, or ctxray fix --ai",
   "fix.manual.decision": "Your team decides which way it goes",
   "fix.manual.secret": "Remove it yourself and revoke what leaked: it may already sit in the git history",
   "fix.manual.deletion": "The fix deletes a file: look at it and delete it yourself",
@@ -742,8 +743,44 @@ export const en = {
   "fix.newFindings": "The fix would bring new findings to {paths}",
   "fix.summaryIntro":
     "each fix ran in a copy of the project first, and L1 and L2 found nothing new after it. Nothing here needs a model",
+  "fix.ai.summaryIntro":
+    "each fix ran in a copy of the project first, and L1 and L2 found nothing new after it. {harness} with {model} worked on what needs the meaning of the text, for {rounds}",
   "fix.summaryPatch":
     "These files change in ways a suggestion can't show, like a move or an encoding: {files}. The patch has them",
+  "option.fixAi": "Let a harness fix what needs the meaning of the text, as autofix in the config sets it up",
+  "option.fixAiCassette": "With --ai: answer with the edits of this cassette instead of a model",
   "option.fixBase": "Keep the suggestions of --json on the lines a review against this revision shows",
   "fix.stillThere": "The fix ran, and the finding is still there",
+  "fix.ai.noAdapter": "ctxray can't launch {harness}, so it can't fix with it",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the syntax a header takes a variable in
+  "fix.ai.noVariable": "autofix.headers takes ${{name}}, and the variable isn't set",
+  "fix.ai.noKey": "autofix.apiKeyEnv names {name}, and it's empty: put the key there",
+  "fix.ai.noCassette": "The cassette {file} doesn't exist",
+  "fix.ai.badCassette": "The cassette {file} isn't valid: {message}",
+  "fix.ai.offline": "The config forbids the network, and --ai needs a model. --ai-cassette runs on a cassette",
+  "fix.ai.noFindingsSlot": "autofix.prompt in replace mode needs {{findings}}, where the findings go",
+  "fix.ai.cursorHooks":
+    "Cursor CLI runs the project's hooks from {file} whatever ctxray tells it: set autofix.projectConfig to true to let them run, or fix with another harness",
+  "fix.ai.experimental":
+    "{harness} runs through an undocumented build: set experimental: true under its harnesses entry to fix with it",
+  "fix.ai.locked": "The file holds a secret: the model sees it redacted and may not change it",
+  "fix.ai.said": "The model left it: {text}",
+  "fix.ai.budget": "The budget ran out before the model got to it",
+  "fix.ai.failed": "The harness that fixes failed before it got to it",
+  "fix.ai.notTried": "Past autofix.maxFindings: the next run takes it",
+  "fix.ai.planned": "Goes to the model with ctxray fix --ai",
+  "fix.ai.ran": "{harness} with {model}{mock}: {rounds}, {tokens} tokens",
+  "fix.ai.rounds": { one: "{count} round", other: "{count} rounds" },
+  "fix.ai.mock": " on a cassette",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a dollar sign, then the amount
+  "fix.ai.cost": "About ${usd}",
+  "fix.ai.stopped.budget": "Stopped: the budget ran out",
+  "fix.ai.stopped.rounds": "Stopped after autofix.maxRounds: run ctxray fix --ai again for what's left",
+  "fix.ai.stopped.failed": "The harness that fixes failed:",
+  "fix.ai.prompt": "The prompt of the first round:",
+  "fix.ai.estimate": "Rough cost: {low}–{high} tokens{usd}, the budget stops it at {budget}",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: dollar signs, then the amounts
+  "fix.ai.estimateUsd": ", ${low}–${high}",
+  "fix.ai.noBudget": "no limit",
+  "fix.ai.verified": "L1 and L2 ran again after every round: a change that brought anything new went back",
 } as const satisfies Record<string, Message>;

@@ -46,4 +46,10 @@ export const matchesGitignore = (pattern: string, path: string): boolean => {
   return matcher.ignores(path);
 };
 
+// A set of .gitignore patterns as one matcher: a later `!pattern` takes a path back out.
+export const gitignoreMatcher = (patterns: readonly string[]) => {
+  const matcher = ignore().add(patterns.flatMap((pattern) => expand(pattern.trim())));
+  return (path: string): boolean => path !== "" && matcher.ignores(path);
+};
+
 export const isGlob = (pattern: string): boolean => /[*?[\]{}]/.test(pattern);

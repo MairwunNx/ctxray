@@ -15,6 +15,7 @@ import {
 } from "#shared/contract/index.ts";
 import { type Env, isOn } from "#shared/infra/index.ts";
 import { fewestToProve } from "#shared/stats/index.ts";
+import { type AutofixSettings, resolveAutofix } from "./autofix.ts";
 
 // The config a run works with: every layer merged, defaults filled in, ctxray's env variables applied.
 export type Config = {
@@ -41,6 +42,7 @@ export type Config = {
   readonly lang: string;
   readonly reportLangs: readonly string[] | undefined;
   readonly reportDir: string; // relative to the project root
+  readonly autofix: AutofixSettings; // `ctxray fix --ai`
 };
 
 const present = (value: string | undefined) => (value === undefined || value === "" ? undefined : value);
@@ -95,6 +97,7 @@ export const finalizeConfig = (merged: UserConfig, env: Env, files: readonly str
     lang: merged.lang ?? "auto",
     reportLangs: merged.report?.langs,
     reportDir: merged.report?.dir ?? ".ctxray/report",
+    autofix: resolveAutofix(merged.autofix, present(env["CTXRAY_UPSTREAM"]) ?? merged.upstream),
   };
 };
 

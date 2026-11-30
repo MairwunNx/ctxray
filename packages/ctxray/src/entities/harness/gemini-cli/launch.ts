@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
-import type { LaunchContext } from "../capture/model.ts";
+import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { parseUserMcp, readUserMcp, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
 
@@ -22,7 +22,10 @@ const wrapServers = async (context: LaunchContext) => {
 
 // userScope inherit: the user's GEMINI.md, skills, commands, and subagents, their MCP servers behind ctxray,
 // and their hooks. Nothing else of their settings: it could pick another auth or another endpoint.
-const inheritUser = async (context: LaunchContext, geminiDir: string) => {
+const inheritUser = async (
+  context: LaunchContext,
+  geminiDir: string,
+): Promise<{ mcpServers?: Record<string, McpEntry>; hooks?: unknown }> => {
   const { user } = context;
   if (!user) return {};
   await copyUserScope(geminiUserScope(user, geminiDir, context.dirs.home));
@@ -35,22 +38,32 @@ const inheritUser = async (context: LaunchContext, geminiDir: string) => {
 // The isolation recipe of ADR 0007: API-key auth against the proxy, no usage statistics, no telemetry, no
 // update checks, system settings pointed at files that don't exist, the copy trusted for this run only.
 export const launchGeminiCli = async (binary: string, context: LaunchContext) => {
-  await wrapServers(context);
+  if (!context.ownConfigOnly) await wrapServers(context);
   const geminiDir = join(context.dirs.home, ".gemini");
   await mkdir(geminiDir, { recursive: true });
+  const own = await inheritUser(context, geminiDir);
   const settings = {
     security: { auth: { selectedType: "gemini-api-key" } },
     privacy: { usageStatisticsEnabled: false },
     telemetry: { enabled: false },
     general: { enableAutoUpdate: false, enableAutoUpdateNotification: false },
-    ...(await inheritUser(context, geminiDir)),
+    ...own,
+    // Own config only: no hook runs. The project could switch them back on in its own settings, none does.
+    ...(context.ownConfigOnly && { hooksConfig: { enabled: false } }),
   };
   await Bun.write(join(geminiDir, "settings.json"), JSON.stringify(settings, null, 2));
+  // Own config only: the run's own MCP servers start, the project's don't (checked on 0.70.0, where system
+  // settings didn't take).
+  const servers = Object.keys(own.mcpServers ?? {});
+  const allowed = context.ownConfigOnly
+    ? ["--allowed-mcp-server-names", ...(servers.length > 0 ? servers : ["ctxray-none"])]
+    : [];
   return {
     command: [
       ...geminiCommand(binary, context.env),
+      ...allowed,
       "-p",
-      context.prompt,
+      promptWithSystem(context),
       "-m",
       context.model,
       "-o",

@@ -1,0 +1,15 @@
+{
+  "harnesses": {
+    "claude-code": {},
+    "codex": {},
+    "gemini-cli": {},
+    "opencode": {},
+    "cursor-cli": {
+      "experimental": true
+    }
+  },
+  "ignoreHarnessDifferences": true,
+  "autofix": {
+    "harness": "claude-code"
+  }
+}

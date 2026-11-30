@@ -1,5 +1,5 @@
-import { type Problem, ruleOf, ruleUrl } from "#entities/harness/index.ts";
-import { FIX_SCHEMA_VERSION, type FixFinding, type FixResult } from "#shared/contract/index.ts";
+import { PROFILES, type Problem, ruleOf, ruleUrl } from "#entities/harness/index.ts";
+import { FIX_SCHEMA_VERSION, type FixAi, type FixFinding, type FixResult } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
 import type { FixReport } from "../fix.action.ts";
 import type { Outcome } from "../lib/outcomes.ts";
@@ -26,7 +26,22 @@ const findingOf = (outcome: Outcome, t: Translate, message: (problem: Problem) =
 const HEADINGS = { fixed: "fix.fixed", left: "fix.left", manual: "fix.manual" } as const;
 
 // The result in Markdown, for the body of a review or a merge request.
-const summaryOf = (findings: readonly FixFinding[], unsuggested: readonly string[], dryRun: boolean, t: Translate) => {
+const introOf = (ai: FixAi | undefined, dryRun: boolean, t: Translate) =>
+  ai && !dryRun
+    ? t("fix.ai.summaryIntro", {
+        harness: PROFILES[ai.harness].title,
+        model: ai.model,
+        rounds: t("fix.ai.rounds", { count: ai.rounds ?? 0 }),
+      })
+    : t("fix.summaryIntro");
+
+const summaryOf = (
+  findings: readonly FixFinding[],
+  unsuggested: readonly string[],
+  dryRun: boolean,
+  t: Translate,
+  ai?: FixAi,
+) => {
   const place = (finding: FixFinding) =>
     finding.policy
       ? t("fix.policy", { id: finding.policy })
@@ -47,7 +62,7 @@ const summaryOf = (findings: readonly FixFinding[], unsuggested: readonly string
   });
   const patch =
     unsuggested.length > 0 ? [t("fix.summaryPatch", { files: unsuggested.map((file) => `\`${file}\``) })] : [];
-  return [`**ctxray fix** · ${t("fix.summaryIntro")}`, "", ...sections, ...patch].join("\n").trim();
+  return [`**ctxray fix** · ${introOf(ai, dryRun, t)}`, "", ...sections, ...patch].join("\n").trim();
 };
 
 // `--json` prints the FixResult contract. A suggestion the redaction would change goes to the patch instead:
@@ -74,7 +89,10 @@ export const toJson = (
     changed: report.changed,
     suggestions: clean,
     unsuggested,
-    summary: redact(summaryOf(findings, unsuggested, dryRun, t)),
+    summary: redact(summaryOf(findings, unsuggested, dryRun, t, report.ai)),
+    ...(report.ai && {
+      ai: { ...report.ai, ...(report.ai.prompt !== undefined && { prompt: redact(report.ai.prompt) }) },
+    }),
   };
   return JSON.stringify(result, null, 2).split("\n");
 };

@@ -7,6 +7,7 @@ import {
   type Miss,
   type Protocol,
   refusalOf,
+  type Spend,
   type UpstreamAnswer,
 } from "#entities/proxy/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
@@ -14,7 +15,6 @@ import type { Egress, Env } from "#shared/infra/index.ts";
 import type { RelaySpec } from "./capture.ts";
 import type { Cassettes } from "./cassettes.ts";
 import { CheckFailure } from "./failure.ts";
-import type { Spend } from "./spend.ts";
 
 export type BackendDeps = {
   kind: "real" | "replay";

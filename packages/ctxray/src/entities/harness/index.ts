@@ -5,6 +5,7 @@ export { canaryFiles, createCopy, type ProjectCopy } from "./capture/copy.ts";
 export { buildLoadout, type LoadoutInput } from "./capture/loadout.ts";
 export type { McpRouting, RemoteMcp } from "./capture/mcp.ts";
 export type { CaptureAdapter, Intent, Segment } from "./capture/model.ts";
+export { type OwnScope, ownScope } from "./capture/own-scope.ts";
 export {
   HarnessExit,
   type HarnessSession,
@@ -16,12 +17,14 @@ export {
 export { parseUserMcp, userMcpFile } from "./capture/user-mcp.ts";
 export type { UserScope } from "./capture/user-scope.ts";
 export { filesOfRequest, readTranscript, type Transcript } from "./claude-code/transcript.ts";
+export { CURSOR_HOOKS } from "./cursor/launch.ts";
 export { applyEdits } from "./fix/apply.ts";
 export { FIXERS } from "./fix/fixers.ts";
 export { type Edit, findingId, type NoFix, type Skip } from "./fix/model.ts";
 export { movedPath } from "./fix/overlay.ts";
 export { filesToRead, fixerOf, type Plan, planFixes, type TaggedEdit } from "./fix/plan.ts";
 export type { Command, Instruction, Inventory, McpDeclaration, Problem, Severity, Skill } from "./inventory.ts";
+export { problem } from "./inventory.ts";
 export { findDeadRules } from "./layers/dead-rules.ts";
 export { checkFiles, type FileCheckSettings } from "./layers/files.ts";
 export { type LimitsOf, lint } from "./layers/lint.ts";

@@ -34,7 +34,7 @@ export const CODEX_CAPTURE: CaptureAdapter = {
     if (tool === "Write") {
       const content = String(input["content"]);
       return shell(
-        `cat > ${quoted(join(work, String(input["path"])))} <<'CTXRAY_EOF'\n${content}\nCTXRAY_EOF`,
+        `cat > ${quoted(join(work, String(input["path"])))} <<'CTXRAY_EOF'\n${content}${content.endsWith("\n") ? "" : "\n"}CTXRAY_EOF`,
         request,
       );
     }

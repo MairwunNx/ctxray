@@ -17,9 +17,18 @@ export type LaunchContext = {
   // The URL that reaches an HTTP MCP server through ctxray, which logs it as `name`.
   remote: (name: string, url: string) => string;
   user: UserScope | undefined; // set with `userScope: "inherit"`: the user's own rules and skills join the run
+  // `ctxray fix --ai`: instructions on top of the harness's own system prompt, where it takes them, and the
+  // project's own MCP servers and hooks left out of the run.
+  system?: string | undefined;
+  ownConfigOnly?: boolean | undefined;
 };
 
-export type Launch = { command: string[]; env: Record<string, string>; stdin?: string };
+// The prompt of a harness without a place for extra system instructions: they go first.
+export const promptWithSystem = ({ system, prompt }: Pick<LaunchContext, "system" | "prompt">) =>
+  system === undefined || system === "" ? prompt : `${system}\n\n${prompt}`;
+
+// `sandboxesItself`: this run's own answer, over the adapter's.
+export type Launch = { command: string[]; env: Record<string, string>; stdin?: string; sandboxesItself?: boolean };
 
 // The model's side of a turn, as a test names it: `Read` a file (`path`), load a `Skill` (`name`, and the
 // `path` of its SKILL.md for a harness that reads it), run a `Shell` command, `Write` a file (`path`, `content`),

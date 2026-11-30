@@ -1,4 +1,5 @@
 export { Activation } from "./activation.ts";
+export { Autofix, AutofixMcp, AutofixPrompt } from "./autofix.ts";
 export {
   ActivateDefaults,
   Backend,
@@ -14,7 +15,7 @@ export {
   type UserConfigInput,
 } from "./config.ts";
 export { ExitCode } from "./exit-code.ts";
-export { FIX_SCHEMA_VERSION, FixFinding, FixResult, FixSuggestion } from "./fix.ts";
+export { FIX_SCHEMA_VERSION, FixAi, FixFinding, FixResult, FixSuggestion } from "./fix.ts";
 export { CaptureMode, HarnessId, HarnessInfo } from "./harness.ts";
 export {
   HarnessInspection,

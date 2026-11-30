@@ -1,1 +1,1 @@
-export { type GlobProblem, globProblem, isGlob, matchesGitignore } from "./glob.ts";
+export { type GlobProblem, gitignoreMatcher, globProblem, isGlob, matchesGitignore } from "./glob.ts";

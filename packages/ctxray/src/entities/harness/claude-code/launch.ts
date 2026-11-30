@@ -21,23 +21,31 @@ const wrapServers = async (context: LaunchContext) => {
 // the settings comes along: it could point the harness past ctxray.
 const inheritUser = async (context: LaunchContext, configDir: string) => {
   const { user } = context;
-  if (!user) return;
+  if (!user) return [];
   await copyUserScope(claudeUserScope(user, configDir));
   const work = await realpath(context.dirs.work);
   const mcp = await readUserMcp("claude-code", user, { from: user.project, to: work });
   const projects: Record<string, { mcpServers: Record<string, McpEntry> }> = {};
   for (const [path, servers] of Object.entries(mcp.projects))
     projects[path] = { mcpServers: await routeAll(context, servers) };
-  await Bun.write(
-    join(configDir, ".claude.json"),
-    JSON.stringify({ mcpServers: await routeAll(context, mcp.servers), projects }, null, 2),
-  );
+  const servers = await routeAll(context, mcp.servers);
+  await Bun.write(join(configDir, ".claude.json"), JSON.stringify({ mcpServers: servers, projects }, null, 2));
   const settings = Bun.file(join(user.env["CLAUDE_CONFIG_DIR"] || join(user.home, ".claude"), "settings.json"));
   const hooks = (await settings.exists())
     ? ((await settings.json().catch(() => ({}))) as { hooks?: unknown }).hooks
     : undefined;
   if (hooks !== undefined) await Bun.write(join(configDir, "settings.json"), JSON.stringify({ hooks }, null, 2));
+  return context.ownConfigOnly ? await ownServers(configDir, servers) : [];
 };
+
+// Only the run's own servers, and only the user's settings, which are the run's: the project's .mcp.json and
+// its hooks stay out (checked on 2.1.311).
+const ownServers = async (configDir: string, servers: Record<string, unknown>) => {
+  const file = join(configDir, "ctxray-mcp.json");
+  await Bun.write(file, JSON.stringify({ mcpServers: servers }, null, 2));
+  return ["--mcp-config", file];
+};
+const OWN_ONLY = ["--strict-mcp-config", "--setting-sources", "user"];
 
 // Claude Code refuses to skip permissions as root, the user of most CI containers. IS_SANDBOX is its own switch
 // for a container, where root is the norm.
@@ -46,9 +54,9 @@ export const sandboxOf = (uid: number | undefined) => (uid === 0 ? { IS_SANDBOX:
 // The isolation recipe of ADR 0005: a config dir of its own, the proxy as base URL, a dummy key, and every
 // switch that stops Claude Code from phoning home.
 export const launchClaudeCode = async (binary: string, context: LaunchContext) => {
-  await wrapServers(context);
+  if (!context.ownConfigOnly) await wrapServers(context);
   const configDir = join(context.dirs.home, ".claude-config");
-  await inheritUser(context, configDir);
+  const servers = await inheritUser(context, configDir);
   return {
     command: [
       binary,
@@ -61,6 +69,8 @@ export const launchClaudeCode = async (binary: string, context: LaunchContext) =
       context.model,
       "--permission-mode",
       "bypassPermissions",
+      ...(context.ownConfigOnly ? [...OWN_ONLY, ...servers] : []),
+      ...(context.system ? ["--append-system-prompt", context.system] : []),
     ],
     env: {
       ...context.env,

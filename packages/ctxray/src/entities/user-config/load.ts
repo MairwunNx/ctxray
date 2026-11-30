@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { POLICY_CHECKS, type Policy, UserConfig } from "#shared/contract/index.ts";
 import { allInOrder, type Env } from "#shared/infra/index.ts";
@@ -15,7 +15,13 @@ type Layer = { file: string; config: UserConfig };
 const checksNothing = (policy: Policy) => POLICY_CHECKS.every((check) => policy[check] === undefined);
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const exists = (file: string) => Bun.file(file).exists();
+const exists = async (file: string) =>
+  (await Bun.file(file).exists()) || (await stat(file).catch(() => undefined)) !== undefined;
+
+const firstMissing = async (paths: readonly string[] | undefined) => {
+  const present = await Promise.all((paths ?? []).map(exists));
+  return paths?.find((_, index) => !present[index]);
+};
 // .git is a folder in a clone and a file in a worktree or submodule.
 const isRepoRoot = (dir: string) =>
   access(join(dir, ".git")).then(
@@ -55,12 +61,31 @@ export const createConfigLoader = (cwd: string, env: Env): ConfigLoader => {
 
   // A path in a config is relative to that config, so an org package can ship its own CA file.
   const withOwnPaths = async (config: UserConfig, file: string): Promise<UserConfig> => {
-    const ca = config.network?.ca?.map((path) => resolve(dirname(file), path));
-    if (!ca) return config;
-    const present = await Promise.all(ca.map(exists));
-    const missing = ca.find((_, index) => !present[index]);
-    if (missing !== undefined) fail("config.caMissing", { where: show(file), file: missing });
-    return { ...config, network: { ...config.network, ca } };
+    const own = (path: string) => resolve(dirname(file), path);
+    const ca = config.network?.ca?.map(own);
+    const missingCa = await firstMissing(ca);
+    if (missingCa !== undefined) fail("config.caMissing", { where: show(file), file: missingCa });
+    const { autofix } = config;
+    const fixCa = autofix?.ca?.map(own);
+    const skills = autofix?.skills?.map(own);
+    const prompt = autofix?.prompt?.file === undefined ? undefined : own(autofix.prompt.file);
+    const missing =
+      (await firstMissing(fixCa)) ??
+      (await firstMissing(skills)) ??
+      (await firstMissing(prompt === undefined ? undefined : [prompt]));
+    if (missing !== undefined) fail("config.fileMissing", { where: show(file), file: missing });
+    return {
+      ...config,
+      ...(ca && { network: { ...config.network, ca } }),
+      ...(autofix && {
+        autofix: {
+          ...autofix,
+          ...(fixCa && { ca: fixCa }),
+          ...(skills && { skills }),
+          ...(prompt && { prompt: { ...autofix.prompt, file: prompt } }),
+        },
+      }),
+    };
   };
 
   const extended = (specifier: string, file: string) => {

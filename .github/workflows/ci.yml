@@ -112,6 +112,28 @@ jobs:
           test -s .ctxray/report/report.json
           grep -qF '<script id="ctxray-report"' .ctxray/report/index.html
           mv .ctxray/report "$GITHUB_WORKSPACE/capture-report"
+      # ctxray fix --ai on a cassette with every harness of the capture fixture's lockfile: the edits to the agent's
+      # files land, the one outside them goes back, and a second run changes nothing.
+      - name: Smoke test fix --ai
+        run: |
+          for harness in claude-code codex gemini-cli opencode cursor-cli; do
+            dir="$(mktemp -d)"
+            cp -R packages/ctxray/fixtures/autofix/. "$dir"
+            cp packages/ctxray/fixtures/capture/ctxray.lock "$dir"
+            cd "$dir"
+            sed -i "s/\"harness\": \"claude-code\"/\"harness\": \"$harness\"/" ctxray.config.json
+            git init -q
+            git add -A
+            git -c user.name=ci -c user.email=ci@localhost commit -qm init
+            "$GITHUB_WORKSPACE/dist/ctxray" fix --ai-cassette cassette.json | tee fix.log
+            grep -qF "Fixed (2)" fix.log
+            git diff --quiet -- src/app.ts
+            git diff --name-only | sort | tr '\n' ' ' | grep -qxF ".agents/skills/deploy/SKILL.md AGENTS.md "
+            before="$(git diff)"
+            "$GITHUB_WORKSPACE/dist/ctxray" fix --ai-cassette cassette.json
+            [ "$before" = "$(git diff)" ]
+            cd "$GITHUB_WORKSPACE"
+          done
       - name: Keep the capture report
         if: always()
         uses: actions/upload-artifact@v7

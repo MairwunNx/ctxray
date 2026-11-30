@@ -11,6 +11,9 @@
 #   ctxray-fix:
 #     extends: .ctxray-fix
 #
+# With CTXRAY_FIX_AI: "true", a harness fixes what needs the meaning of the text too, as the autofix section of
+# the config sets it up. Put the key in the masked variable autofix.apiKeyEnv names.
+#
 # A merge request gets the fixes as suggestions, or as a commit to its branch with CTXRAY_FIX_COMMIT: "true". The
 # default branch gets a merge request from ctxray/fix: nothing ever goes to the default branch itself. Without
 # the token, the patch stays as an artifact.
@@ -46,6 +49,9 @@
   extends: .ctxray-base
   variables:
     CTXRAY_FIX_COMMIT: "false"
+    CTXRAY_FIX_AI: "false"
+    # More arguments for ctxray fix, like --harness codex.
+    CTXRAY_FIX_ARGS: ""
     GIT_DEPTH: "0"
   script:
     - |
@@ -57,11 +63,20 @@
       bot="-c user.name=ctxray -c user.email=ctxray@$CI_SERVER_HOST"
       keep_patch() { echo "ctxray fix: $1. The patch is in the job's artifacts"; }
       mr="${CI_MERGE_REQUEST_IID:-}"
-      # A merge request: suggestions on the lines it adds, and the summary as a note.
+      suggest=""
+      base=""
       if [ -n "$mr" ] && [ -n "$token" ] && [ "$CTXRAY_FIX_COMMIT" != true ]; then
+        suggest=true
         base="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
-        ctxray fix --dry-run --json --base "$base" > ctxray-suggest.json || true
-        if [ "$(jq '(.suggestions | length) + (.changed | length)' ctxray-suggest.json)" -gt 0 ]; then
+      fi
+      ai=""
+      [ "$CTXRAY_FIX_AI" = true ] && ai="--ai"
+      # One run: the fixes go into the working tree, and the JSON says what they are, as suggestions too. A model
+      # runs once, however the result goes out.
+      ctxray fix --json ${suggest:+--base "$base"} $ai $CTXRAY_FIX_ARGS > ctxray-fix.json || true
+      # A merge request: suggestions on the lines it adds, and the summary as a note.
+      if [ -n "$suggest" ]; then
+        if [ "$(jq '(.suggestions | length) + (.changed | length)' ctxray-fix.json)" -gt 0 ]; then
           # A suggestion already on the line stays as it is, and the summary note gets updated, not repeated.
           notes="$(call "$api/merge_requests/$mr/notes?per_page=100" || echo '[]')"
           jq -c --arg base "$base" --arg head "$CI_COMMIT_SHA" --argjson notes "$notes" '.suggestions[] | {
@@ -69,19 +84,20 @@
             position: {position_type: "text", base_sha: $base, start_sha: $base, head_sha: $head,
               old_path: .path, new_path: .path, new_line: .line}
           } | select(. as $one | $notes | any(.[]; .body == $one.body and .position.new_path == $one.position.new_path
-            and .position.new_line == $one.position.new_line) | not)' ctxray-suggest.json | while read -r one; do
+            and .position.new_line == $one.position.new_line) | not)' ctxray-fix.json | while read -r one; do
             call -X POST --data "$one" "$api/merge_requests/$mr/discussions" > /dev/null || echo "ctxray fix: GitLab refused a suggestion"
           done
           summary="$(echo "$notes" | jq -r '[.[] | select(.body | startswith("**ctxray fix**"))][0].id // empty')"
           if [ -n "$summary" ]; then
-            jq '{body: .summary}' ctxray-suggest.json | call -X PUT --data @- "$api/merge_requests/$mr/notes/$summary" > /dev/null || true
+            jq '{body: .summary}' ctxray-fix.json | call -X PUT --data @- "$api/merge_requests/$mr/notes/$summary" > /dev/null || true
           else
-            jq '{body: .summary}' ctxray-suggest.json | call -X POST --data @- "$api/merge_requests/$mr/notes" > /dev/null || true
+            jq '{body: .summary}' ctxray-fix.json | call -X POST --data @- "$api/merge_requests/$mr/notes" > /dev/null || true
           fi
         fi
       fi
-      ctxray fix --json > ctxray-fix.json || true
+      # The files the fixes changed, the new ones a model wrote included, and nothing else of the checkout.
       git add -u
+      jq -r '.changed[]?' ctxray-fix.json | while read -r file; do [ -e "$file" ] && git add -- "$file"; done
       git diff --cached --binary -M > ctxray-fix.patch
       [ -s ctxray-fix.patch ] || exit 0
       if [ -z "$token" ]; then

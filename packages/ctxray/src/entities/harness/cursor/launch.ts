@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
-import type { LaunchContext } from "../capture/model.ts";
+import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, cursorUserScope } from "../capture/user-scope.ts";
 import { chainTo } from "../project.ts";
@@ -30,6 +30,10 @@ const inheritUser = async (context: LaunchContext) => {
   await Bun.write(join(dir, "mcp.json"), JSON.stringify({ mcpServers: await routeAll(context, servers) }, null, 2));
 };
 
+// Cursor CLI runs the project's hooks whatever its flags say (2026.11.19, with and without --trust): a run that
+// keeps the project's config out can't use it while they're there.
+export const CURSOR_HOOKS = ".cursor/hooks.json";
+
 const isolation = (home: string) => ({
   CURSOR_CONFIG_DIR: join(home, ".cursor"),
   CURSOR_DATA_DIR: join(home, ".cursor-data"),
@@ -42,7 +46,7 @@ const isolation = (home: string) => ({
 // Cursor's hidden local build: no Cursor account, no Cursor backend, the whole prompt built on the client and
 // sent to the base URL as Chat Completions (ADR 0009). Experimental: Cursor can change or drop it any day.
 export const launchCursorCli = async (binary: string, context: LaunchContext) => {
-  await wrapServers(context);
+  if (!context.ownConfigOnly) await wrapServers(context);
   await inheritUser(context);
   return {
     command: [
@@ -54,12 +58,12 @@ export const launchCursorCli = async (binary: string, context: LaunchContext) =>
       "--output-format",
       "stream-json",
       "--trust",
-      "--approve-mcps",
+      ...(context.ownConfigOnly ? [] : ["--approve-mcps"]),
       "--force",
       "--disable-auto-update",
       "--model",
       context.model,
-      context.prompt,
+      promptWithSystem(context),
     ],
     env: { ...context.env, ...isolation(context.dirs.home) },
   };

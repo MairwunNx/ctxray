@@ -28,10 +28,3 @@ export const copyForFix = async (project: Project, ignored: readonly string[]): 
     remove: () => rm(dirname(work), { recursive: true, force: true }),
   };
 };
-
-// What the fixes changed, as a patch git applies: renames as renames, the execute bit as a mode change.
-export const diffOf = async (work: string): Promise<string> => {
-  const env = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: dirname(work), GIT_CONFIG_NOSYSTEM: "1" };
-  await $`git add -A`.cwd(work).env(env).quiet();
-  return $`git diff --cached -M --no-color --no-ext-diff HEAD`.cwd(work).env(env).quiet().text();
-};

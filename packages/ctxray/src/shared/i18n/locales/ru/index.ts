@@ -68,6 +68,7 @@ export const ru: Catalog = {
     "Политика «{id}» ничего не проверяет. Добавьте ей maxTokens, denyMcp, requireMcp или requireFiles в {files}",
   "config.duplicatePolicy": "{where}: у двух политик одинаковый id",
   "config.caMissing": "{where}: файла CA-сертификата {file} нет",
+  "config.fileMissing": "{where}: файла {file} нет",
   "config.extendsMissing": "{where}: не найден «{name}» для extends. Установите пакет или исправьте путь",
   "config.cycle": "Конфиги расширяют друг друга по кругу: {chain}",
   "error.unknownHarness": "Неизвестный ИИ-харнесс «{name}». Известные: {known}",
@@ -864,7 +865,7 @@ export const ru: Catalog = {
   },
   "fix.verified": "L1 и L2 проверили результат заново: исправленное ушло, нового не появилось",
   "fix.dryRun": "Пробный запуск: ничего не записано. Запустите ctxray fix, чтобы применить дифф",
-  "fix.manual.meaning": "Нужен человек, который понимает смысл текста",
+  "fix.manual.meaning": "Нужен человек, который понимает смысл текста, или ctxray fix --ai",
   "fix.manual.decision": "Как исправить, решает ваша команда",
   "fix.manual.secret": "Удалите сами и отзовите утёкшее: оно могло уже попасть в историю git",
   "fix.manual.deletion": "Исправление удаляет файл: посмотрите на него и удалите сами",
@@ -882,8 +883,49 @@ export const ru: Catalog = {
   "fix.newFindings": "Исправление принесло бы новые находки в {paths}",
   "fix.summaryIntro":
     "каждое исправление сначала прошло на копии проекта, и L1 и L2 не нашли после него ничего нового. Модель не участвовала",
+  "fix.ai.summaryIntro":
+    "каждое исправление сначала прошло на копии проекта, и L1 и L2 не нашли после него ничего нового. Над тем, где нужен смысл текста, работал {harness} с моделью {model}: {rounds}",
   "fix.summaryPatch":
     "Эти файлы меняются так, как suggestion не покажет, например переносом или сменой кодировки: {files}. Они есть в патче",
+  "option.fixAi": "Дать ИИ-харнессу исправить то, где нужен смысл текста, как настроено в autofix конфига",
+  "option.fixAiCassette": "С --ai: отвечать правками из этой кассеты вместо модели",
   "option.fixBase": "Оставить в --json только suggestions на строках, которые видны в ревью относительно этой ревизии",
   "fix.stillThere": "Исправление сработало, а находка осталась",
+  "fix.ai.noAdapter": "ctxray не умеет запускать {harness}, поэтому не может им исправлять",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the syntax a header takes a variable in
+  "fix.ai.noVariable": "autofix.headers берёт ${{name}}, а такой переменной нет",
+  "fix.ai.noKey": "autofix.apiKeyEnv называет {name}, а она пуста: положите туда ключ",
+  "fix.ai.noCassette": "Кассеты {file} нет",
+  "fix.ai.badCassette": "Кассета {file} некорректна: {message}",
+  "fix.ai.offline": "Конфиг запрещает сеть, а --ai нужна модель. --ai-cassette запускает на кассете",
+  "fix.ai.noFindingsSlot": "autofix.prompt в режиме replace должен содержать {{findings}}, место для находок",
+  "fix.ai.cursorHooks":
+    "Cursor CLI запускает хуки проекта из {file}, что бы ни сказал ctxray: включите autofix.projectConfig, чтобы разрешить их, или исправляйте другим ИИ-харнессом",
+  "fix.ai.experimental":
+    "{harness} запускается через недокументированную сборку: поставьте experimental: true в его записи harnesses, чтобы исправлять им",
+  "fix.ai.locked": "В файле секрет: модель видит его отредактированным и не может менять",
+  "fix.ai.said": "Модель оставила: {text}",
+  "fix.ai.budget": "Бюджет кончился раньше, чем модель дошла до находки",
+  "fix.ai.failed": "ИИ-харнесс упал раньше, чем дошёл до находки",
+  "fix.ai.notTried": "Сверх autofix.maxFindings: возьмёт следующий запуск",
+  "fix.ai.planned": "Уйдёт модели с ctxray fix --ai",
+  "fix.ai.ran": "{harness}, модель {model}{mock}: {rounds}, токенов: {tokens}",
+  "fix.ai.rounds": {
+    one: "{count} раунд",
+    few: "{count} раунда",
+    many: "{count} раундов",
+    other: "{count} раунда",
+  },
+  "fix.ai.mock": " на кассете",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a dollar sign, then the amount
+  "fix.ai.cost": "Около ${usd}",
+  "fix.ai.stopped.budget": "Остановлено: кончился бюджет",
+  "fix.ai.stopped.rounds": "Остановлено после autofix.maxRounds: запустите ctxray fix --ai ещё раз для остального",
+  "fix.ai.stopped.failed": "ИИ-харнесс упал:",
+  "fix.ai.prompt": "Промпт первого раунда:",
+  "fix.ai.estimate": "Примерная стоимость: {low}–{high} токенов{usd}, бюджет остановит на {budget}",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: dollar signs, then the amounts
+  "fix.ai.estimateUsd": ", ${low}–${high}",
+  "fix.ai.noBudget": "без предела",
+  "fix.ai.verified": "L1 и L2 проверяли результат после каждого раунда: правка, которая принесла новое, откатывалась",
 };
