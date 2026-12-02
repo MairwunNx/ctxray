@@ -70,6 +70,8 @@ jobs:
       - name: Write the notes
         env:
           RELEASE_NOTES: ${{ inputs.changelog }}
+          # package.json keeps the last version committed, the release's comes from its field.
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
         run: bun scripts/release/notes.ts "$RUNNER_TEMP/notes.md"
       # Keyless: Sigstore's certificate names this workflow, and the signature goes to its public log.
       - uses: sigstore/cosign-installer@v4.1.3
