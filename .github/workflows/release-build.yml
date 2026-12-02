@@ -80,17 +80,13 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-latest, mode: action }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, mode: action }
-          - { target: darwin-arm64, runner: macos-latest, mode: action }
-          - { target: windows-x64, runner: windows-latest, mode: action }
-          - { target: windows-arm64, runner: windows-11-arm, mode: action }
           - { target: linux-x64-musl, runner: ubuntu-latest, mode: alpine }
           - { target: linux-arm64-musl, runner: ubuntu-24.04-arm, mode: alpine }
           - { target: linux-x64-baseline, runner: ubuntu-latest, mode: archive }
-        exclude: ${{ fromJSON(inputs.every-platform && '[]' || '[{"runner":"macos-latest"},{"runner":"windows-latest"},{"runner":"windows-11-arm"}]') }}
     runs-on: ${{ matrix.runner }}
     env:
       VERSION: ${{ needs.build.outputs.version }}
-    steps:
+    steps: &verify
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
@@ -144,3 +140,19 @@ jobs:
         run: |
           tar -xzf "assets/ctxray-${{ matrix.target }}.tar.gz" ctxray
           ./ctxray --version | grep -qxF "ctxray $VERSION"
+
+  # macOS and Windows runners are slow to come and expensive: a release checks them, Next doesn't.
+  verify-desktop:
+    needs: build
+    if: inputs.every-platform
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, runner: macos-latest, mode: action }
+          - { target: windows-x64, runner: windows-latest, mode: action }
+          - { target: windows-arm64, runner: windows-11-arm, mode: action }
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps: *verify
