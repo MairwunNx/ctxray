@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { $ } from "bun";
-import { inParallel } from "#shared/infra/index.ts";
+import { cloneTree, inParallel } from "#shared/infra/index.ts";
 import type { Project } from "../project.ts";
 import { withCanary } from "./canary.ts";
 
@@ -138,10 +138,6 @@ export const settleCopy = async (dirs: RunDirs) => {
     .env(env)
     .quiet();
 };
-
-// Clones a copy for one session. A copy-on-write clone where the file system has them: APFS, Btrfs, XFS.
-const cloneTree = (from: string, to: string) =>
-  process.platform === "darwin" ? $`cp -cR ${from} ${to}`.quiet() : $`cp -R --reflink=auto ${from} ${to}`.quiet();
 
 export const isolate = async ({ work: copy }: ProjectCopy): Promise<RunDirs> => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "ctxray-run-")));

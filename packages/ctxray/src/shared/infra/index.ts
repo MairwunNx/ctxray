@@ -1,3 +1,4 @@
+export { cloneTree } from "./clone.ts";
 export { type Env, isCi, isOn } from "./env.ts";
 export { type LockOptions, withFileLock } from "./file-lock.ts";
 export { DIRECT, type Egress, fetchThrough } from "./http.ts";

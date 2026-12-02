@@ -1,8 +1,9 @@
-import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { $ } from "bun";
 import type { ProjectCopy } from "#entities/harness/index.ts";
+import { cloneTree } from "#shared/infra/index.ts";
 
 // Git in the copy, without the user's config and hooks.
 const envOf = (work: string) => ({
@@ -58,7 +59,7 @@ export const stageCopy = async (
 ): Promise<ProjectCopy & { remove: () => Promise<void> }> => {
   const root = await mkdtemp(join(tmpdir(), "ctxray-stage-"));
   const staged = join(root, "work");
-  await cp(work, staged, { recursive: true, verbatimSymlinks: true });
+  await cloneTree(work, staged);
   for (const path of locked) {
     const file = Bun.file(join(staged, path));
     if (await file.exists()) await Bun.write(file, redact(await file.text()));
