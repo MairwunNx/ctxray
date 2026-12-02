@@ -134,7 +134,10 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
   const output = Promise.all([reading, new Response(child.stderr).text()]).then(
     ([, stderr]) => `${lines.join("\n")}\n${stderr}`,
   );
-  const exited = child.exited.then(async (code) => new HarnessExit(code, tail(await output)));
+  // A helper the harness started outside its group, like Cursor CLI's workers, can hold the pipes open for half an
+  // hour after the harness is gone. Once it exits, the pipes get two seconds more, then the output is what came.
+  const drained = () => Promise.race([output, Bun.sleep(2000).then(() => `${lines.join("\n")}\n`)]);
+  const exited = child.exited.then(async (code) => new HarnessExit(code, tail(await drained())));
 
   const request = async (position: number) => {
     let timer: Timer | undefined;
@@ -184,7 +187,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
       port.close();
       closeRemotes();
       const records = await servers();
-      const text = tail(await output, 40);
+      const text = tail(await drained(), 40);
       await rm(dirs.root, { recursive: true, force: true });
       return { servers: records, output: text, code };
     },
