@@ -627,7 +627,7 @@ export const en = {
   "diff.noReport": "There's no {file}",
   "diff.badReport": "{file} isn't a report.json ctxray wrote",
   "diff.noLoadout":
-    "{file} holds no loadout: ctxray {version} didn't keep one. A report of `ctxray test` from 0.1.1 on does",
+    "{file} holds no loadout: ctxray {version} didn't keep one. A report of `ctxray test` from 0.99.0 on does",
   "diff.noSavedLoadout": "{file} has no loadout of {harness}: the run didn't include it",
   "diff.written": "Wrote {html} and {json}",
   "option.watch": "Run again after each change of the project's files",

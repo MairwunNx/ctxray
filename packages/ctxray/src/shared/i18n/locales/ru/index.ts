@@ -735,7 +735,7 @@ export const ru: Catalog = {
   "diff.noReport": "{file} не существует",
   "diff.badReport": "{file} — не report.json, который записал ctxray",
   "diff.noLoadout":
-    "В {file} нет loadout: ctxray {version} его не сохранял. Отчёт `ctxray test` начиная с 0.1.1 сохраняет",
+    "В {file} нет loadout: ctxray {version} его не сохранял. Отчёт `ctxray test` начиная с 0.99.0 сохраняет",
   "diff.noSavedLoadout": "В {file} нет loadout {harness}: прогон его не включал",
   "diff.written": "Записаны {html} и {json}",
   "diff.unknownBase": "Git не знает ревизию «{ref}»: подтяните её или укажите другую через --base",
