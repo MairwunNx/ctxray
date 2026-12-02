@@ -2,7 +2,7 @@
 
 The “Release” workflow takes the notes for a version from its section here, unless you type them into its `changelog` field.
 
-## 0.1.1
+## 0.99.0
 
 L1 now catches the files a harness silently skips, and the secrets nobody meant to give a model. Every check here was confirmed on the harnesses themselves, on macOS and Linux.
 
@@ -46,6 +46,8 @@ L1 now catches the files a harness silently skips, and the secrets nobody meant 
 - ⚡ **A glob over a whole monorepo in seconds.** `resolve("**/*.kt")` over 90,000 files of a real Android monorepo took half an hour for five harnesses: every file counted the tokens of every rule again, and Codex shared out its skill listing a character at a time. There `ctxray test --layer L1-L3` now takes 24 s and 2.6 GB of memory instead of 30 minutes and 4.9 GB.
 - ⚡ **L1 and `inspect` faster on large repositories.** The secret search lowers a text once instead of once per keyword, and ctxray no longer lists every folder to find out a file isn't there: `inspect` on the same monorepo takes 7 s instead of 11.
 - 🧠 **`cache` in the config.** `cache.tokens` sets how many megabytes of text keep their token counts, and `cache.globs` how many glob answers a run keeps before it starts afresh. Raise them for speed on a large repository, lower them for a small runner. `CTXRAY_CACHE_TOKENS` and `CTXRAY_CACHE_GLOBS` set them per run.
+- ⚡ **A session's copy of the project in a second.** On macOS ctxray clones the copy each harness session works in with one `clonefile` call instead of file by file, and `fix --ai` stages its rounds the same way. On a 90,000-file Android monorepo L4–L5 takes 81–106 s per harness instead of 134–158, and `fix --ai` 174 s instead of 259.
+- 🔌 **A harness that leaves helpers behind no longer holds the run.** Cursor CLI starts a helper outside its process group that kept the session's output open: after a timed-out test, one run waited half an hour. ctxray now gives the output two seconds once the harness exits.
 - 📁 **`--report-dir` takes an absolute path.** `ctxray test --report-dir /tmp/out` writes to `/tmp/out`, not to `tmp/out` inside the project.
 - ❓ **`ctxray help`.** `ctxray help` prints the list of commands, and `ctxray help diff` the page of one, the same as `--help`. It used to say “Unknown command”.
 - 🗂️ **`harness remove` and `cache clear`.** `ctxray harness remove codex` unpins a harness from `ctxray.lock` and warns when the config still names it. `ctxray cache clear` lists every build in the cache, pinned ones too, and `--yes` removes them.
