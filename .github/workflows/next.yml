@@ -35,6 +35,8 @@ jobs:
     uses: ./.github/workflows/release-build.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      # macOS and Windows runners are slow to come and expensive: the release checks them.
+      every-platform: false
 
   packages:
     needs: build

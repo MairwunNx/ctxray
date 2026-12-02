@@ -1,6 +1,7 @@
 name: Release build
 
-# Builds a release and checks it on every platform it ships for. Release and Next call it, it publishes nothing.
+# Builds a release and checks it on the platforms it ships for: every one for a release, Linux only for Next.
+# Release and Next call it, it publishes nothing.
 on:
   workflow_call:
     inputs:
@@ -8,6 +9,10 @@ on:
         description: The version to build, a release's or the next channel's; empty takes the one in package.json
         type: string
         default: ""
+      every-platform:
+        description: Verify on macOS and Windows too. Next checks Linux only, a release checks everything
+        type: boolean
+        default: true
     outputs:
       version:
         description: The version it built
@@ -81,6 +86,7 @@ jobs:
           - { target: linux-x64-musl, runner: ubuntu-latest, mode: alpine }
           - { target: linux-arm64-musl, runner: ubuntu-24.04-arm, mode: alpine }
           - { target: linux-x64-baseline, runner: ubuntu-latest, mode: archive }
+        exclude: ${{ fromJSON(inputs.every-platform && '[]' || '[{"runner":"macos-latest"},{"runner":"windows-latest"},{"runner":"windows-11-arm"}]') }}
     runs-on: ${{ matrix.runner }}
     env:
       VERSION: ${{ needs.build.outputs.version }}
