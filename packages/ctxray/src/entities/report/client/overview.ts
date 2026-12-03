@@ -1,120 +1,28 @@
-import type { Layer } from "#shared/contract/index.ts";
-import { type App, tokens } from "./app.ts";
-import { stackedBar } from "./charts/bars.ts";
+import { untestedOf } from "../digest/summary.ts";
+import type { App } from "./app.ts";
 import { h } from "./dom.ts";
+import { harnessesCard } from "./harnesses.ts";
+import { showUntested } from "./loadout.ts";
+import { problemsCard } from "./problems.ts";
+import { skipsCard } from "./skips.ts";
+import { showAllTests } from "./tests.ts";
 
-const STATUS = [
-  ["passed", "✓", "good"],
-  ["failed", "✗", "critical"],
-  ["inconclusive", "~", "warning"],
-  ["skipped", "○", "muted"],
-] as const;
-
-const TIERS = { static: "T1", capture: "T2", observe: "T3" } as const;
-const LAYER_WORDS: Record<Layer, string> = {
-  L1: "lint",
-  L2: "policy",
-  L3: "resolve",
-  L4: "assemble",
-  L5: "wire",
-  L6: "activate",
-  L7: "scenario",
+// Links to the rest: the passes on the Tests screen, the untested rules and skills on the Loadout screen.
+const more = (app: App) => {
+  const { report, t } = app;
+  const passed = report.summary.passed + report.summary.flaky;
+  const untested = untestedOf(report);
+  const failed = report.summary.failed + report.summary.inconclusive;
+  const links = [
+    failed > 0 &&
+      passed > 0 &&
+      h("button", { class: "link", onclick: () => showAllTests(app) }, `${t("html.morePassed", { count: passed })} →`),
+    untested > 0 &&
+      h("button", { class: "link", onclick: () => showUntested(app) }, `${t("html.untested", { count: untested })} →`),
+  ].filter(Boolean);
+  return links.length > 0 && h("div", { class: "more" }, links);
 };
 
-export const overview = (app: App) => {
-  const { report, t, num } = app;
-  const { summary } = report;
-  const count = (status: (typeof STATUS)[number][0]) =>
-    status === "passed" ? summary.passed + summary.flaky : summary[status];
-  const layers = Object.entries(summary.byLayer) as [Layer, (typeof summary.byLayer)[Layer]][];
-  const widest = Math.max(
-    1,
-    ...layers.map(([, one]) => (one ? one.passed + one.flaky + one.failed + one.inconclusive + one.skipped : 0)),
-  );
-  return h(
-    "section",
-    { class: "overview" },
-    h(
-      "div",
-      { class: "tiles" },
-      STATUS.map(([status, mark, tone]) =>
-        h(
-          "div",
-          { class: `tile-stat ${tone}` },
-          h("span", { class: "tile-mark" }, mark),
-          h("strong", {}, num(count(status))),
-          h("span", {}, t(`status.${status}`)),
-        ),
-      ),
-    ),
-    h(
-      "div",
-      { class: "card" },
-      h("h2", {}, t("html.layers")),
-      layers.map(([layer, one]) =>
-        h(
-          "div",
-          { class: "layer-row" },
-          h("span", { class: "badge" }, `${layer} ${LAYER_WORDS[layer]}`),
-          stackedBar(
-            STATUS.map(([status, , tone]) => ({
-              label: t(`status.${status}`),
-              value: one ? (status === "passed" ? one.passed + one.flaky : one[status]) : 0,
-              color: `var(--s-${tone})`,
-            })),
-            widest,
-            num,
-          ),
-        ),
-      ),
-    ),
-    h(
-      "div",
-      { class: "card" },
-      h("h2", {}, t("html.harnesses")),
-      h(
-        "table",
-        { class: "grid" },
-        h(
-          "thead",
-          {},
-          h(
-            "tr",
-            {},
-            h("th", {}, ""),
-            h("th", {}, t("html.tiers")),
-            h("th", { class: "num" }, t("html.startingContext")),
-          ),
-        ),
-        h(
-          "tbody",
-          {},
-          report.harnesses.map((harness) =>
-            h(
-              "tr",
-              {},
-              h("td", {}, h("strong", {}, harness.title), h("span", { class: "muted" }, ` ${harness.id}`)),
-              h(
-                "td",
-                {},
-                harness.modes.map((mode) => h("span", { class: "chip", title: mode }, `${TIERS[mode]} ${mode}`)),
-              ),
-              h(
-                "td",
-                { class: "num" },
-                harness.start ? tokens(app, harness.start.tokens.total, harness.start.tokens.exact) : "—",
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-    report.broken.length > 0 &&
-      h(
-        "div",
-        { class: "card bad" },
-        h("h2", {}, t("test.broken")),
-        report.broken.map((one) => h("p", {}, h("code", {}, one.file), ` ${one.failure.message}`)),
-      ),
-  );
-};
+// The summary: what failed and why, each harness in a line, what was skipped, where to look next.
+export const overview = (app: App, rerender: () => void) =>
+  h("section", { class: "screen" }, problemsCard(app, rerender), harnessesCard(app), skipsCard(app), more(app));

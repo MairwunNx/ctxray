@@ -2,6 +2,10 @@
 
 The “Release” workflow takes the notes for a version from its section here, unless you type them into its `changelog` field.
 
+## Unreleased
+
+- 🩺 **A report you read from the top.** The HTML report opens on what failed, each failure with its cause in one line, then a line per harness and the skipped checks folded by reason. Loadout shows one harness's context as a bar by component and a table of rules, skills, MCP, and the system prompt, with the rules and skills no test looked at marked in place. Compare puts the harnesses side by side and names only those `--base` changed. The donut, the treemap, and the Coverage tab are gone, and both themes got even spacing.
+
 ## 0.99.0
 
 L1 now catches the files a harness silently skips, and the secrets nobody meant to give a model. Every check here was confirmed on the harnesses themselves, on macOS and Linux.

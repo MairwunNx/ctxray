@@ -1,12 +1,11 @@
 import type { Report } from "#shared/contract/index.ts";
 import type { App } from "./app.ts";
-import { contextView } from "./context.ts";
-import { coverageView } from "./coverage.ts";
 import { diffView } from "./diff.ts";
 import { clear, h } from "./dom.ts";
 import { evalsView } from "./evals.ts";
 import { header, type Tab, tabsOf } from "./header.ts";
 import { type Catalogs, translator } from "./i18n.ts";
+import { loadoutView } from "./loadout.ts";
 import { overview } from "./overview.ts";
 import { loadPrefs, type Prefs, savePrefs } from "./state.ts";
 import { testsView } from "./tests.ts";
@@ -15,8 +14,9 @@ const read = <T>(id: string): T => JSON.parse(document.getElementById(id)?.textC
 
 const report = read<Report>("ctxray-report");
 const catalogs = read<Catalogs>("ctxray-messages");
-// A link can open a tab: `index.html#context`.
-let prefs: Prefs = { ...loadPrefs(), ...(location.hash.length > 1 && { tab: location.hash.slice(1) }) };
+// A link can open a screen: `index.html#context`. The coverage screen is part of the loadout now.
+const linked = location.hash.slice(1) === "coverage" ? "context" : location.hash.slice(1);
+let prefs: Prefs = { ...loadPrefs(), ...(linked !== "" && { tab: linked }) };
 const root = document.getElementById("app") as HTMLElement;
 
 const applyTheme = () => {
@@ -48,12 +48,11 @@ const render = () => {
   const focused = document.activeElement instanceof HTMLInputElement ? document.activeElement : undefined;
   const caret = focused?.selectionStart ?? null;
   const views: Record<Tab, () => HTMLElement> = {
-    overview: () => overview(app),
+    overview: () => overview(app, render),
     tests: () => testsView(app, render),
-    context: () => contextView(app, render),
+    context: () => loadoutView(app, render),
+    diff: () => diffView(app, render),
     evals: () => evalsView(app),
-    coverage: () => coverageView(app),
-    diff: () => diffView(app),
   };
   clear(root);
   root.append(header(app, tab), h("main", { id: "main" }, views[tab]()));

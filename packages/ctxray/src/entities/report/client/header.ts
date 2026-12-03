@@ -1,19 +1,21 @@
-import { type App, tokens } from "./app.ts";
+import type { App } from "./app.ts";
 import { h } from "./dom.ts";
 
-export const TABS = ["overview", "tests", "context", "evals", "coverage", "diff"] as const;
+// Ids stay as links name them: `#overview` is the summary, `#context` a harness's loadout, `#diff` the comparison.
+export const TABS = ["overview", "tests", "context", "diff", "evals"] as const;
 export type Tab = (typeof TABS)[number];
 
 // A report `ctxray diff` wrote: no tests, only the diff.
-const diffOnly = (app: App) => app.report.tests.length === 0 && app.report.base !== undefined;
+export const diffOnly = (app: App) => app.report.tests.length === 0 && app.report.base !== undefined;
 
-// The tabs this report has something for: evals need a rate, the diff a base.
+const loadouts = (app: App) => app.report.harnesses.filter((one) => one.start || one.loadout).length;
+
+// The screens this report has something for: activation needs a rate, the comparison two loadouts or a base.
 export const tabsOf = (app: App): Tab[] =>
   TABS.filter((tab) => {
     if (diffOnly(app)) return tab === "diff";
     if (tab === "evals") return app.report.tests.some((test) => test.cells.some((cell) => cell.stats?.length));
-    if (tab === "diff") return app.report.base !== undefined;
-    if (tab === "coverage") return app.report.coverage.length > 0;
+    if (tab === "diff") return app.report.base !== undefined || loadouts(app) > 1;
     return true;
   });
 
@@ -30,8 +32,29 @@ const meta = (app: App) => {
     date,
     t("test.backend", { backend }),
     t("html.seconds", { seconds: Math.round(run.duration / 100) / 10 }),
-    ...(run.spend ? [`$${run.spend.usd.toFixed(2)} · ${tokens(app, run.spend.tokens, true)}`] : []),
+    ...(run.spend ? [`$${run.spend.usd.toFixed(2)} · ${t("html.tokens", { count: run.spend.tokens })}`] : []),
   ];
+};
+
+const COUNTS = [
+  ["failed", "✗", "test.failed"],
+  ["inconclusive", "~", "test.inconclusives"],
+  ["passed", "✓", "test.passed"],
+  ["skipped", "○", "test.skipped"],
+] as const;
+
+// The run's verdict in one line, on every screen. A zero says nothing and stays out.
+const counts = (app: App) => {
+  const { summary } = app.report;
+  const value = (status: (typeof COUNTS)[number][0]) =>
+    status === "passed" ? summary.passed + summary.flaky : summary[status];
+  return h(
+    "div",
+    { class: "counts", title: app.t("html.checksHint") },
+    COUNTS.filter(([status]) => value(status) > 0).map(([status, mark, key]) =>
+      h("span", { class: `count ${status}` }, h("b", {}, mark), app.t(key, { count: value(status) })),
+    ),
+  );
 };
 
 export const header = (app: App, tab: Tab) => {
@@ -56,7 +79,7 @@ export const header = (app: App, tab: Tab) => {
           h(
             "select",
             {
-              class: "lang",
+              class: "control lang",
               "aria-label": t("html.language"),
               onchange: (event) => app.set({ lang: (event.target as HTMLSelectElement).value }),
             },
@@ -64,12 +87,17 @@ export const header = (app: App, tab: Tab) => {
           ),
         h(
           "button",
-          { class: "theme", "aria-label": t("html.theme"), onclick: () => app.set({ theme: dark ? "light" : "dark" }) },
+          {
+            class: "control theme",
+            "aria-label": t("html.theme"),
+            onclick: () => app.set({ theme: dark ? "light" : "dark" }),
+          },
           dark ? "☀" : "☾",
         ),
       ),
     ),
     h("p", { class: "meta" }, meta(app).join("  ·  ")),
+    !diffOnly(app) && counts(app),
     h(
       "nav",
       { class: "tabs", role: "tablist" },
