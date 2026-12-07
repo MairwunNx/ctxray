@@ -104,40 +104,40 @@
     },
     "gemini-cli": {
       "source": "registry",
-      "range": "0.71.1",
-      "version": "0.71.1",
+      "range": "0.72.1",
+      "version": "0.72.1",
       "platforms": {
         "darwin-arm64": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "darwin-x64": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "linux-x64-glibc": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "linux-x64-musl": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "linux-arm64-glibc": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "linux-arm64-musl": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "win32-x64": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         },
         "win32-arm64": {
-          "package": "@google/gemini-cli@0.71.1",
-          "integrity": "sha512-FYDTjU+9BFPYKBcFS3vCjJol8pFyV0iHVigUNr2wZqk4vYNFgacGB5ubyrySFGM5jWxCK+1EFdcDJiEQjNomaw=="
+          "package": "@google/gemini-cli@0.72.1",
+          "integrity": "sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA=="
         }
       }
     },

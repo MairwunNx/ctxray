@@ -1,5 +1,5 @@
 {
-  "version": "0.71.1",
+  "version": "0.72.1",
   "model": "gemini-2.5-flash",
   "read": "app/src/main/kotlin/payments/Charge.kt",
   "servers": {
