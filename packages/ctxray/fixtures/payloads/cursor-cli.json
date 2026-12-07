@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.22-e9042b2",
+  "version": "2026.12.04-3564be9",
   "model": "claude-sonnet-5-5",
   "read": "app/src/main/kotlin/payments/Charge.kt",
   "servers": {
