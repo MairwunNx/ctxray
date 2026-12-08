@@ -11,6 +11,8 @@ export type Problem = {
   path: string;
   line?: number;
   params: Readonly<Record<string, string | number | readonly string[]>>;
+  // A finding about a folder of skills: each skill's SKILL.md, so the config can drop some of them.
+  members?: readonly string[];
 };
 
 // A file the harness puts into context as instructions. `dir` is the directory it belongs to: CLAUDE.md

@@ -51,19 +51,20 @@ const createReport = (ids: readonly HarnessId[]) => {
   const found: Partial<Record<HarnessId, Problem[]>> = Object.fromEntries(ids.map((id) => [id, []]));
   const skills = new Map<
     string,
-    { id: HarnessId; kind: Kind; root: string; params: Problem["params"]; count: number }
+    { id: HarnessId; kind: Kind; root: string; params: Problem["params"]; members: string[] }
   >();
   const add = (id: HarnessId, path: string, kind: Kind, params: Problem["params"] = {}) => {
     if (!SKILL.test(path)) return found[id]?.push(problem(KEYS[kind].file, KEYS[kind].severity, path, params));
     const root = posix.dirname(posix.dirname(path));
     const group = [id, kind, root, JSON.stringify(params)].join("\0");
-    const entry = skills.get(group) ?? { id, kind, root, params, count: 0 };
-    entry.count++;
+    const entry = skills.get(group) ?? { id, kind, root, params, members: [] };
+    entry.members.push(path);
     skills.set(group, entry);
   };
   const done = () => {
-    for (const { id, kind, root, params, count } of skills.values()) {
-      found[id]?.push(problem(KEYS[kind].skills, KEYS[kind].severity, root, { ...params, count }));
+    for (const { id, kind, root, params, members } of skills.values()) {
+      const grouped = problem(KEYS[kind].skills, KEYS[kind].severity, root, { ...params, count: members.length });
+      found[id]?.push({ ...grouped, members });
     }
     return found;
   };

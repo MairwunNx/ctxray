@@ -4,7 +4,8 @@ import type { Inventory, Problem } from "../inventory.ts";
 import type { Project } from "../project.ts";
 import { findDeadRules } from "./dead-rules.ts";
 import { lint } from "./lint.ts";
-import { applyLintConfig, limitsFor, projectPaths } from "./lint-config.ts";
+import { applyLintConfig, limitsFor } from "./lint-config.ts";
+import { projectPaths } from "./paths.ts";
 
 // `redact`: the config's own secret patterns, on top of ctxray's and gitleaks'.
 export type FileCheckSettings = { lint: LintConfig; limits: LimitsInput | undefined; redact?: readonly RegExp[] };

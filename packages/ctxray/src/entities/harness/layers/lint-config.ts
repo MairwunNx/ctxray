@@ -12,6 +12,7 @@ import { mergeLimits, resolveLimits } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import type { Problem } from "../inventory.ts";
 import type { Project } from "../project.ts";
+import { matcher, type PathsOf, projectPaths } from "./paths.ts";
 
 // The check behind each finding. A check can word its findings several ways, like the three glob problems.
 const RULES: Partial<Record<MessageKey, LintRule>> = {
@@ -94,27 +95,6 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
 
 export const ruleOf = (key: MessageKey): LintRule | undefined => RULES[key];
 
-// A file a symlink shows under two paths matches a glob by either: `.agents/skills/**` covers the skill that
-// Claude Code reads as `.claude/skills/x/SKILL.md` through a link.
-export type PathsOf = (path: string) => readonly string[];
-
-const matcher = (pathsOf: PathsOf) => (globs: readonly string[], path: string) =>
-  pathsOf(path).some((one) => globs.some((glob) => new Bun.Glob(glob).match(one)));
-
-// Every path of a file in the project: its own, and the one its real file has.
-export const projectPaths =
-  (root: string): PathsOf =>
-  (path) => {
-    try {
-      const real = relative(root, realpathSync(join(root, path)))
-        .split(sep)
-        .join("/");
-      return real === path || real.startsWith("..") ? [path] : [path, real];
-    } catch {
-      return [path];
-    }
-  };
-
 const overridesFor = (lint: LintConfig, path: string, harness: HarnessId, pathsOf: PathsOf) =>
   (lint.overrides ?? []).filter(
     (override) =>
@@ -170,27 +150,30 @@ export const applyLintConfig = async (
     if (!texts.has(path)) texts.set(path, suppressedIn((await project.read(path).catch(() => undefined)) ?? ""));
     return texts.get(path);
   };
-  const kept: Problem[] = [];
-  for (const found of problems) {
+  // The level a finding gets at `path`, or undefined when the config drops it there.
+  const levelAt = async (found: Problem, path: string) => {
     const rule = ruleOf(found.key);
-    if (lint.ignore && matches(lint.ignore, found.path)) continue;
-    if (rule === undefined) {
-      kept.push(found);
-      continue;
-    }
-    const silenced = await suppressed(found.path);
-    if (silenced === "all" || silenced?.has(rule)) continue;
-    const levels = [
-      lint.rules?.[rule],
-      ...overridesFor(lint, found.path, harness, pathsOf).map((one) => one.rules?.[rule]),
-    ];
+    if (lint.ignore && matches(lint.ignore, path)) return undefined;
+    if (rule === undefined) return found.severity;
+    const silenced = await suppressed(path);
+    if (silenced === "all" || silenced?.has(rule)) return undefined;
+    const levels = [lint.rules?.[rule], ...overridesFor(lint, path, harness, pathsOf).map((one) => one.rules?.[rule])];
     const level =
       levels
         .map(levelOf)
         .filter((one) => one !== undefined)
         .at(-1) ?? found.severity;
-    if (level === "off") continue;
-    kept.push({ ...found, severity: lint.errorOnWarnings && level === "warning" ? "error" : level });
+    return level === "off" ? undefined : level;
+  };
+  const kept: Problem[] = [];
+  for (const { members, ...found } of problems) {
+    // A finding about a folder of skills counts each skill on its own: `.agents/skills/capsa*/**` covers some.
+    const left = members && (await Promise.all(members.map((path) => levelAt(found, path)))).filter(Boolean).length;
+    if (left === 0) continue;
+    const level = await levelAt(found, found.path);
+    if (level === undefined) continue;
+    const params = left === undefined ? found.params : { ...found.params, count: left };
+    kept.push({ ...found, params, severity: lint.errorOnWarnings && level === "warning" ? "error" : level });
   }
   return kept;
 };
