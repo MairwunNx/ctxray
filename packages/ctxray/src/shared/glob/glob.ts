@@ -68,4 +68,14 @@ export const gitignoreMatcher = (patterns: readonly string[]) => {
   return (path: string): boolean => path !== "" && matcher.ignores(path);
 };
 
+// One .gitignore file as git reads it: true when it hides the path, false when a `!pattern` takes it back,
+// undefined when it says nothing. A folder's path ends with `/`.
+export const gitignoreRules = (lines: readonly string[]) => {
+  const matcher = ignore().add([...lines]);
+  return (path: string): boolean | undefined => {
+    const { ignored, unignored } = matcher.test(path);
+    return ignored ? true : unignored ? false : undefined;
+  };
+};
+
 export const isGlob = (pattern: string): boolean => /[*?[\]{}]/.test(pattern);

@@ -3,6 +3,7 @@ import { join, posix, resolve } from "node:path";
 import { $ } from "bun";
 import { matchesGitignore } from "#shared/glob/index.ts";
 import { inParallel } from "#shared/infra/index.ts";
+import { OWN, walkFiles } from "./walk.ts";
 
 // The repository under test, read-only. Paths are relative to the root, with `/`, and "" is the root itself.
 export type Project = {
@@ -16,10 +17,6 @@ export type Project = {
   exists: (path: string) => Promise<boolean>;
 };
 
-const SKIPPED = /(^|\/)(\.git|node_modules)\//;
-// ctxray's own folders: reports, and the harness cache CI keeps inside the project (the GitLab template does).
-// No harness reads them, and a cached build is thousands of files.
-const OWN = [".ctxray", ".ctxray-cache"];
 const NOT_OWN = OWN.map((folder) => `:(exclude)${folder}`);
 
 const nulSeparated = (text: string) => text.split("\0").filter((entry) => entry !== "");
@@ -55,7 +52,9 @@ const gitFiles = async (root: string): Promise<string[] | undefined> => {
     $`git ls-files -v -z`.cwd(root).quiet().text(),
     $`git ls-files -s -z`.cwd(root).quiet().text(),
   ]);
-  const untracked = nulSeparated(others);
+  // A nested repository or a worktree comes as one folder entry, `.claude/worktrees/x/`: another project's
+  // files, which no harness reads as this one's.
+  const untracked = nulSeparated(others).filter((path) => !path.endsWith("/"));
   // git lists what the index holds: a file deleted from the working tree, or hidden by skip-worktree, isn't
   // there for any harness to read.
   const deleted = new Set(nulSeparated(gone));
@@ -79,15 +78,6 @@ const gitFiles = async (root: string): Promise<string[] | undefined> => {
   ];
   const { found, folders } = await behindLinks(root, links);
   return [...files.filter((path) => !folders.has(path)), ...found];
-};
-
-const walkFiles = async (root: string): Promise<string[]> => {
-  const files: string[] = [];
-  for await (const path of new Bun.Glob("**").scan({ cwd: root, dot: true, onlyFiles: true, followSymlinks: true })) {
-    const normal = path.replaceAll("\\", "/");
-    if (!SKIPPED.test(normal) && !OWN.some((folder) => normal.startsWith(`${folder}/`))) files.push(normal);
-  }
-  return files.sort();
 };
 
 // The repository that holds `dir`, or `dir` itself outside one. Both come back without symlinks, so a path
