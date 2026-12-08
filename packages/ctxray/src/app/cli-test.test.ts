@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { cpSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ExitCode } from "#shared/contract/index.ts";
 import { runIn } from "./cli.fixture.ts";
 import { registerUserModules } from "./user-modules.ts";
 
@@ -87,6 +88,31 @@ test("a failing test and a broken file fail the run and say where", async () => 
   expect(stdout).toContain("Suite “x” returns a promise");
   expect(stdout).toContain("✗ claude-code › wrong › web rules load");
   expect(stdout).toMatch(/Missing +\.claude\/rules\/web\.md/);
+});
+
+// A fixture's skills behind a symlink to a folder outside it: resolve() reads only the fixture, so it finds no
+// skill there. The test says so, failed or passed, where inspect from the root sees them.
+test.each<[string, string, ExitCode, string]>([
+  ["fails", 'expect(await resolve()).loads(skill("deploy"));', 1, "✗"],
+  ["passes", "await resolve();", 0, "⚠"],
+])("a fixture whose skills link outside it %s and names the link", async (_, body, exit, mark) => {
+  const root = copy({
+    "shared/skills/deploy/SKILL.md":
+      "---\nname: deploy\ndescription: Deploys the service to production\n---\nDeploy.\n",
+    "linked/CLAUDE.md": "# Linked\n",
+    "tests/linked.ctxray.ts": [
+      'import { expect, skill, suite, test } from "@mairwunnx/ctxray";',
+      'suite("linked", { fixture: "../linked" }, () => {',
+      `  test.resolve("deploy skill", async ({ resolve }) => { ${body} });`,
+      "});",
+    ].join("\n"),
+  });
+  mkdirSync(join(root, "linked/.claude"), { recursive: true });
+  symlinkSync("../../shared/skills", join(root, "linked/.claude/skills"));
+  const { code, stdout } = await run(["--layer", "L3", "--harness", "claude-code", "--filter", "deploy"], root);
+  expect(code).toBe(exit);
+  expect(stdout).toContain(`${mark} claude-code › linked › deploy skill`);
+  expect(stdout).toContain(".claude/skills → ../../shared/skills leaves the fixture");
 });
 
 test("snapshots get written only when asked", async () => {

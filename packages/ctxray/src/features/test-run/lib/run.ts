@@ -1,3 +1,4 @@
+import type { Finding } from "#entities/harness/index.ts";
 import type { HarnessId, Layer, SkipReason, TestStatus } from "#shared/contract/index.ts";
 import { attempt, DEFAULT_TIMEOUT, type Failure, toFailure } from "./attempt.ts";
 import { runBody } from "./body.ts";
@@ -26,6 +27,7 @@ export type CellResult = {
   missing?: readonly string[];
   failure?: Failure;
   warnings?: number;
+  notes?: readonly Finding[]; // what may explain the outcome, shown under it as warnings
   tokens?: number; // the starting context of a context check
   exact?: boolean; // the provider counted `tokens`, not a local tokenizer
   stats?: readonly Stat[]; // the rates L6 and L7 judged
@@ -111,7 +113,7 @@ export const runDefinition = async (
       seen: context.seen(harness),
       ...(context.evals && { activate: context.evals.activate }),
     });
-    return { scopeOf, cells: cellsOf(definition, scopeOf(definition.key)) };
+    return { scopeOf, workspace, cells: cellsOf(definition, scopeOf(definition.key)) };
   };
   let prepared: Awaited<ReturnType<typeof prepare>>;
   try {
@@ -119,6 +121,11 @@ export const runDefinition = async (
   } catch (error) {
     return [{ ...base, status: "failed", failure: toFailure(error) }];
   }
+  // A fixture's link to a folder outside it brings nothing along: its tests would see an empty folder silently.
+  const notes: Finding[] = definition.fixture
+    ? prepared.workspace.project.outside.map((params) => ({ key: "test.linkLeavesFixture", params }))
+    : [];
+  const noted = notes.length > 0 ? { notes, warnings: notes.length } : {};
   const results: CellResult[] = [];
   for (const cell of prepared.cells) {
     const scope = prepared.scopeOf(cell.key);
@@ -138,7 +145,7 @@ export const runDefinition = async (
     );
     const stats = scope.stats.length > 0 ? { stats: [...scope.stats] } : {};
     const sessions = scope.sessions.length > 0 ? { sessions: [...scope.sessions] } : {};
-    results.push({ ...base, name: cell.name, key: cell.key, ...value, ...stats, ...sessions, duration });
+    results.push({ ...base, name: cell.name, key: cell.key, ...value, ...stats, ...sessions, ...noted, duration });
   }
   return results;
 };

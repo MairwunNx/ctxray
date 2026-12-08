@@ -1,4 +1,4 @@
-import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readlink, realpath, stat } from "node:fs/promises";
 import { join, posix, resolve } from "node:path";
 import { $ } from "bun";
 import { matchesGitignore } from "#shared/glob/index.ts";
@@ -15,6 +15,8 @@ export type Project = {
   // Reads in parallel and answers in the order of `paths`.
   readAll: (paths: readonly string[]) => Promise<(string | undefined)[]>;
   exists: (path: string) => Promise<boolean>;
+  // Symlinks to folders outside the root, with their targets as written: nothing behind them counts.
+  outside: readonly { path: string; target: string }[];
 };
 
 const NOT_OWN = OWN.map((folder) => `:(exclude)${folder}`);
@@ -26,22 +28,26 @@ const nulSeparated = (text: string) => text.split("\0").filter((entry) => entry 
 const behindLinks = async (root: string, links: readonly string[]) => {
   const found: string[] = [];
   const folders = new Set<string>();
+  const outside: { path: string; target: string }[] = [];
   for (const link of links) {
     const target = await realpath(join(root, link)).catch(() => undefined);
     if (target === undefined || !(await stat(target)).isDirectory()) continue;
     // The link is a folder, not a file, whether the files behind it count or not.
     folders.add(link);
-    if (!target.startsWith(`${root}/`)) continue;
+    if (!target.startsWith(`${root}/`)) {
+      outside.push({ path: link, target: await readlink(join(root, link)) });
+      continue;
+    }
     for await (const path of new Bun.Glob("**").scan({ cwd: target, dot: true, onlyFiles: true })) {
       found.push(`${link}/${path.replaceAll("\\", "/")}`);
     }
   }
   // File systems walk a folder in their own order: sorted, the list reads the same on every machine.
-  return { found: found.sort(), folders };
+  return { found: found.sort(), folders, outside };
 };
 
 // Outside a repository, or without git installed, the exit code is not 0 and the walk takes over.
-const gitFiles = async (root: string): Promise<string[] | undefined> => {
+const gitFiles = async (root: string) => {
   // Untracked files cost git a walk of the whole tree, seconds in a large repository: ask for them once.
   const git = await $`git ls-files -z --cached -- . ${NOT_OWN}`.cwd(root).quiet().nothrow();
   if (git.exitCode !== 0) return undefined;
@@ -76,8 +82,8 @@ const gitFiles = async (root: string): Promise<string[] | undefined> => {
     ...staged.filter((entry) => entry.startsWith("120000 ")).map((entry) => entry.slice(entry.indexOf("\t") + 1)),
     ...untrackedLinks.filter((path) => path !== undefined),
   ];
-  const { found, folders } = await behindLinks(root, links);
-  return [...files.filter((path) => !folders.has(path)), ...found];
+  const { found, folders, outside } = await behindLinks(root, links);
+  return { files: [...files.filter((path) => !folders.has(path)), ...found], outside };
 };
 
 // The repository that holds `dir`, or `dir` itself outside one. Both come back without symlinks, so a path
@@ -96,7 +102,7 @@ export const parentDirs = (path: string): string[] => {
 };
 
 export const openProject = async (root: string): Promise<Project> => {
-  const files = (await gitFiles(root)) ?? (await walkFiles(root));
+  const { files, outside } = (await gitFiles(root)) ?? (await walkFiles(root));
   const known = new Set(files);
   const dirs = [...new Set(files.flatMap(parentDirs))].sort();
   // macOS and Windows open claude.md when asked for CLAUDE.md, Linux doesn't. CI runs on Linux, so ctxray
@@ -128,7 +134,7 @@ export const openProject = async (root: string): Promise<Project> => {
   const exists = async (path: string) =>
     known.has(path) || ((await Bun.file(join(root, path)).exists()) && (await exactly(path)));
   const readAll = (paths: readonly string[]) => inParallel(paths, read);
-  return { root, files, dirs, read, readAll, exists };
+  return { root, files, dirs, read, readAll, exists, outside };
 };
 
 export const joinPath = (dir: string, path: string): string => posix.normalize(dir === "" ? path : `${dir}/${path}`);

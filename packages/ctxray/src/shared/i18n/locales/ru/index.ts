@@ -316,6 +316,7 @@ export const ru: Catalog = {
   "test.progress": "{done} из {total}",
   "test.timeout": "Тест шёл дольше {ms} мс",
   "test.noFixture": "Папки фикстуры {dir} нет",
+  "test.linkLeavesFixture": "{path} → {target} ведёт за пределы фикстуры: её тесты не видят, на что указывает ссылка",
   "dsl.outsideRun": "suite() и test() работают только в файле, который запускает ctxray test",
   "dsl.asyncSuite": "Сьют «{name}» возвращает промис. Регистрируйте тесты сразу, а await пишите внутри теста",
   "dsl.eachItem": 'test.each для «{name}» принимает список объектов, например [{ file: "a.kt" }]',

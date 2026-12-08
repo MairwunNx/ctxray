@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🔗 **A fixture's link that leads out of it says so.** When a fixture's skills or rules are a symlink to a folder outside it, `resolve()` can't see what's behind the link, and a test used to find nothing without a word. Every test on that fixture now names the link under its result, like `.claude/skills → ../../shared/skills leaves the fixture`.
 - 📼 **A cassette knows when it went stale.** A recording keeps a fingerprint of the files the harness can load: rules and their imports, each skill's whole folder, commands, and MCP configs. When one of them changes, L6 and L7 on `--backend replay` fail and name the files, instead of passing on the old answers. A cassette recorded before this release has no fingerprint: it still plays, and the summary asks you to record it again.
 - 🔗 **A skill's own files are checked too.** `broken-link` now also catches a file that `SKILL.md` names in backticks but doesn't ship, such as `references/kotlin.md`. It checks only paths under `references/`, `scripts/`, `assets/`, or after `./`, so commands and paths elsewhere in the repo stay quiet.
 - 📂 **Project files the way git sees them.** Without git, L1 now skips what `.gitignore` hides, at any depth and in `.git/info/exclude`, so `vendor/` and `.venv/` no longer raise findings. With git or without, a folder with its own `.git` stays out: a worktree in `.claude/worktrees/` no longer counts its `AGENTS.md` as a second copy of yours.

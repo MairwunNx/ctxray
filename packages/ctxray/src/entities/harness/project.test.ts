@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { $ } from "bun";
@@ -80,4 +80,19 @@ test.each([false, true])("files skip what .gitignore hides and other repositorie
   ]);
   expect(project.dirs).not.toContain(".claude/worktrees/x");
   expect(project.dirs).not.toContain("nested");
+});
+
+// A link out of the project counts as a folder with nothing behind it, and the project names it.
+test.each([false, true])("a link out of the project is named, not walked (git: %p)", async (git) => {
+  const root = mkdtempSync(join(tmpdir(), "ctxray-project-"));
+  const shared = mkdtempSync(join(tmpdir(), "ctxray-shared-"));
+  roots.push(root, shared);
+  writeFileSync(join(shared, "SKILL.md"), "");
+  mkdirSync(join(root, ".claude"));
+  symlinkSync(shared, join(root, ".claude/skills"));
+  writeFileSync(join(root, "CLAUDE.md"), "");
+  if (git) await $`git init -q`.cwd(root).quiet();
+  const project = await openProject(root);
+  expect(project.files).toEqual(["CLAUDE.md"]);
+  expect(project.outside).toEqual([{ path: ".claude/skills", target: shared }]);
 });

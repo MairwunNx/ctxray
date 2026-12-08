@@ -275,6 +275,7 @@ export const en = {
   "test.progress": "{done} of {total}",
   "test.timeout": "The test ran longer than {ms} ms",
   "test.noFixture": "Fixture folder {dir} doesn't exist",
+  "test.linkLeavesFixture": "{path} → {target} leaves the fixture: its tests don't see what the link points to",
   "dsl.outsideRun": "suite() and test() work only in a file that ctxray test runs",
   "dsl.asyncSuite": "Suite “{name}” returns a promise. Register its tests right away and await inside a test",
   "dsl.eachItem": 'test.each for “{name}” takes a list of objects, like [{ file: "a.kt" }]',

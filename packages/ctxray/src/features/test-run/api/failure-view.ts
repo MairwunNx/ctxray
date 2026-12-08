@@ -84,11 +84,16 @@ export const failuresView = (result: TestRunResult, words: Words): View => {
     ],
   );
   const cells = result.results
-    .filter((cell) => cell.failure && cell.status !== "skipped")
+    .filter((cell) => (cell.failure || cell.notes) && cell.status !== "skipped")
     .flatMap((cell): View => {
       // A check that only informs gets ℹ, not the warning sign.
       const [mark, tone] = cell.status === "passed" && !cell.warnings ? (["ℹ", "muted"] as const) : MARKS[cell.status];
-      return [[span(` ${mark} ${titleOf(cell, words)}`, tone)], ...failureLines(cell.failure as Failure, words), []];
+      return [
+        [span(` ${mark} ${titleOf(cell, words)}`, tone)],
+        ...(cell.failure ? failureLines(cell.failure, words) : []),
+        ...(cell.notes ?? []).map((note) => text(words.t(note.key, note.params), "warning")),
+        [],
+      ];
     });
   const listed = [
     ...result.broken.map(({ failure }) => failure),
