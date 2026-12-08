@@ -793,6 +793,7 @@ export const ru: Catalog = {
   "doctor.userNamespaces": "User namespaces работают: Codex может запускать команды в своей песочнице",
   "doctor.noUserNamespaces":
     "Система запрещает user namespaces, и Codex не может запускать команды в своей песочнице. В Docker запускайте контейнер с --security-opt seccomp=unconfined",
+  "doctor.inContainer": "ctxray работает в контейнере, и контейнер служит харнессам песочницей",
   "doctor.containerSandbox": "На этой системе нет песочницы: запускайте L4 и выше в контейнере, как в CI",
   "doctor.proxy": "Прокси {proxy}",
   "doctor.noProxy": "Прокси нет: запросы идут напрямую",

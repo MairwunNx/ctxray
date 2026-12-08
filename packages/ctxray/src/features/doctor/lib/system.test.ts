@@ -20,6 +20,17 @@ const pathWith = (tools: readonly string[]) => {
   return dir;
 };
 
+// Inside a container the container is the sandbox: telling the user to run in one would send them in circles.
+test.each([
+  [true, { status: "ok", key: "doctor.inContainer" }],
+  [false, { status: "info", key: "doctor.containerSandbox" }],
+] as const)("Linux, in a container: %p", async (inside, expected) => {
+  const checks = await systemChecks({ PATH: pathWith([]) }, "freebsd", async () => inside);
+  expect(checks.filter((one) => one.key === "doctor.inContainer" || one.key === "doctor.containerSandbox")).toEqual([
+    expected,
+  ]);
+});
+
 // OpenCode's skill tool searches with ripgrep and fails without it, and ctxray's network keeps OpenCode from
 // downloading its own.
 test.each([

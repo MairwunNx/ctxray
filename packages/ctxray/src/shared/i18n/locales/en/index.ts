@@ -671,6 +671,7 @@ export const en = {
   "doctor.userNamespaces": "User namespaces work: Codex can sandbox its commands",
   "doctor.noUserNamespaces":
     "This system forbids user namespaces, so Codex can't run its commands in its sandbox. In Docker, run the container with --security-opt seccomp=unconfined",
+  "doctor.inContainer": "ctxray runs in a container, and the container is the harnesses' sandbox",
   "doctor.containerSandbox": "No sandbox on this system: run L4 and up in a container, as CI does",
   "doctor.proxy": "Proxy {proxy}",
   "doctor.noProxy": "No proxy: requests go out directly",
