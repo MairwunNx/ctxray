@@ -65,6 +65,7 @@ const notes = (result: TestRunResult, words: Words, version: string): string[] =
     ...(missing ? [t("test.updateHint")] : []),
     ...(result.cassettes > 0 ? [t("test.cassettes", { count: result.cassettes })] : []),
     ...(result.unrecorded > 0 ? [t("test.unrecorded", { count: result.unrecorded })] : []),
+    ...(result.unchecked > 0 ? [t("test.unchecked", { count: result.unchecked })] : []),
   ];
 };
 

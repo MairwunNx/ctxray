@@ -46,6 +46,7 @@ export type TestRunResult = {
   spend: SpendTotal | undefined; // a real run: what the model cost
   cassettes: number; // tapes written by --record
   unrecorded: number; // sessions --record left out: the model's API refused them
+  unchecked: number; // replayed tapes without a fingerprint of their files
   root: string; // the project root
   selection: Selection;
   coverage: readonly Coverage[];
@@ -156,6 +157,7 @@ export const createTestRunAction =
       spend: kind === "real" ? spend.total() : undefined,
       cassettes: await cassettes.save(),
       unrecorded: cassettes.skipped(),
+      unchecked: cassettes.unchecked(),
       root,
       selection,
       coverage: await coverageOf(repository, selection.harnesses, seenBy, results),

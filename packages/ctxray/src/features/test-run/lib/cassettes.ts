@@ -2,11 +2,13 @@ import { mkdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { type TapeEntry, WORK } from "#entities/proxy/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
+import type { Fingerprint } from "./fingerprint.ts";
 
 export const CASSETTE_VERSION = 1;
 
-// One recorded session: the harness version and model it ran with, and the model's answers.
-export type Tape = { version: string; model: string; entries: TapeEntry[] };
+// One recorded session: the harness version and model it ran with, the files it ran against, and the
+// model's answers. Tapes an older ctxray recorded carry no `context`.
+export type Tape = { version: string; model: string; context?: Fingerprint; entries: TapeEntry[] };
 
 type CassetteFile = { schemaVersion: number; harness: HarnessId; work: string; tapes: Record<string, Tape> };
 
@@ -20,6 +22,7 @@ const sorted = <T>(record: Record<string, T>) =>
 export const createCassettes = () => {
   const files = new Map<string, { tapes: Record<string, Tape>; dirty: boolean }>();
   let skipped = 0;
+  let unchecked = 0;
   const fileOf = async (path: string) => {
     const known = files.get(path);
     if (known) return known;
@@ -45,6 +48,11 @@ export const createCassettes = () => {
       skipped++;
     },
     skipped: () => skipped,
+    // A replayed tape without a fingerprint: nothing tells whether it went stale.
+    uncheck: () => {
+      unchecked++;
+    },
+    unchecked: () => unchecked,
     // Writes what changed, and says how many tapes went to disk.
     save: async (): Promise<number> => {
       let written = 0;

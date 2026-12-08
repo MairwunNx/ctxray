@@ -6,7 +6,8 @@ import { type Failure, toFailure } from "./attempt.ts";
 import { runSample } from "./autonomous.ts";
 import type { Backend } from "./backend.ts";
 import type { Capture } from "./capture.ts";
-import { fail, Inconclusive } from "./failure.ts";
+import { CheckFailure, fail, Inconclusive } from "./failure.ts";
+import { fingerprintOf } from "./fingerprint.ts";
 import type { TestDefinition } from "./model.ts";
 import { type Run, runsOf } from "./runs.ts";
 import type { CellScope } from "./scope.ts";
@@ -65,15 +66,22 @@ export const collectRuns = async (definition: TestDefinition, key: string, scope
   const jobs = samplePlan(definition, context.activate.runs).flatMap(({ prompt, samples }) =>
     Array.from({ length: samples }, (_, at) => ({ prompt, sample: at + 1 })),
   );
+  const tapeOf = ({ prompt, sample }: (typeof jobs)[number]) => ({
+    file: definition.file,
+    harness: scope.harness,
+    key: `${key} › ${prompt.group}${prompt.index} #${sample}`,
+  });
+  // A tape answers the files it was recorded against: once a skill or a rule changed, its green means nothing.
+  const fingerprint = await fingerprintOf(scope.workspace.project, scope.inventory);
+  for (const job of jobs) {
+    const stale = await context.backend.stale(tapeOf(job), fingerprint);
+    if (stale.length > 0) throw new CheckFailure("cassette.stale", { files: stale.join(", ") });
+  }
   const runs = await pMap(
     jobs,
     async ({ prompt, sample }) => {
-      const tape = {
-        file: definition.file,
-        harness: scope.harness,
-        key: `${key} › ${prompt.group}${prompt.index} #${sample}`,
-      };
-      const backend = await context.backend.sample(tape, definition.options.turns ?? DEFAULT_TURNS[kind]);
+      const tape = tapeOf({ prompt, sample });
+      const backend = await context.backend.sample(tape, definition.options.turns ?? DEFAULT_TURNS[kind], fingerprint);
       const run = await runSample(context.capture, scope, backend, {
         cwd: definition.options.cwd ?? "",
         prompt: prompt.text,

@@ -373,6 +373,8 @@ export const ru: Catalog = {
   "run.timeout": "Сессия шла дольше {ms} мс",
   "cassette.refused": "В кассете записана ошибка API модели ({status}: {message}): перезапишите её с рабочим ключом",
   "cassette.none": "Для этого теста на {harness} нет кассеты: запишите её с --backend real --record",
+  "cassette.stale":
+    "Кассета записана до правки {files} и отвечает на старый текст. Перезапишите её с --backend real --record",
   "cassette.miss":
     "В кассете нет ответа на {path} на ходу {turn}: харнесс пошёл другим путём. Перезапишите её с --backend real --record",
   "test.needsBackend": "нужен --backend replay или real",
@@ -382,6 +384,13 @@ export const ru: Catalog = {
   "test.dollars": "${amount}",
   "test.modelTokens": { one: "{count} токен", few: "{count} токена", many: "{count} токенов", other: "{count} токена" },
   "test.unpriced": "нет цены для {models}",
+  "test.unchecked": {
+    one: "У {count} кассеты нет отпечатка файлов, на которых её записали, и ctxray не видит, устарела ли она: перезапишите её",
+    few: "У {count} кассет нет отпечатка файлов, на которых их записали, и ctxray не видит, устарели ли они: перезапишите их",
+    many: "У {count} кассет нет отпечатка файлов, на которых их записали, и ctxray не видит, устарели ли они: перезапишите их",
+    other:
+      "У {count} кассеты нет отпечатка файлов, на которых их записали, и ctxray не видит, устарели ли они: перезапишите их",
+  },
   "test.unrecorded": {
     one: "{count} сессия осталась без кассеты: API модели ответил ошибкой",
     few: "{count} сессии остались без кассеты: API модели ответил ошибкой",

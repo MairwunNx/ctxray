@@ -15,6 +15,7 @@ import type { Egress, Env } from "#shared/infra/index.ts";
 import type { RelaySpec } from "./capture.ts";
 import type { Cassettes } from "./cassettes.ts";
 import { CheckFailure } from "./failure.ts";
+import { changedSince, type Fingerprint } from "./fingerprint.ts";
 
 export type BackendDeps = {
   kind: "real" | "replay";
@@ -56,7 +57,12 @@ const refusedLive = (
   );
 };
 
-const realOf = async (deps: BackendDeps, tape: TapeKey, maxTurns: number): Promise<SampleBackend> => {
+const realOf = async (
+  deps: BackendDeps,
+  tape: TapeKey,
+  maxTurns: number,
+  context: Fingerprint,
+): Promise<SampleBackend> => {
   const egress = await deps.egress();
   let recorder: ReturnType<typeof createRecorder> | undefined;
   // Only an error keeps its body: the refusal check reads nothing else, and turns can run to megabytes.
@@ -89,7 +95,7 @@ const realOf = async (deps: BackendDeps, tape: TapeKey, maxTurns: number): Promi
       if (!recorder) return;
       const entries = await recorder.tape();
       if (refused()) deps.cassettes.skip();
-      else await deps.cassettes.put(tape.file, tape.harness, tape.key, { ...ran, entries });
+      else await deps.cassettes.put(tape.file, tape.harness, tape.key, { ...ran, context, entries });
     },
     misses: () => [],
     recorded: async () => undefined,
@@ -123,10 +129,23 @@ const replayOf = async (deps: BackendDeps, tape: TapeKey, maxTurns: number): Pro
   };
 };
 
+// Replay: the files the tape's recording ran against that differ now. A tape without a fingerprint can't tell.
+const staleOf = async (deps: BackendDeps, tape: TapeKey, now: Fingerprint): Promise<string[]> => {
+  if (deps.kind !== "replay") return [];
+  const recorded = await deps.cassettes.get(tape.file, tape.harness, tape.key);
+  if (recorded === undefined) return [];
+  if (recorded.context === undefined) {
+    deps.cassettes.uncheck();
+    return [];
+  }
+  return changedSince(recorded.context, now);
+};
+
 export const createBackend = (deps: BackendDeps) => ({
   kind: deps.kind,
-  sample: (tape: TapeKey, maxTurns: number) =>
-    deps.kind === "real" ? realOf(deps, tape, maxTurns) : replayOf(deps, tape, maxTurns),
+  sample: (tape: TapeKey, maxTurns: number, context: Fingerprint = {}) =>
+    deps.kind === "real" ? realOf(deps, tape, maxTurns, context) : replayOf(deps, tape, maxTurns),
+  stale: (tape: TapeKey, now: Fingerprint) => staleOf(deps, tape, now),
   // A budget spent before a test starts skips it rather than fail it.
   spent: () => deps.kind === "real" && deps.spend.refuse() !== undefined,
 });

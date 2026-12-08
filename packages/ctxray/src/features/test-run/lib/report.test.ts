@@ -60,6 +60,7 @@ const RESULT: TestRunResult = {
   spend: undefined,
   cassettes: 0,
   unrecorded: 0,
+  unchecked: 0,
   selection: {
     harnesses: ["claude-code", "codex"],
     experimental: new Set(),

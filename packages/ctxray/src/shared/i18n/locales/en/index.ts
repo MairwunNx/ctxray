@@ -334,6 +334,8 @@ export const en = {
   "cassette.refused":
     "The cassette holds an error from the model's API ({status}: {message}): record it again with a working key",
   "cassette.none": "No cassette for this test on {harness}: record one with --backend real --record",
+  "cassette.stale":
+    "The cassette was recorded before {files} changed, so it answers the old text. Record it again with --backend real --record",
   "cassette.miss":
     "The cassette has no answer for {path} at turn {turn}: the harness went another way. Record it again with --backend real --record",
   "test.needsBackend": "needs --backend replay or real",
@@ -344,6 +346,11 @@ export const en = {
   "test.modelTokens": { one: "{count} token", other: "{count} tokens" },
   "test.unpriced": "no price for {models}",
   "test.cassettes": { one: "{count} cassette written", other: "{count} cassettes written" },
+  "test.unchecked": {
+    one: "{count} cassette has no fingerprint of the files it ran against, so ctxray can't tell whether it's stale: record it again",
+    other:
+      "{count} cassettes have no fingerprint of the files they ran against, so ctxray can't tell whether they're stale: record them again",
+  },
   "test.unrecorded": {
     one: "{count} session got no cassette: the model's API answered with an error",
     other: "{count} sessions got no cassette: the model's API answered with an error",
