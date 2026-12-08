@@ -8,6 +8,7 @@ import { type McpRouting, type RemoteMcp, routeMcp } from "./mcp.ts";
 import type { CaptureAdapter, Intent } from "./model.ts";
 import { ownsGroup, watchGroup } from "./process-group.ts";
 import { sandboxed } from "./sandbox.ts";
+import { changedSince, stampTree } from "./tree-stamps.ts";
 import type { UserScope } from "./user-scope.ts";
 
 // The mock model a session talks to, as the proxy provides it.
@@ -100,6 +101,8 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
   };
   const launch = await adapter.launch(options.binary, context, options.inventory);
   await settleCopy(dirs);
+  // What the agent changes is what differs from here: the copy as the harness found it.
+  const before = await stampTree(dirs.work);
   const command =
     (launch.sandboxesItself ?? adapter.sandboxesItself) ? launch.command : sandboxed(launch.command, dirs.root);
   const child = Bun.spawn(command, {
@@ -171,13 +174,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
       port.answer(position, step);
     },
     exited: () => child.exited,
-    changes: async () => {
-      const status = await Bun.$`git -C ${dirs.work} status --porcelain -uall -z`.quiet().nothrow().text();
-      return status
-        .split("\0")
-        .filter((entry) => entry.length > 3)
-        .map((entry) => entry.slice(3));
-    },
+    changes: () => changedSince(dirs.work, before),
     end: async () => {
       port.finish({ text: "done" });
       const stop = setTimeout(endGroup, options.timeout);
