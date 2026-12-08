@@ -94,6 +94,28 @@ describe("claude code", () => {
     expect(touched.loadout.skills.listed.map((skill) => skill.name)).toEqual(["kt"]);
   });
 
+  test("a skill names a missing file of its own in backticks", async () => {
+    const skill = [
+      "---\nname: kt\ndescription: Use when a task touches the Kotlin code of the project.\n---",
+      "Read `references/kotlin.md` and `references/java.md`, run `scripts/check.sh --all`.",
+      "Edit `src/Main.kt`, see [the guide](references/guide.md).",
+    ].join("\n");
+    const opened = await project({
+      ".claude/skills/kt/SKILL.md": skill,
+      ".claude/skills/kt/references/java.md": "",
+      "CLAUDE.md": "Read `references/kotlin.md`.",
+    });
+    const inventory = await STATIC_ADAPTERS["claude-code"]?.discover(opened);
+    if (!inventory) throw new Error("claude-code");
+    const found = (await lint(opened, inventory)).map(
+      (item) => `${item.key} ${item.path}:${item.line} ${item.params?.["target"]}`,
+    );
+    expect(found).toEqual([
+      "lint.brokenLink .claude/skills/kt/SKILL.md:6 references/guide.md",
+      "lint.brokenLink .claude/skills/kt/SKILL.md:5 references/kotlin.md",
+    ]);
+  });
+
   test("broken JSON is an error", async () => {
     const { problems } = await analyse("claude-code", { ".mcp.json": "{ nope" });
     expect(problems).toEqual(["lint.badJson .mcp.json"]);

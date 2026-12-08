@@ -4,7 +4,7 @@ import { DEFAULT_LIMITS, MEASURES, type Measure, type ResolvedLimits, type SizeK
 import { type GlobProblem, globProblem } from "#shared/glob/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { inParallel } from "#shared/infra/index.ts";
-import { findLinks } from "#shared/markdown/index.ts";
+import { findCodePaths, findLinks } from "#shared/markdown/index.ts";
 import { createRedactor, type Redactor } from "#shared/redact/index.ts";
 import { countTokens } from "#shared/tokens/index.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
@@ -67,13 +67,24 @@ const oversized = (inventory: Inventory, limitsOf: LimitsOf): Problem[] => {
   );
 };
 
-const documents = (inventory: Inventory) => [
+type Document = { path: string; text: string; skill?: boolean };
+
+const documents = (inventory: Inventory): Document[] => [
   ...inventory.instructions.map(({ path, text }) => ({ path, text })),
-  ...[...inventory.skills, ...inventory.commands].map(({ path, body }) => ({ path, text: body })),
+  ...inventory.skills.map(({ path, body }) => ({ path, text: body, skill: true })),
+  ...inventory.commands.map(({ path, body }) => ({ path, text: body })),
 ];
 
-const linksOf = async (project: Project, document: { path: string; text: string }): Promise<Problem[]> => {
-  const candidates = findLinks(document.text)
+// A skill also names its own files in backticks: `references/kotlin.md` has to ship with it like a link.
+const referencesOf = ({ text, skill }: Document) => {
+  const links = findLinks(text);
+  const seen = new Set(links.map(({ target, line }) => `${line} ${target}`));
+  const named = skill ? findCodePaths(text).filter(({ target, line }) => !seen.has(`${line} ${target}`)) : [];
+  return [...links, ...named];
+};
+
+const linksOf = async (project: Project, document: Document): Promise<Problem[]> => {
+  const candidates = referencesOf(document)
     .map((link) => ({ ...link, path: joinPath(dirOf(document.path), link.target) }))
     .filter(({ path }) => !path.startsWith("../"));
   const [read, present] = await Promise.all([

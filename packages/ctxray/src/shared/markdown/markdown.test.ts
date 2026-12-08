@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { firstLine, flagOf, listOf, splitFrontmatter } from "./frontmatter.ts";
-import { findImports, findLinks } from "./references.ts";
+import { findCodePaths, findImports, findLinks } from "./references.ts";
 
 describe("splitFrontmatter", () => {
   test.each<[string, string, Record<string, unknown>, string, number]>([
@@ -96,6 +96,33 @@ describe("findLinks", () => {
     ["a link inside a code span", "Write `[a](b.md)` like this", []],
   ])("%s", (_, text, targets) => {
     expect(findLinks(text).map((reference) => reference.target)).toEqual(targets);
+  });
+});
+
+describe("findCodePaths", () => {
+  test.each<[string, string, string[]]>([
+    ["a bundled file", "Read `references/kotlin.md` first", ["references/kotlin.md"]],
+    [
+      "scripts, assets, and ./",
+      "`scripts/run.sh`, `assets/logo.png`, `./notes.txt`",
+      ["scripts/run.sh", "assets/logo.png", "./notes.txt"],
+    ],
+    ["a code span of double backticks", "See `` references/a.md ``", ["references/a.md"]],
+    ["a path elsewhere in the repo stays out", "Edit `src/main.kt` and `docs/a.md`", []],
+    ["a folder or a name without extension", "`references/` `scripts/run`", []],
+    ["a command with arguments", "Run `scripts/run.sh --fast`", []],
+    ["globs and placeholders", "`references/*.md` `references/<lang>.md` `assets/{a,b}.png`", []],
+    ["a parent folder or a URL", "`./../x.md` `references/../../x.md` `https://x.test/a.md`", []],
+    ["a fenced block", "```\nreferences/a.md `references/b.md`\n```", []],
+  ])("%s", (_, text, targets) => {
+    expect(findCodePaths(text).map((reference) => reference.target)).toEqual(targets);
+  });
+
+  test("counts lines from 1, repeated spans included", () => {
+    expect(findCodePaths("`references/a.md`\n\n- `references/a.md`")).toEqual([
+      { target: "references/a.md", line: 1 },
+      { target: "references/a.md", line: 3 },
+    ]);
   });
 });
 

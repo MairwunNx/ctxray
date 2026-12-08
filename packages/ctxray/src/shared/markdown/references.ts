@@ -3,7 +3,12 @@ import { Lexer, marked, type Token } from "marked";
 export type Reference = { target: string; line: number };
 
 // What one top-level block holds, with its code blanked out: imports and links in code are examples.
-type Block = { start: number; text: string; links: { href: string; raw: string }[] };
+type Block = {
+  start: number;
+  text: string;
+  links: { href: string; raw: string }[];
+  spans: { code: string; at: number }[];
+};
 
 const blank = (text: string, raw: string): string => {
   const at = text.indexOf(raw);
@@ -14,10 +19,16 @@ const blank = (text: string, raw: string): string => {
 const blocks = (source: string): Block[] => {
   let start = 0;
   return new Lexer({ gfm: true }).lex(source).flatMap((token: Token) => {
-    const block = { start, text: token.raw, links: [] as Block["links"] };
+    const block = { start, text: token.raw, links: [] as Block["links"], spans: [] as Block["spans"] };
+    let from = 0;
     start += token.raw.length;
     if (token.type === "code") return [];
     marked.walkTokens([token], (inner) => {
+      if (inner.type === "codespan") {
+        from = Math.max(token.raw.indexOf(inner.raw, from), 0);
+        block.spans.push({ code: inner.raw.replace(/^`+|`+$/g, "").trim(), at: from });
+        from += inner.raw.length;
+      }
       if (inner.type === "codespan" || inner.type === "code") block.text = blank(block.text, inner.raw);
       if (inner.type === "link" || inner.type === "image") block.links.push({ href: inner.href, raw: inner.raw });
     });
@@ -61,3 +72,16 @@ export const findLinks = (source: string): Reference[] =>
     if (SCHEME.test(href) || /^[#/~]/.test(href) || path === "") return [];
     return [{ target: decoded(path), line }];
   });
+
+// A file a skill ships, named in a code span: `references/kotlin.md`, `scripts/check.sh`, `./notes.txt`. Only
+// paths under the folders a skill bundles (references/, scripts/, assets/) or after ./ count, end in a file name
+// with an extension, and hold no blank, glob, placeholder, or `..`. Anything else in backticks – a command, a
+// repo path like `src/Main.kt`, a pattern – is too often an example to call broken.
+const SHIPPED = /^(?:\.\/|(?:\.\/)?(?:references|scripts|assets)\/)(?:[\w@+-][\w.@+-]*\/)*[\w@+-][\w.@+-]*\.\w+$/;
+
+export const findCodePaths = (source: string): Reference[] =>
+  blocks(source).flatMap(({ start, spans }) =>
+    spans
+      .filter(({ code }) => SHIPPED.test(code) && !code.split("/").includes(".."))
+      .map(({ code, at }) => ({ target: code, line: lineAt(source, start + at) })),
+  );
