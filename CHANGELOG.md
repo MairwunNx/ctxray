@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🐳 **One Docker image for everything.** `ghcr.io/mairwunnx/ctxray` now runs every command and every layer: it carries git, Node, and ripgrep, so L4 and up, Gemini CLI, and OpenCode's skills work in it, and L1 skips what `.gitignore` hides. The `runtime` tags stay as aliases of the same image.
 - 🩺 **A report you read from the top.** The HTML report opens on what failed, each failure with its cause in one line, then a line per harness and the skipped checks folded by reason. Loadout shows one harness's context as a bar by component and a table of rules, skills, MCP, and the system prompt, with the rules and skills no test looked at marked in place. Compare puts the harnesses side by side and names only those `--base` changed. The donut, the treemap, and the Coverage tab are gone, and both themes got even spacing.
 - 📦 marked 18.4.0 and p-map 7.1.2.
 

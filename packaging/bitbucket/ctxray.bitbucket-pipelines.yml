@@ -33,7 +33,7 @@ definitions:
   steps:
     - step: &ctxray
         name: ctxray
-        image: ghcr.io/mairwunnx/ctxray:__VERSION__-runtime
+        image: ghcr.io/mairwunnx/ctxray:__VERSION__
         caches: [ctxray]
         script:
           # Bitbucket caches only inside the clone.
@@ -46,7 +46,7 @@ definitions:
           - test-results/**
     - step: &ctxray-fix
         name: ctxray fix
-        image: ghcr.io/mairwunnx/ctxray:__VERSION__-runtime
+        image: ghcr.io/mairwunnx/ctxray:__VERSION__
         caches: [ctxray]
         clone:
           depth: full

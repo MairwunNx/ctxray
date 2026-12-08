@@ -56,7 +56,7 @@ for (const target of targets) await packArchive(target, binary(target), assets, 
 if (values.sbom) await cp(values.sbom, join(assets, "ctxray.cdx.json"));
 const sums = await writeChecksums(assets);
 
-// The images take the glibc builds: distroless/cc and node:slim are Debian.
+// The image takes the glibc builds: node:slim is Debian.
 for (const [arch, name] of [
   ["amd64", "linux-x64"],
   ["arm64", "linux-arm64"],
