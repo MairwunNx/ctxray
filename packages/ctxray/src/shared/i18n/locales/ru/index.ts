@@ -784,6 +784,9 @@ export const ru: Catalog = {
   "doctor.noGit": "git нет в PATH: L4 и выше копируют им проект",
   "doctor.node": "Node.js {version}",
   "doctor.noNode": "Node.js нет в PATH: MCP-серверы на нём не запустятся",
+  "doctor.ripgrep": "ripgrep {version}",
+  "doctor.noRipgrep":
+    "ripgrep нет в PATH: без него инструмент skill у OpenCode падает, а скачать свой ctxray ему не даёт",
   "doctor.managed": "В {path} настройки администратора для любого запуска, ctxray не может их изолировать",
   "doctor.sandbox": "sandbox-exec запускает харнессы в песочнице",
   "doctor.noSandbox": "sandbox-exec нет: MCP-серверы и hooks проекта работают без песочницы",

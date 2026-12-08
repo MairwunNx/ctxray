@@ -662,6 +662,9 @@ export const en = {
   "doctor.noGit": "git isn't on PATH: L4 and up copy the project with it",
   "doctor.node": "Node.js {version}",
   "doctor.noNode": "Node.js isn't on PATH: MCP servers that run on it won't start",
+  "doctor.ripgrep": "ripgrep {version}",
+  "doctor.noRipgrep":
+    "ripgrep isn't on PATH: OpenCode's skill tool fails without it, and ctxray keeps OpenCode from downloading its own",
   "doctor.managed": "{path} holds settings an administrator set for every run, and ctxray can't isolate them",
   "doctor.sandbox": "sandbox-exec runs the harnesses in a sandbox",
   "doctor.noSandbox": "sandbox-exec is missing: project MCP servers and hooks run without a sandbox",

@@ -21,9 +21,12 @@ const MANAGED: Record<string, readonly string[]> = {
 export const systemChecks = async (env: Env, os: string = process.platform): Promise<DoctorCheck[]> => {
   const git = await versionOf("git", env);
   const node = await versionOf("node", env);
+  // OpenCode's skill tool searches with ripgrep, and ctxray's network keeps OpenCode from downloading its own.
+  const rg = await versionOf("rg", env);
   const checks = [
     git === undefined ? check("error", "doctor.noGit") : check("ok", "doctor.git", { version: git }),
     node === undefined ? check("info", "doctor.noNode") : check("ok", "doctor.node", { version: node }),
+    rg === undefined ? check("warning", "doctor.noRipgrep") : check("ok", "doctor.ripgrep", { version: rg }),
   ];
   for (const path of MANAGED[os] ?? []) {
     if (await stat(path).catch(() => undefined)) checks.push(check("warning", "doctor.managed", { path }));
