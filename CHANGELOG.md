@@ -4,6 +4,10 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+## 0.99.1
+
+One Docker image now runs every command and every layer, and a cassette fails once the files it was recorded on change. L1 reads the project's files the way git does, with or without git, and Codex in Docker names the sandbox that stopped it.
+
 - 🧩 **Quiet `harness-differences` for some skills of a folder.** A finding about a skills folder like `.agents/skills` now counts each skill on its own, so `lint.overrides` and `lint.ignore` with `.agents/skills/capsa*/**` quiet just those skills, for example the ones Claude Code gets from a plugin. Before, only the folder's exact path matched, and it quieted every skill in it.
 - 🩺 **`ctxray doctor` knows it runs in a container.** Inside one it no longer tells you to run L4 and up in a container: it says the container is the harnesses' sandbox.
 - 🔑 **A test database's password is no secret.** `secret` no longer fails L1 on a URL like `postgres://postgres:postgres@localhost:5432/db`: a password for localhost, a loopback address, or a compose service without a dot in its name shows how to run the tests. Traces and reports still hide it.
