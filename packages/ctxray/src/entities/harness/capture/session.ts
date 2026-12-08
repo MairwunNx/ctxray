@@ -62,7 +62,8 @@ export type HarnessSession = {
   say: (position: number, intent: Intent | Step) => Promise<void>;
   exited: () => Promise<number | null>; // the harness ended by itself: a real model told it to stop
   changes: () => Promise<string[]>; // files the agent changed in its copy, relative to the project root
-  end: () => Promise<SessionResult>;
+  // `now`: after a timeout the harness gets no grace, its whole group goes at once.
+  end: (now?: boolean) => Promise<SessionResult>;
 };
 
 const tail = (text: string, lines = 20) => text.trim().split("\n").slice(-lines).join("\n");
@@ -175,18 +176,24 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     },
     exited: () => child.exited,
     changes: () => changedSince(dirs.work, before),
-    end: async () => {
-      port.finish({ text: "done" });
-      const stop = setTimeout(endGroup, options.timeout);
-      const code = await child.exited;
-      clearTimeout(stop);
-      endGroup();
-      port.close();
-      closeRemotes();
-      const records = await servers();
-      const text = tail(await drained(), 40);
-      await rm(dirs.root, { recursive: true, force: true });
-      return { servers: records, output: text, code };
+    end: async (now = false) => {
+      // A harness whose model went away can retry for half an hour, and its folder holds a copy of the project:
+      // the folder goes whatever happens on the way.
+      try {
+        port.finish({ text: "done" });
+        if (now) endGroup();
+        const stop = setTimeout(endGroup, options.timeout);
+        const code = await child.exited;
+        clearTimeout(stop);
+        endGroup();
+        port.close();
+        closeRemotes();
+        const records = await servers();
+        const text = tail(await drained(), 40);
+        return { servers: records, output: text, code };
+      } finally {
+        await rm(dirs.root, { recursive: true, force: true });
+      }
     },
   };
 };

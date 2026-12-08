@@ -135,11 +135,11 @@ export const runDefinition = async (
       : (definition.options.timeout ?? (base.layer === "L3" ? DEFAULT_TIMEOUT : CAPTURE_TIMEOUT));
     const { value, duration } = await timed(() =>
       attempt(
-        () => {
+        (signal) => {
           scope.stats.length = 0;
           scope.sessions.length = 0;
           scope.notes = [];
-          return runBody(definition, cell, scope, context);
+          return runBody(definition, cell, scope, context, signal);
         },
         { ...definition.options, timeout },
       ),

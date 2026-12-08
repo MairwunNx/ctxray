@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- ⏱️ **A test out of time ends its harness at once.** When a test or an L6–L7 sample runs out of time, ctxray now ends the harness's whole process group right away instead of giving it the turn timeout again, and always removes the session's folder. A Cursor CLI whose model had gone could keep a run waiting for half an hour and leave a gigabyte in the temporary folder.
 - 🩺 **`ctxray doctor` checks ripgrep.** OpenCode's skill tool fails without `rg`, and ctxray keeps OpenCode from downloading its own, so `doctor` now warns when ripgrep isn't on PATH.
 - 🐳 **Codex's sandbox in Docker says why it failed.** Docker's default seccomp profile keeps Codex from starting the sandbox it runs commands in, and its L5 tests then failed on skills that are fine. Such a test now names the sandbox's refusal and the fix, `--security-opt seccomp=unconfined`, and `ctxray doctor` checks for it inside a container. The README shows the option.
 - 🗂️ **`run.changed` lists the files that really changed.** ctxray compares the project copy's files before and after the session, so `changed` now holds edits made from a shell or `python3`, files git ignores, and files inside nested repositories, each by its path from the project root.

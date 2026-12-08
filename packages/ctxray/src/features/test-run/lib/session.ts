@@ -25,7 +25,7 @@ export type Session = {
   };
   // The harness's own events: Claude Code's stream-json, Codex's --json. The session must have started.
   events: () => Promise<readonly unknown[]>;
-  end: () => Promise<void>;
+  end: (now?: boolean) => Promise<void>; // `now`: the test ran out of time, the harness gets no grace
 };
 
 export type SessionRequest = { cwd?: string; prompt?: string };
@@ -101,12 +101,12 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
       calls,
     },
     events: async () => (await open()).harness.events(),
-    end: async () => {
+    end: async (now = false) => {
       if (ended || !opened) return;
       ended = true;
       const session = await opened;
       recordSession(scope, [...built.values()]);
-      const result = await session.harness.end();
+      const result = await session.harness.end(now);
       const egress = session.egress().filter((host) => !session.adapter.probes?.includes(host));
       await session.close();
       if (egress.length > 0) {

@@ -42,8 +42,10 @@ export const runSample = async (
   }
   const { harness, relay } = opened;
   let run: Run;
+  let late = false;
   try {
     const ended = await Promise.race([harness.exited(), timedOut(timeout)]);
+    late = ended === "timeout";
     const turns = relay?.turns() ?? [];
     const first = turns[0];
     const last = turns.at(-1);
@@ -96,7 +98,8 @@ export const runSample = async (
   } catch (error) {
     run = { ...empty, turns: 0, cut: false, loadout: undefined, snapshot: undefined, error: toFailure(error) };
   }
-  const result = await harness.end();
+  // A sample out of time gets no grace: its harness may retry a model that has gone for half an hour.
+  const result = await harness.end(late);
   await opened.close();
   await backend.done({ version: harness.version, model: opened.model });
   // The model's API refusing the session explains a harness that gave up better than its own output does.

@@ -35,14 +35,19 @@ export const toFailure = (error: unknown): Failure => {
 
 export const DEFAULT_TIMEOUT = 30_000;
 
-const withTimeout = async (run: () => unknown, timeout: number) => {
-  if (!Number.isFinite(timeout)) return run();
+// The signal tells the body its time is up: the harnesses it started end at once rather than run on.
+const withTimeout = async (run: (signal: AbortSignal) => unknown, timeout: number) => {
+  const controller = new AbortController();
+  if (!Number.isFinite(timeout)) return run(controller.signal);
   let timer: Timer | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new CheckFailure("test.timeout", { ms: timeout })), timeout);
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new CheckFailure("test.timeout", { ms: timeout }));
+    }, timeout);
   });
   try {
-    await Promise.race([Promise.resolve().then(run), late]);
+    await Promise.race([Promise.resolve().then(() => run(controller.signal)), late]);
   } finally {
     clearTimeout(timer);
   }
@@ -52,7 +57,7 @@ export type Outcome = { status: TestStatus; failure?: Failure; attempts: number 
 
 // A pass after a failed attempt is flaky: green, but worth a look.
 export const attempt = async (
-  run: () => unknown,
+  run: (signal: AbortSignal) => unknown,
   { retries = 0, timeout = DEFAULT_TIMEOUT } = {},
 ): Promise<Outcome> => {
   let failure: Failure | undefined;

@@ -29,10 +29,20 @@ const runEval = async (definition: TestDefinition, cell: Cell, scope: CellScope,
 
 // What a test body gets: its item, and the tools of its layer. Every session it opened ends with it, and a
 // session that fails to end (the harness crashed, or reached for the internet) fails the test.
-export const runBody = async (definition: TestDefinition, cell: Cell, scope: CellScope, context: RunContext) => {
+export const runBody = async (
+  definition: TestDefinition,
+  cell: Cell,
+  scope: CellScope,
+  context: RunContext,
+  signal?: AbortSignal,
+) => {
   if (definition.kind === "activate" || definition.kind === "scenario")
     return runEval(definition, cell, scope, context);
   const sessions: Session[] = [];
+  // A test out of time ends its harnesses at once: one waiting for a model that's gone can retry for half an hour.
+  signal?.addEventListener("abort", () => {
+    for (const session of sessions) session.end(true).catch(() => {});
+  });
   const startSession = (request: SessionRequest = {}) => {
     const session = createSession(context.capture, scope, {
       ...(definition.options.cwd && { cwd: definition.options.cwd }),
