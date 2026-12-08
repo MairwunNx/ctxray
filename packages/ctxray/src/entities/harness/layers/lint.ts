@@ -79,18 +79,25 @@ const documents = (inventory: Inventory): Document[] => [
 const referencesOf = ({ text, skill }: Document) => {
   const links = findLinks(text);
   const seen = new Set(links.map(({ target, line }) => `${line} ${target}`));
-  const named = skill ? findCodePaths(text).filter(({ target, line }) => !seen.has(`${line} ${target}`)) : [];
+  const named = skill
+    ? findCodePaths(text)
+        .filter(({ target, line }) => !seen.has(`${line} ${target}`))
+        .map((path) => ({ ...path, code: true }))
+    : [];
   return [...links, ...named];
 };
 
-const linksOf = async (project: Project, document: Document): Promise<Problem[]> => {
+// A path in backticks may name another skill's file: “load the `capsa` skill, then read `references/kotlin.md`”.
+// It counts when any skill of the project ships it, a link only when it leads somewhere from its own file.
+const linksOf = async (project: Project, document: Document, skillDirs: readonly string[]): Promise<Problem[]> => {
   const candidates = referencesOf(document)
     .map((link) => ({ ...link, path: joinPath(dirOf(document.path), link.target) }))
     .filter(({ path }) => !path.startsWith("../"));
-  const [read, present] = await Promise.all([
-    project.read(document.path),
-    inParallel(candidates, ({ path }) => project.exists(path)),
-  ]);
+  const somewhere = async (link: (typeof candidates)[number]) =>
+    (await project.exists(link.path)) ||
+    ("code" in link &&
+      (await inParallel(skillDirs, (dir) => project.exists(joinPath(dir, link.target)))).some(Boolean));
+  const [read, present] = await Promise.all([project.read(document.path), inParallel(candidates, somewhere)]);
   // A body starts after the frontmatter, so its line numbers shift by the frontmatter's lines.
   const offset = Math.max(read === undefined ? 0 : read.split("\n").length - document.text.split("\n").length, 0);
   return candidates
@@ -98,8 +105,10 @@ const linksOf = async (project: Project, document: Document): Promise<Problem[]>
     .map(({ target, line }) => problem("lint.brokenLink", "warning", document.path, { target }, line + offset));
 };
 
-const brokenLinks = async (project: Project, inventory: Inventory): Promise<Problem[]> =>
-  (await inParallel(documents(inventory), (document) => linksOf(project, document))).flat();
+const brokenLinks = async (project: Project, inventory: Inventory): Promise<Problem[]> => {
+  const skillDirs = inventory.skills.filter((skill) => skill.path !== "").map((skill) => dirOf(skill.path));
+  return (await inParallel(documents(inventory), (document) => linksOf(project, document, skillDirs))).flat();
+};
 
 // L1: the files are valid. Everything here reads files only and never needs the harness.
 export const lint = async (

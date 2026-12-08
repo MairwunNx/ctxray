@@ -116,6 +116,20 @@ describe("claude code", () => {
     ]);
   });
 
+  // A command skill sends the model to another skill's files: `references/kotlin.md` of the `capsa` skill.
+  test("a skill names a file of another skill in backticks", async () => {
+    const opened = await project({
+      ".claude/skills/migrate/SKILL.md":
+        "---\nname: migrate\ndescription: Use when a project moves to Capsa.\n---\nLoad the `capsa` skill, then read `references/kotlin.md`.",
+      ".claude/skills/capsa/SKILL.md":
+        "---\nname: capsa\ndescription: Use for Capsa screens.\n---\nSee `references/kotlin.md`.",
+      ".claude/skills/capsa/references/kotlin.md": "",
+    });
+    const inventory = await STATIC_ADAPTERS["claude-code"]?.discover(opened);
+    if (!inventory) throw new Error("claude-code");
+    expect((await lint(opened, inventory)).filter((item) => item.key === "lint.brokenLink")).toEqual([]);
+  });
+
   test("broken JSON is an error", async () => {
     const { problems } = await analyse("claude-code", { ".mcp.json": "{ nope" });
     expect(problems).toEqual(["lint.badJson .mcp.json"]);
