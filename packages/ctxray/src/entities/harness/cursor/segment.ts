@@ -1,6 +1,7 @@
 import type { Exchange, Json } from "#shared/contract/index.ts";
 import type { Segment } from "../capture/model.ts";
 import { projectPath, slug } from "../capture/sections.ts";
+import { skillRead, toolInputs } from "../capture/skill-read.ts";
 
 const BLOCK = /<([a-z_]+)(?: [^>]*)?>[\s\S]*?<\/\1>/g;
 const ALWAYS = /<always_applied_workspace_rule name="(.+?)">[\s\S]*?<\/always_applied_workspace_rule>/g;
@@ -105,31 +106,11 @@ const resultOf = (text: string, work: string): Segment[] => {
 const list = (value: unknown) => (Array.isArray(value) ? (value as Json[]) : []);
 const textOf = (content: unknown) => (typeof content === "string" ? content : JSON.stringify(content ?? ""));
 
-// The file each tool call read, by its id: Cursor CLI's `Read` takes `path`.
-const readsOf = (messages: readonly Json[]) =>
-  new Map(
-    messages.flatMap((message) =>
-      list(message["tool_calls"]).flatMap((call) => {
-        const fn = (call["function"] ?? {}) as Json;
-        const args = typeof fn["arguments"] === "string" ? fn["arguments"] : "";
-        const path = /"path"\s*:\s*"([^"]+)"/.exec(args)?.[1];
-        return fn["name"] === "Read" && path ? [[String(call["id"]), path] as const] : [];
-      }),
-    ),
-  );
-
-// Cursor CLI has no skill tool: the model reads the skill's SKILL.md, and that read is the skill's body in the
-// context. A read that failed shows no frontmatter.
-const skillRead = (path: string | undefined, text: string, work: string): Segment | undefined => {
-  if (!path?.endsWith("/SKILL.md") || !/^\s*(?:\d+\|)?name:\s*\S/m.test(text)) return undefined;
-  return { component: "skills", id: `loaded:${projectPath(work, path.slice(0, -"/SKILL.md".length))}`, text };
-};
-
 // One Chat Completions request of the Cursor CLI local build, cut into the pieces of its loadout (ADR 0009).
 export const segmentCursorCli = (request: Exchange, work: string): Segment[] => {
   const { body } = request;
   const segments: Segment[] = [];
-  const reads = readsOf(list(body["messages"]));
+  const calls = toolInputs(list(body["messages"]));
   for (const message of list(body["messages"])) {
     const role = String(message["role"]);
     const text = textOf(message["content"]);
@@ -142,8 +123,11 @@ export const segmentCursorCli = (request: Exchange, work: string): Segment[] => 
       segments.push({ component: "system", id: "prompt", text: text.replace(BLOCK, "") }, ...sections);
     } else if (role === "user") segments.push(...contextOf(text, work));
     else if (role === "tool") {
-      const skill = skillRead(reads.get(String(message["tool_call_id"])), text, work);
-      segments.push(...(skill ? [skill] : resultOf(text, work)));
+      // Cursor CLI has no skill tool: the model reads the skill's SKILL.md with `Read` or the shell.
+      const skill = skillRead(calls.get(String(message["tool_call_id"])), text, work);
+      segments.push(
+        ...(skill ? [{ component: "skills" as const, id: `loaded:${skill}`, text }] : resultOf(text, work)),
+      );
     } else segments.push({ component: "messages", id: role, text: JSON.stringify(message) });
   }
   for (const tool of list(body["tools"])) {

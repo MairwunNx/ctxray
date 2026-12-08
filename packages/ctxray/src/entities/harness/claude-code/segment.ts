@@ -9,6 +9,7 @@ import {
   slug,
   splitSections,
 } from "../capture/sections.ts";
+import { skillRead, toolInputs } from "../capture/skill-read.ts";
 
 type Kind =
   | "instructions"
@@ -82,7 +83,7 @@ const deferred = (name: string, line: string): Segment => {
     : { component: "tools", id: name, text: line, deferred: true };
 };
 
-type Text = { text: string; inResult: boolean };
+type Text = { text: string; inResult: boolean; use?: string };
 
 const textsOf = (content: unknown): Text[] => {
   if (typeof content === "string") return [{ text: content, inResult: false }];
@@ -90,7 +91,11 @@ const textsOf = (content: unknown): Text[] => {
   return (content as Json[]).flatMap((block): Text[] => {
     if (block["type"] === "text") return [{ text: String(block["text"]), inResult: false }];
     if (block["type"] === "tool_result") {
-      return textsOf(block["content"]).map((inner) => ({ ...inner, inResult: true }));
+      return textsOf(block["content"]).map((inner) => ({
+        ...inner,
+        inResult: true,
+        use: String(block["tool_use_id"]),
+      }));
     }
     return [{ text: JSON.stringify(block), inResult: true }];
   });
@@ -116,11 +121,21 @@ export const segmentClaudeCode = (request: Exchange, work: string): Segment[] =>
       return system(at === 0 || !title ? `prompt-${index}` : slug(title), part);
     });
   });
-  for (const message of Array.isArray(body["messages"]) ? (body["messages"] as Json[]) : []) {
+  const messages = Array.isArray(body["messages"]) ? (body["messages"] as Json[]) : [];
+  const inputs = toolInputs(messages);
+  for (const message of messages) {
     const role = message["role"] === "system" ? "system" : "messages";
-    for (const { text, inResult } of textsOf(message["content"])) {
+    for (const { text, inResult, use } of textsOf(message["content"])) {
       segments.push(...(inResult && !text.includes("<system-reminder>") ? [] : ofText(text, work, role)));
-      if (inResult) segments.push({ component: "messages", id: "tool-result", text: reminders(text).outside });
+      if (!inResult) continue;
+      // A SKILL.md the model reads with `Read` or `cat`, past the Skill tool, is the skill's body all the same.
+      const { outside } = reminders(text);
+      const skill = skillRead(inputs.get(use ?? ""), outside, work);
+      segments.push(
+        skill
+          ? { component: "skills", id: `loaded:${skill}`, text: outside }
+          : { component: "messages", id: "tool-result", text: outside },
+      );
     }
   }
   for (const tool of Array.isArray(body["tools"]) ? (body["tools"] as Json[]) : []) {

@@ -2,6 +2,7 @@ import { dirname, resolve } from "node:path";
 import type { Exchange, Json } from "#shared/contract/index.ts";
 import type { Segment } from "../capture/model.ts";
 import { projectPath, slug } from "../capture/sections.ts";
+import { skillRead, toolInputs } from "../capture/skill-read.ts";
 
 const CONTEXT = /--- Context from: (.+?) ---\n([\s\S]*?)\n--- End of Context from: \1 ---/g;
 const IMPORT = /<!-- Imported from: (.+?) -->\n([\s\S]*?)\n<!-- End of import from: \1 -->/g;
@@ -51,18 +52,20 @@ const sessionOf = (text: string, work: string): Segment[] => [
   ...rest(text.replace(CONTEXT, ""), SERVER, "system", "session-context"),
 ];
 
-// A tool's result: the context files a read brought in, and the body of a skill the model activated.
-const resultOf = (output: string, work: string): Segment[] => {
+// A tool's result: the context files a read brought in, and the body of a skill the model activated or whose
+// SKILL.md it read like any file.
+const resultOf = (output: string, input: unknown, work: string): Segment[] => {
   const jit = JIT.exec(output);
-  const skill = /^<activated_skill name="(.+?)">/.exec(output);
+  const own = output.replace(JIT, "");
+  const skill = /^<activated_skill name="(.+?)">/.exec(output)?.[1] ?? skillRead(input, own, work);
   return [
     ...(jit ? contextFiles(jit[1] ?? "", work) : []),
-    ...(skill ? [{ component: "skills" as const, id: `loaded:${skill[1]}`, text: output }] : []),
+    ...(skill ? [{ component: "skills" as const, id: `loaded:${skill}`, text: output }] : []),
     ...(skill ? [] : rest(output, JIT, "messages", "tool-result")),
   ];
 };
 
-const partOf = (part: Json, work: string, first: boolean): Segment[] => {
+const partOf = (part: Json, work: string, first: boolean, inputs: Map<string, unknown>): Segment[] => {
   if (typeof part["text"] === "string") {
     return first && part["text"].startsWith("<session_context>")
       ? sessionOf(part["text"], work)
@@ -70,7 +73,7 @@ const partOf = (part: Json, work: string, first: boolean): Segment[] => {
   }
   const response = part["functionResponse"] as Json | undefined;
   const output = (response?.["response"] as Json | undefined)?.["output"];
-  if (typeof output === "string") return resultOf(output, work);
+  if (typeof output === "string") return resultOf(output, inputs.get(String(response?.["id"])), work);
   return [{ component: "messages", id: Object.keys(part)[0] ?? "part", text: JSON.stringify(part) }];
 };
 
@@ -89,8 +92,9 @@ export const segmentGeminiCli = (request: Exchange, work: string): Segment[] => 
   const { body } = request;
   const system = list((body["systemInstruction"] as Json | undefined)?.["parts"]).map((part) => String(part["text"]));
   const segments = systemOf(system.join("\n"), work);
+  const inputs = toolInputs(list(body["contents"]));
   list(body["contents"]).forEach((content, index) => {
-    for (const part of list(content["parts"])) segments.push(...partOf(part, work, index === 0));
+    for (const part of list(content["parts"])) segments.push(...partOf(part, work, index === 0, inputs));
   });
   for (const tool of list(body["tools"])) segments.push(...list(tool["functionDeclarations"]).map(toolOf));
   return segments;

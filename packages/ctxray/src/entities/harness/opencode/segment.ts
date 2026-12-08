@@ -1,6 +1,7 @@
 import type { Exchange, Json } from "#shared/contract/index.ts";
 import type { Segment } from "../capture/model.ts";
 import { projectPath, slug } from "../capture/sections.ts";
+import { skillRead, toolInputs } from "../capture/skill-read.ts";
 
 const INSTRUCTIONS =
   /^Instructions from: (.+)\n([\s\S]*?)(?=^Instructions from: |^<mcp_instructions>|^Skills provide |$(?![\s\S]))/gm;
@@ -53,12 +54,13 @@ const systemOf = (text: string, work: string): Segment[] => {
   ];
 };
 
-// A tool's result: the instruction files a read brought in, and the body of a skill the model loaded.
-const resultOf = (text: string, work: string): Segment[] => {
-  const skill = /<skill_content name="(.+?)">/.exec(text);
-  if (skill) return [{ component: "skills", id: `loaded:${skill[1]}`, text }];
-  const found = [...text.matchAll(REMINDER)].flatMap(([, body = ""]) => rules(body, work));
+// A tool's result: the instruction files a read brought in, and the body of a skill the model loaded with its
+// skill tool or whose SKILL.md it read like any file.
+const resultOf = (text: string, input: unknown, work: string): Segment[] => {
   const rest = text.replace(REMINDER, "").trim();
+  const skill = /<skill_content name="(.+?)">/.exec(text)?.[1] ?? skillRead(input, rest, work);
+  if (skill) return [{ component: "skills", id: `loaded:${skill}`, text }];
+  const found = [...text.matchAll(REMINDER)].flatMap(([, body = ""]) => rules(body, work));
   return [...found, ...(rest === "" ? [] : [{ component: "messages" as const, id: "tool-result", text: rest }])];
 };
 
@@ -84,13 +86,20 @@ const list = (value: unknown) => (Array.isArray(value) ? (value as Json[]) : [])
 export const segmentOpencode = (request: Exchange, work: string): Segment[] => {
   const { body } = request;
   const segments: Segment[] = body["system"] === undefined ? [] : systemOf(textOf(body["system"]), work);
+  const inputs = toolInputs(list(body["messages"]));
   for (const message of list(body["messages"])) {
     const role = String(message["role"]);
     const blocks = list(message["content"]);
     const results = blocks.filter((block) => block["type"] === "tool_result");
     if (role === "system") segments.push(...systemOf(textOf(message["content"]), work));
-    else if (role === "tool") segments.push(...resultOf(textOf(message["content"]), work));
-    else if (results.length > 0) segments.push(...results.flatMap((block) => resultOf(textOf(block["content"]), work)));
+    else if (role === "tool")
+      segments.push(...resultOf(textOf(message["content"]), inputs.get(String(message["tool_call_id"])), work));
+    else if (results.length > 0)
+      segments.push(
+        ...results.flatMap((block) =>
+          resultOf(textOf(block["content"]), inputs.get(String(block["tool_use_id"])), work),
+        ),
+      );
     else
       segments.push({ component: "messages", id: role, text: textOf(message["content"]) || JSON.stringify(message) });
   }
