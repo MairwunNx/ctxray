@@ -130,6 +130,17 @@ describe("claude code", () => {
     expect((await lint(opened, inventory)).filter((item) => item.key === "lint.brokenLink")).toEqual([]);
   });
 
+  // `scripts/deploy.py` of another repository: the skill ships no scripts/ folder, so the path isn't its own.
+  test("a skill names a path in a folder it doesn't ship", async () => {
+    const opened = await project({
+      ".claude/skills/deps/SKILL.md":
+        "---\nname: deps\ndescription: Use when the dependencies need an update.\n---\nOn the server `scripts/deploy.py` dumps the database.",
+    });
+    const inventory = await STATIC_ADAPTERS["claude-code"]?.discover(opened);
+    if (!inventory) throw new Error("claude-code");
+    expect((await lint(opened, inventory)).filter((item) => item.key === "lint.brokenLink")).toEqual([]);
+  });
+
   test("broken JSON is an error", async () => {
     const { problems } = await analyse("claude-code", { ".mcp.json": "{ nope" });
     expect(problems).toEqual(["lint.badJson .mcp.json"]);

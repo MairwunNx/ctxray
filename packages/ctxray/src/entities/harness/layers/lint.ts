@@ -90,9 +90,14 @@ const referencesOf = ({ text, skill }: Document) => {
 // A path in backticks may name another skill's file: “load the `capsa` skill, then read `references/kotlin.md`”.
 // It counts when any skill of the project ships it, a link only when it leads somewhere from its own file.
 const linksOf = async (project: Project, document: Document, skillDirs: readonly string[]): Promise<Problem[]> => {
+  const dirs = new Set(project.dirs);
+  // A path in backticks belongs to the skill only when the skill ships its folder: `scripts/deploy.py` beside a
+  // skill without scripts/ names a file of some other project.
+  const own = (link: { target: string; path: string }) =>
+    !("code" in link) || link.target.startsWith("./") || dirs.has(dirOf(link.path));
   const candidates = referencesOf(document)
     .map((link) => ({ ...link, path: joinPath(dirOf(document.path), link.target) }))
-    .filter(({ path }) => !path.startsWith("../"));
+    .filter((link) => !link.path.startsWith("../") && own(link));
   const somewhere = async (link: (typeof candidates)[number]) =>
     (await project.exists(link.path)) ||
     ("code" in link &&
