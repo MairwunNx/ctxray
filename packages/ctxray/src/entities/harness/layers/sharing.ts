@@ -1,4 +1,4 @@
-import { lstat, readlink, realpath } from "node:fs/promises";
+import { lstat, readlink, realpath, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { $ } from "bun";
 import type { HarnessId } from "#shared/contract/index.ts";
@@ -18,6 +18,22 @@ const nul = (text: string) => text.split("\0").filter((entry) => entry !== "");
 
 type Ignored = { files: string[]; folders: { path: string; files: string[] }[] };
 
+// A folder's files, without those of a checkout inside it: Claude Code keeps its agents' worktrees in
+// .claude/worktrees, each with a .git of its own, and no harness reads them as this project's.
+const filesOf = async (dir: string) => {
+  const all: string[] = [];
+  const checkouts: string[] = [];
+  for await (const path of new Bun.Glob("**").scan({ cwd: dir, dot: true, onlyFiles: false })) {
+    const normal = path.replaceAll("\\", "/");
+    if (normal === ".git" || normal.endsWith("/.git")) checkouts.push(normal.slice(0, -".git".length));
+    else all.push(normal);
+  }
+  const files = await inParallel(all, async (path) => ((await stat(join(dir, path))).isFile() ? path : undefined));
+  return files.filter(
+    (path): path is string => path !== undefined && !checkouts.some((checkout) => path.startsWith(checkout)),
+  );
+};
+
 // git folds an ignored folder into one entry. The harness folders among them get walked and reported whole.
 const ignoredFiles = async (root: string): Promise<Ignored> => {
   const found: Ignored = { files: [], folders: [] };
@@ -26,11 +42,8 @@ const ignoredFiles = async (root: string): Promise<Ignored> => {
   for (const entry of nul(git.stdout.toString())) {
     if (!entry.endsWith("/")) found.files.push(entry);
     else if (HARNESS_FOLDER.test(entry)) {
-      const files: string[] = [];
-      for await (const path of new Bun.Glob("**").scan({ cwd: join(root, entry), dot: true, onlyFiles: true })) {
-        files.push(`${entry}${path.replaceAll("\\", "/")}`);
-      }
-      found.folders.push({ path: entry.slice(0, -1), files });
+      const files = await filesOf(join(root, entry));
+      found.folders.push({ path: entry.slice(0, -1), files: files.map((path) => `${entry}${path}`) });
     }
   }
   return found;

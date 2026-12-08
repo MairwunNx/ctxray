@@ -61,6 +61,20 @@ test.each<[string, Setup, string[]]>([
     ["lint.uncommittedFile CLAUDE.md", "lint.brokenSymlink CLAUDE.md"],
   ],
   ["a link out of the repository", { links: { ".claude/skills": tmpdir() } }, ["lint.outsideLink .claude/skills"]],
+  // Claude Code keeps its agents' worktrees in .claude/worktrees: each is another checkout with a .git of its own.
+  [
+    "worktrees in an ignored harness folder",
+    {
+      committed: { ".gitignore": ".claude/\n" },
+      loose: {
+        ".claude/rules/a.md": "a",
+        ".claude/worktrees/x/.git": "gitdir: /elsewhere\n",
+        ".claude/worktrees/x/CLAUDE.md": "x",
+        ".claude/worktrees/x/.claude/rules/b.md": "b",
+      },
+    },
+    ["lint.ignoredFolder .claude 1"],
+  ],
 ])("%s", async (_, setup, expected) => {
   expect(await findings(setup)).toEqual(expected);
 });
