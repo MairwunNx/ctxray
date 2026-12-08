@@ -19,6 +19,12 @@ test.each<[string, string, { kind: string; line: number }[]]>([
     "a\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\n",
     [{ kind: "private-key", line: 2 }],
   ],
+  // A password for a database on this machine or in the compose file shows how to run the tests, not a leak.
+  ["a test database on localhost", "TEST_URL=postgres://postgres:postgres@localhost:5432/db bun test\n", []],
+  ["a compose service", "DATABASE_URL=mysql://app:apppass@db:3306/app\n", []],
+  ["a loopback address", "redis://default:hunter22@127.0.0.1:6379\n", []],
+  ["a password for a real host", "https://bot:hunter22@registry.corp.test/\n", [{ kind: "url-credentials", line: 1 }]],
+  ["one local, one real", "a://u:pw12@localhost b://u:pw12@db.corp.test\n", [{ kind: "url-credentials", line: 1 }]],
   // References name a variable, so they stay quiet.
   ["a variable", '{ "env": { "API_KEY": "${API_KEY}", "TOKEN": "{env:TOKEN}" } }\n', []],
   ["plain text", "Run the tests with bun test before you push.\n", []],

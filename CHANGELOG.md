@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🔑 **A test database's password is no secret.** `secret` no longer fails L1 on a URL like `postgres://postgres:postgres@localhost:5432/db`: a password for localhost, a loopback address, or a compose service without a dot in its name shows how to run the tests. Traces and reports still hide it.
 - ⏱️ **A test out of time ends its harness at once.** When a test or an L6–L7 sample runs out of time, ctxray now ends the harness's whole process group right away instead of giving it the turn timeout again, and always removes the session's folder. A Cursor CLI whose model had gone could keep a run waiting for half an hour and leave a gigabyte in the temporary folder.
 - 🩺 **`ctxray doctor` checks ripgrep.** OpenCode's skill tool fails without `rg`, and ctxray keeps OpenCode from downloading its own, so `doctor` now warns when ripgrep isn't on PATH.
 - 🐳 **Codex's sandbox in Docker says why it failed.** Docker's default seccomp profile keeps Codex from starting the sandbox it runs commands in, and its L5 tests then failed on skills that are fine. Such a test now names the sandbox's refusal and the fix, `--security-opt seccomp=unconfined`, and `ctxray doctor` checks for it inside a container. The README shows the option.
