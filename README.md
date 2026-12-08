@@ -110,7 +110,10 @@ Docker, in the project folder:
 
 ```sh
 docker run --rm -v "$PWD:/work" ghcr.io/mairwunnx/ctxray inspect
+docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" ghcr.io/mairwunnx/ctxray test
 ```
+
+Codex runs its commands in a sandbox of its own, and Docker's default seccomp profile doesn't let it start: `--security-opt seccomp=unconfined` lets Codex run its sandbox. `ctxray doctor` checks this inside the container.
 
 </details>
 

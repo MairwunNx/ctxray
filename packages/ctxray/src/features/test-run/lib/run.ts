@@ -111,6 +111,7 @@ export const runDefinition = async (
       stats: [],
       sessions: [],
       seen: context.seen(harness),
+      notes: [],
       ...(context.evals && { activate: context.evals.activate }),
     });
     return { scopeOf, workspace, cells: cellsOf(definition, scopeOf(definition.key)) };
@@ -125,7 +126,6 @@ export const runDefinition = async (
   const notes: Finding[] = definition.fixture
     ? prepared.workspace.project.outside.map((params) => ({ key: "test.linkLeavesFixture", params }))
     : [];
-  const noted = notes.length > 0 ? { notes, warnings: notes.length } : {};
   const results: CellResult[] = [];
   for (const cell of prepared.cells) {
     const scope = prepared.scopeOf(cell.key);
@@ -138,6 +138,7 @@ export const runDefinition = async (
         () => {
           scope.stats.length = 0;
           scope.sessions.length = 0;
+          scope.notes = [];
           return runBody(definition, cell, scope, context);
         },
         { ...definition.options, timeout },
@@ -145,6 +146,9 @@ export const runDefinition = async (
     );
     const stats = scope.stats.length > 0 ? { stats: [...scope.stats] } : {};
     const sessions = scope.sessions.length > 0 ? { sessions: [...scope.sessions] } : {};
+    const found = [...notes, ...(scope.notes ?? [])];
+    const had = "warnings" in value && typeof value.warnings === "number" ? value.warnings : 0;
+    const noted = found.length > 0 ? { notes: found, warnings: had + found.length } : {};
     results.push({ ...base, name: cell.name, key: cell.key, ...value, ...stats, ...sessions, ...noted, duration });
   }
   return results;

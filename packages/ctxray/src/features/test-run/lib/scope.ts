@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { Inventory, Project } from "#entities/harness/index.ts";
+import type { Finding, Inventory, Project } from "#entities/harness/index.ts";
 import type { Codeowners } from "#shared/codeowners/index.ts";
 import type { HarnessId, LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { Judgement, Threshold } from "#shared/stats/index.ts";
@@ -35,6 +35,7 @@ export type CellScope = {
   stats: Stat[]; // filled by the checks of L6 and L7
   sessions: SessionRecord[]; // filled as sessions end
   seen: Set<string>; // rules and skills a test looked at, by path, for the coverage of the report
+  notes?: Finding[]; // what may explain the outcome, like a harness whose sandbox refused to start
   activate?: { min: number; max: number }; // the config's thresholds for loads() on runs, with a model backend
 };
 

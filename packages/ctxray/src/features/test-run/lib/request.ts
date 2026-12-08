@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { buildLoadout, STATIC_ADAPTERS } from "#entities/harness/index.ts";
+import { buildLoadout, STATIC_ADAPTERS, sandboxRefusal } from "#entities/harness/index.ts";
 import { exactSummary, type Piece } from "#entities/proxy/index.ts";
 import type { Exchange, LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { OpenSession } from "./capture.ts";
@@ -39,6 +39,11 @@ export const requestOf = async (
   raw: Exchange,
   { cwd, files, before }: RequestContext,
 ): Promise<CapturedRequest> => {
+  // A sandbox that refused every command explains a skill that never loaded better than the check that misses it.
+  const refusal = sandboxRefusal(raw.body);
+  if (refusal && !scope.notes?.some((note) => note.key === "capture.sandboxRefused")) {
+    scope.notes?.push({ key: "capture.sandboxRefused", params: { harness: scope.harness, message: refusal } });
+  }
   const resolve = STATIC_ADAPTERS[scope.harness]?.resolve;
   const predicted = resolve
     ? resolve(scope.inventory, { cwd, files: [...files] })

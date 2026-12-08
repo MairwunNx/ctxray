@@ -110,7 +110,10 @@ Docker, из папки проекта:
 
 ```sh
 docker run --rm -v "$PWD:/work" ghcr.io/mairwunnx/ctxray inspect
+docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" ghcr.io/mairwunnx/ctxray test
 ```
+
+Codex запускает команды в собственной песочнице, а стандартный профиль seccomp в Docker не даёт ей стартовать. С `--security-opt seccomp=unconfined` песочница Codex работает. `ctxray doctor` проверяет это внутри контейнера.
 
 </details>
 

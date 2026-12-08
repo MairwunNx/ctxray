@@ -275,6 +275,8 @@ export const en = {
   "test.progress": "{done} of {total}",
   "test.timeout": "The test ran longer than {ms} ms",
   "test.noFixture": "Fixture folder {dir} doesn't exist",
+  "capture.sandboxRefused":
+    "{harness} couldn't start its sandbox, so none of its commands ran: {message} In Docker, run the container with --security-opt seccomp=unconfined",
   "test.linkLeavesFixture": "{path} → {target} leaves the fixture: its tests don't see what the link points to",
   "dsl.outsideRun": "suite() and test() work only in a file that ctxray test runs",
   "dsl.asyncSuite": "Suite “{name}” returns a promise. Register its tests right away and await inside a test",
@@ -663,6 +665,9 @@ export const en = {
   "doctor.managed": "{path} holds settings an administrator set for every run, and ctxray can't isolate them",
   "doctor.sandbox": "sandbox-exec runs the harnesses in a sandbox",
   "doctor.noSandbox": "sandbox-exec is missing: project MCP servers and hooks run without a sandbox",
+  "doctor.userNamespaces": "User namespaces work: Codex can sandbox its commands",
+  "doctor.noUserNamespaces":
+    "This system forbids user namespaces, so Codex can't run its commands in its sandbox. In Docker, run the container with --security-opt seccomp=unconfined",
   "doctor.containerSandbox": "No sandbox on this system: run L4 and up in a container, as CI does",
   "doctor.proxy": "Proxy {proxy}",
   "doctor.noProxy": "No proxy: requests go out directly",

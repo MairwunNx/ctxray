@@ -316,6 +316,8 @@ export const ru: Catalog = {
   "test.progress": "{done} из {total}",
   "test.timeout": "Тест шёл дольше {ms} мс",
   "test.noFixture": "Папки фикстуры {dir} нет",
+  "capture.sandboxRefused":
+    "{harness} не смог запустить свою песочницу, и ни одна его команда не выполнилась: {message} В Docker запускайте контейнер с --security-opt seccomp=unconfined",
   "test.linkLeavesFixture": "{path} → {target} ведёт за пределы фикстуры: её тесты не видят, на что указывает ссылка",
   "dsl.outsideRun": "suite() и test() работают только в файле, который запускает ctxray test",
   "dsl.asyncSuite": "Сьют «{name}» возвращает промис. Регистрируйте тесты сразу, а await пишите внутри теста",
@@ -785,6 +787,9 @@ export const ru: Catalog = {
   "doctor.managed": "В {path} настройки администратора для любого запуска, ctxray не может их изолировать",
   "doctor.sandbox": "sandbox-exec запускает харнессы в песочнице",
   "doctor.noSandbox": "sandbox-exec нет: MCP-серверы и hooks проекта работают без песочницы",
+  "doctor.userNamespaces": "User namespaces работают: Codex может запускать команды в своей песочнице",
+  "doctor.noUserNamespaces":
+    "Система запрещает user namespaces, и Codex не может запускать команды в своей песочнице. В Docker запускайте контейнер с --security-opt seccomp=unconfined",
   "doctor.containerSandbox": "На этой системе нет песочницы: запускайте L4 и выше в контейнере, как в CI",
   "doctor.proxy": "Прокси {proxy}",
   "doctor.noProxy": "Прокси нет: запросы идут напрямую",

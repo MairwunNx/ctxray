@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🐳 **Codex's sandbox in Docker says why it failed.** Docker's default seccomp profile keeps Codex from starting the sandbox it runs commands in, and its L5 tests then failed on skills that are fine. Such a test now names the sandbox's refusal and the fix, `--security-opt seccomp=unconfined`, and `ctxray doctor` checks for it inside a container. The README shows the option.
 - 🗂️ **`run.changed` lists the files that really changed.** ctxray compares the project copy's files before and after the session, so `changed` now holds edits made from a shell or `python3`, files git ignores, and files inside nested repositories, each by its path from the project root.
 - 📖 **A skill the model reads as a file counts on every harness.** When the model reads a `SKILL.md` with `Read`, `read_file`, or `cat` instead of the skill tool, L5, L6, and L7 count the skill as loaded on Claude Code, Gemini CLI, and OpenCode too, not only on Codex and Cursor CLI. ctxray finds the skill by the canary at the end of the file, so `cat SKILL.md` from the skill's own folder counts as well.
 - 🔗 **A fixture's link that leads out of it says so.** When a fixture's skills or rules are a symlink to a folder outside it, `resolve()` can't see what's behind the link, and a test used to find nothing without a word. Every test on that fixture now names the link under its result, like `.claude/skills → ../../shared/skills leaves the fixture`.

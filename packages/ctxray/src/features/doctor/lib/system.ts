@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import { $ } from "bun";
 import type { Env } from "#shared/infra/index.ts";
 import { check, type DoctorCheck } from "./model.ts";
+import { namespaceChecks } from "./namespaces.ts";
 
 const versionOf = async (command: string, env: Env) => {
   const binary = Bun.which(command, { PATH: env["PATH"] ?? "" });
@@ -32,6 +33,7 @@ export const systemChecks = async (env: Env, os: string = process.platform): Pro
     checks.push(Bun.which("sandbox-exec") ? check("ok", "doctor.sandbox") : check("warning", "doctor.noSandbox"));
   } else {
     checks.push(check("info", "doctor.containerSandbox"));
+    checks.push(...(await namespaceChecks(os)));
   }
   return checks;
 };
