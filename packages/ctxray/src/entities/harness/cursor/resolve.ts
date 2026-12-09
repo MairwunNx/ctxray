@@ -9,6 +9,15 @@ import {
   withTokens,
 } from "../static-loadout.ts";
 
+// Cursor lists one skill per folder under `skills/`, whatever its `name` says, from the first root in this
+// order: `.claude/skills/x` and `.agents/skills/x` are one skill, `sub/x` is another (its build 2026.12.04).
+const SKILL_ROOTS = [".cursor", ".claude", ".codex", ".grok", ".agents"];
+const SKILL_PATH = /^(?:(.*)\/)?(\.[^/]+)\/skills\/(.+)\/SKILL\.md$/;
+const placeOf = (path: string) => {
+  const match = SKILL_PATH.exec(path);
+  return { rank: SKILL_ROOTS.indexOf(match?.[2] ?? ""), key: match ? `${match[1] ?? ""}:${match[3]}` : path };
+};
+
 const always = (file: Instruction) =>
   file.kind !== "rule" || file.activation === "always" || file.activation === undefined;
 
@@ -44,7 +53,14 @@ export const resolveCursor = (inventory: Inventory, { cwd, files }: Scope): Stat
     if (hit !== undefined) add(rule.path, "path", `glob:${hit}`, rule.text);
   }
   // Skills of the cwd show at launch, the ones of a folder below it once the agent reads a file there.
-  const skills = inventory.skills.filter((skill) => skill.listed && (skill.dir === cwd || below.has(skill.dir)));
+  const found = inventory.skills.filter((skill) => skill.listed && (skill.dir === cwd || below.has(skill.dir)));
+  const winner = new Map<string, (typeof found)[number]>();
+  for (const skill of found) {
+    const { key, rank } = placeOf(skill.path);
+    const held = winner.get(key);
+    if (held === undefined || rank < placeOf(held.path).rank) winner.set(key, skill);
+  }
+  const skills = found.filter((skill) => winner.get(placeOf(skill.path).key) === skill);
   return withTokens(
     {
       harness: "cursor-cli",
