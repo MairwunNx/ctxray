@@ -60,6 +60,8 @@ const changesOf = async (root: string) => {
     if (entry === "") continue;
     const [code, path] = [entry.slice(0, 2), entry.slice(3)];
     if (code.startsWith("R") || code.startsWith("C")) remove.push(entries[++index] ?? "");
+    // A type change, a file that is a symlink now or the other way round, can't go over the clone's old one.
+    if (code.includes("T")) remove.push(path);
     (code.includes("D") ? remove : copy).push(path);
   }
   // git status says nothing about files flagged skip-worktree (S) or assume-unchanged (lower case): their
