@@ -26,6 +26,18 @@ const CASES: Case[] = [
     { "GEMINI.md": "x\n" },
   ],
   [
+    "Gemini CLI gets AGENTS.md as GEMINI.md when CLAUDE.md is there too",
+    { "CLAUDE.md": "x\n", "AGENTS.md": "y\n" },
+    differs("CLAUDE.md", "Gemini CLI"),
+    { "GEMINI.md": "y\n" },
+  ],
+  [
+    "Gemini CLI gets AGENTS.md alone as GEMINI.md",
+    { "AGENTS.md": "y\n" },
+    differs("AGENTS.md", "Gemini CLI"),
+    { "GEMINI.md": "y\n" },
+  ],
+  [
     "a nested CLAUDE.md links beside itself",
     { "app/CLAUDE.md": "x\n" },
     differs("app/CLAUDE.md", "Gemini CLI"),

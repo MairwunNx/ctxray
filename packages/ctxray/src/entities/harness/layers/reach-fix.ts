@@ -36,13 +36,17 @@ const linkTo = (path: string, target: string): Edit => ({
 });
 
 // The harness gets the file through a symlink under the name it reads, when that name is free. A file there
-// already says something else, and which text stays is the team's call.
+// already says something else, and which text stays is the team's call. With CLAUDE.md and AGENTS.md side by
+// side, the link leads to AGENTS.md, the file most harnesses read.
 const linkFile = (id: HarnessId, path: string, files: FileView) => {
   const dir = posix.dirname(path);
-  const own = dir === "." ? OWN_FILE[id] : `${dir}/${OWN_FILE[id]}`;
+  const at = (name: string) => (dir === "." ? name : `${dir}/${name}`);
+  const own = at(OWN_FILE[id]);
   if (!readersOf(own).includes(id)) return DECISION;
   if (files.taken(own)) return { skip: "fix.differsTaken" as const, params: { path: own } };
-  return { edits: [linkTo(own, path)] };
+  const shared = at("AGENTS.md");
+  const target = files.taken(shared) && !readersOf(shared).includes(id) ? shared : path;
+  return { edits: [linkTo(own, target)] };
 };
 
 // A skill's folder from the skills root, like `deploy` or `payments/refunds`.
