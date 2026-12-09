@@ -1,4 +1,4 @@
-import type { Instruction, Inventory } from "../inventory.ts";
+import type { Instruction, Inventory, Skill } from "../inventory.ts";
 import { chainTo, isInside, joinPath, parentDirs } from "../project.ts";
 import {
   createRules,
@@ -9,6 +9,21 @@ import {
   withTokens,
 } from "../static-loadout.ts";
 import { DEFAULT_CONTEXT_FILE } from "./discover.ts";
+
+// Gemini CLI lists one skill per `name`: `.agents/skills` beats `.gemini/skills` (its docs and 0.73
+// `addSkillsWithPrecedence`), and inside one folder the first folder by path wins, as runs of 0.73 showed.
+const AGENTS = /(^|\/)\.agents\/skills\//;
+const oneByName = (skills: readonly Skill[]): Skill[] => {
+  const rank = (skill: Skill) => (AGENTS.test(skill.path) ? 1 : 0);
+  const winner = new Map<string, Skill>();
+  for (const skill of skills) {
+    const held = winner.get(skill.name);
+    if (held === undefined || rank(skill) > rank(held) || (rank(skill) === rank(held) && skill.path < held.path)) {
+      winner.set(skill.name, skill);
+    }
+  }
+  return skills.filter((skill) => winner.get(skill.name) === skill);
+};
 
 // Emulates Gemini CLI 0.68 (ADR 0007): context files from the git root down to the cwd load at launch, sorted
 // by path. Once a tool touches a file below the cwd, the context files between the cwd and that file join the
@@ -25,10 +40,19 @@ export const resolveGeminiCli = (inventory: Inventory, { cwd, files }: Scope): S
       if (imported) add(imported, activation, `import:${instruction.path}`);
     }
   };
+  // A file that loaded under one name doesn't load again under another: the first from the root down, in the
+  // order of the names, keeps its path.
+  const loaded = new Set<string>();
+  const fresh = (file: Instruction) => {
+    const key = file.identity ?? file.path;
+    if (loaded.has(key)) return false;
+    loaded.add(key);
+    return true;
+  };
   const contextIn = (dirs: readonly string[]): Instruction[] =>
     dirs
       .flatMap((dir) => names.flatMap((name) => byPath.get(joinPath(dir, name)) ?? []))
-      .filter((file) => file.kind !== "import")
+      .filter((file) => file.kind !== "import" && fresh(file))
       .sort((a, b) => (a.path < b.path ? -1 : 1));
 
   for (const file of contextIn(chainTo(cwd))) add(file, "always", "cwd");
@@ -38,7 +62,7 @@ export const resolveGeminiCli = (inventory: Inventory, { cwd, files }: Scope): S
   }
 
   const settings = joinPath(cwd, ".gemini/settings.json");
-  const skills = inventory.skills.filter((skill) => skill.listed && skill.dir === cwd);
+  const skills = oneByName(inventory.skills.filter((skill) => skill.listed && skill.dir === cwd));
   return withTokens(
     {
       harness: "gemini-cli",

@@ -29,6 +29,8 @@ export type Instruction = {
   // Files it pulls in with `@path`, relative to the root.
   imports: readonly string[];
   text: string;
+  // The file on disk, device and inode, when a harness loads one file once under any of its names.
+  identity?: string;
 };
 
 export type Skill = {

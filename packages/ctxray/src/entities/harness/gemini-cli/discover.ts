@@ -1,3 +1,5 @@
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import { textOf } from "#shared/markdown/index.ts";
 import { expandImports } from "../imports.ts";
 import { type Command, type Instruction, type Inventory, type Problem, problem, type Skill } from "../inventory.ts";
@@ -14,6 +16,18 @@ const findInstructions = async (project: Project, settings: readonly GeminiSetti
   const names = [...new Set([DEFAULT_CONTEXT_FILE, ...settings.flatMap((one) => one.contextFiles)])];
   const pairs = project.dirs.flatMap((dir) => names.map((name) => ({ dir, name, path: joinPath(dir, name) })));
   const texts = await project.readAll(pairs.map(({ path }) => path));
+  // Gemini CLI loads a file once, whatever names lead to it: a symlink or a hard link (0.73,
+  // `deduplicatePathsByFileIdentity`). Copies with the same text all load.
+  const identities = await Promise.all(
+    pairs.map(({ path }, index) =>
+      texts[index] === undefined
+        ? undefined
+        : stat(join(project.root, path)).then(
+            ({ dev, ino }) => `${dev}:${ino}`,
+            () => undefined,
+          ),
+    ),
+  );
   const roots = pairs.flatMap(({ dir, name, path }, index): Instruction[] => {
     const text = texts[index];
     if (text === undefined) return [];
@@ -22,7 +36,9 @@ const findInstructions = async (project: Project, settings: readonly GeminiSetti
       problems.push(problem("lint.empty", "warning", path, { harness: "Gemini CLI" }));
       return [];
     }
-    return [{ path, dir, kind: name === "AGENTS.md" ? "agents" : "memory", imports: [], text }];
+    const identity = identities[index];
+    const kind = name === "AGENTS.md" ? "agents" : "memory";
+    return [{ path, dir, kind, imports: [], text, ...(identity === undefined ? {} : { identity }) }];
   });
   // `@path` imports inline the file they name, five levels deep.
   return expandImports(project, roots, problems, 5);
