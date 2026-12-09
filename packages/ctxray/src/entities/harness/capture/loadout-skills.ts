@@ -1,4 +1,5 @@
-import { posix } from "node:path";
+import { realpathSync } from "node:fs";
+import { join, posix } from "node:path";
 import type { CommandEntry, SkillEntry } from "#shared/contract/index.ts";
 import type { Skill } from "../inventory.ts";
 import { withoutCanaries } from "./canary.ts";
@@ -8,6 +9,18 @@ import { isOwnSegment, isOwnSkill } from "./own.ts";
 import { projectPath } from "./sections.ts";
 
 const tokensOf = (segment: Segment, count: Count) => count(withoutCanaries(segment.text));
+
+const real = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+// Codex names a skill by its real path: through a linked `.agents/skills` it names the folder the link leads to.
+const sameFile = (work: string, skill: Skill, source: string | undefined) =>
+  source !== undefined && real(join(work, skill.path)) === real(source);
 
 // The listed skill's path. Most harnesses name the file, and that's the path, whatever L3 expects. Claude Code
 // names only the skill: L3's skill of that name is the best guess. OpenCode takes either of two skills that
@@ -32,7 +45,11 @@ export const skillsOf = (input: LoadoutInput, count: Count) => {
   for (const segment of segments.filter((one) => one.component === "skills")) {
     const id = segment.id.replace(/^loaded:/, "");
     const skill = inventory.skills.find(
-      (one) => one.path === sourceOf(segment) || posix.dirname(one.path) === id || (!segment.source && one.name === id),
+      (one) =>
+        one.path === sourceOf(segment) ||
+        posix.dirname(one.path) === id ||
+        (!segment.source && one.name === id) ||
+        sameFile(work, one, segment.source),
     );
     const again = loaded.find((one) => one.path === (skill?.path ?? id));
     if (segment.id.startsWith("loaded:") && again) {
