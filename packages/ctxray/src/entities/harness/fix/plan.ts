@@ -19,6 +19,7 @@ const ORDER: readonly LintRule[] = [
   "legacy-cursorrules",
   "misnamed-file",
   "letter-case",
+  "harness-differences",
 ];
 
 export const fixerOf = (problem: Problem): Fixer | undefined => {

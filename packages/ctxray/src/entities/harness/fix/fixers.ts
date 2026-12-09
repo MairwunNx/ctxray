@@ -8,6 +8,7 @@ import { fixHiddenText } from "../layers/hidden-text.ts";
 import { fixHookScript } from "../layers/hook-script.ts";
 import { fixMcpCommand } from "../layers/mcp-command.ts";
 import { fixNearMiss } from "../layers/near-miss.ts";
+import { fixHarnessDifferences } from "../layers/reach-fix.ts";
 import { fixUnknownField } from "../layers/unknown-field.ts";
 import { fixByteOrderMark, fixLooseFrontmatter } from "../skill-file.ts";
 import type { Fixer, NoFix } from "./model.ts";
@@ -41,7 +42,7 @@ export const FIXERS: Record<LintRule, Fixer | NoFix> = {
   "skill-folder-name": DECISION,
   "not-shared": DECISION,
   "other-harness": DECISION,
-  "harness-differences": DECISION,
+  "harness-differences": fixHarnessDifferences,
   "builtin-command": DECISION,
   "shadowed-command": DECISION,
   "duplicate-skill": DECISION,

@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { decodeText, type Edit, type FileView } from "./model.ts";
 
 // Where a path ends up after the moves, a folder's files with their folder.
@@ -33,6 +34,17 @@ export const createOverlay = (files: readonly string[], contents: ReadonlyMap<st
       if (edit.kind === "write") {
         bytes.set(edit.path, edit.bytes);
         if (!list.includes(edit.path)) list.push(edit.path);
+      } else if (edit.kind === "link") {
+        // The link shows the files behind it under its own path, a file's text too.
+        const target = posix.join(posix.dirname(edit.path), edit.target);
+        const shown = list.filter((file) => file === target || isUnder(file, target));
+        const paths = shown.length > 0 ? shown : [target];
+        for (const file of paths) {
+          const path = edit.path + file.slice(target.length);
+          const content = bytes.get(file);
+          if (content !== undefined) bytes.set(path, content);
+          if (!list.includes(path)) list.push(path);
+        }
       } else if (edit.kind === "move") {
         const moves = [edit];
         list = list.map((file) => movedPath(file, moves));

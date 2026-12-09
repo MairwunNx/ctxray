@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   statSync,
@@ -105,13 +106,24 @@ test("a moved file keeps its history in git", async () => {
 });
 
 test("a fix that brings a new finding is taken back", async () => {
-  // Renamed, the skill reaches Codex and stays away from Claude Code: a harness difference there wasn't.
+  // Renamed, the skill reaches Codex and differs from Claude Code's own `build`: a harness difference there
+  // wasn't, and no link can mend it while the name is taken.
   const skill = "---\nname: build\ndescription: Builds the project with Gradle and reports what fails\n---\nGo.\n";
-  const root = repository({ ".agents/skills/build/skill.md": skill });
+  const own = "---\nname: build\ndescription: Builds the project with Maven and reports what fails\n---\nRun.\n";
+  const root = repository({ ".agents/skills/build/skill.md": skill, ".claude/skills/build/SKILL.md": own });
   const { code, stdout } = await runIn(root, ["fix", "--harness", "claude-code,codex"]);
   expect(code).toBe(1);
   expect(stdout).toContain("The fix would bring new findings to .agents/skills");
   expect(status(root)).toBe("");
+});
+
+test.skipIf(process.platform === "win32")("a harness that misses the skills gets a link to them", async () => {
+  const skill = "---\nname: build\ndescription: Builds the project with Gradle and reports what fails\n---\nGo.\n";
+  const root = repository({ ".claude/skills/build/SKILL.md": skill, "CLAUDE.md": "Use Kotlin.\n" });
+  expect((await runIn(root, ["fix", "--harness", "claude-code,codex,gemini-cli"])).code).toBe(0);
+  expect(readlinkSync(join(root, ".agents/skills"))).toBe("../.claude/skills");
+  expect(readlinkSync(join(root, "GEMINI.md"))).toBe("CLAUDE.md");
+  expect(git(root, "status", "--porcelain").stdout.toString()).toBe("A  .agents/skills\nA  AGENTS.md\nA  GEMINI.md\n");
 });
 
 test.skipIf(process.platform === "win32")("a hook script gets its execute bit and nothing else", async () => {

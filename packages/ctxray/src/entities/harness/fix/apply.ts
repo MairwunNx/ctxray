@@ -1,4 +1,4 @@
-import { chmod, mkdir, rename, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rename, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { $ } from "bun";
 import type { Edit } from "./model.ts";
@@ -29,12 +29,26 @@ const makeExecutable = async (path: string) => {
   await chmod(path, mode | ((mode & 0o444) >> 2));
 };
 
+// Windows needs to know whether a link points at a folder. In a repository the link goes into the index, as a
+// moved file does, so it counts as shared from the start.
+const link = async (root: string, path: string, target: string, git: boolean) => {
+  const at = join(root, path);
+  await mkdir(dirname(at), { recursive: true });
+  const folder = await stat(join(dirname(at), target)).then(
+    (found) => found.isDirectory(),
+    () => false,
+  );
+  await symlink(target, at, folder ? "dir" : "file");
+  if (git) await $`git add -- ${path}`.cwd(root).quiet();
+};
+
 // Writes the edits into the project at `root`, one after another.
 export const applyEdits = async (root: string, edits: readonly Edit[]): Promise<void> => {
-  const git = edits.some((edit) => edit.kind === "move") && (await isRepository(root));
+  const git = edits.some((edit) => edit.kind === "move" || edit.kind === "link") && (await isRepository(root));
   for (const edit of edits) {
     if (edit.kind === "move") await move(root, edit.from, edit.to, git);
     else if (edit.kind === "chmod") await makeExecutable(join(root, edit.path));
+    else if (edit.kind === "link") await link(root, edit.path, edit.target, git);
     else {
       await mkdir(dirname(join(root, edit.path)), { recursive: true });
       await writeFile(join(root, edit.path), edit.bytes);

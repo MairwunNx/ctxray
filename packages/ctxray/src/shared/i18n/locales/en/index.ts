@@ -751,6 +751,7 @@ export const en = {
   "fix.manual.deletion": "The fix deletes a file: look at it and delete it yourself",
   "fix.manual.policy": "Change the setup or the policy",
   "fix.taken": "{path} already exists",
+  "fix.differsTaken": "{path} is already there with text of its own: your team decides which text stays",
   "fix.unknownEncoding": "There's no telling which encoding the file is in: save it as UTF-8 in your editor",
   "fix.noSuggestion": "No name or value a fix could pick without guessing",
   "fix.fieldTaken": "The file already has “{field}”",

@@ -168,12 +168,14 @@ export const applyLintConfig = async (
   const kept: Problem[] = [];
   for (const { members, ...found } of problems) {
     // A finding about a folder of skills counts each skill on its own: `.agents/skills/capsa*/**` covers some.
-    const left = members && (await Promise.all(members.map((path) => levelAt(found, path)))).filter(Boolean).length;
-    if (left === 0) continue;
+    const levels = members && (await Promise.all(members.map((path) => levelAt(found, path))));
+    const left = members?.filter((_, index) => levels?.[index] !== undefined);
+    if (left?.length === 0) continue;
     const level = await levelAt(found, found.path);
     if (level === undefined) continue;
-    const params = left === undefined ? found.params : { ...found.params, count: left };
-    kept.push({ ...found, params, severity: lint.errorOnWarnings && level === "warning" ? "error" : level });
+    const params = left === undefined ? found.params : { ...found.params, count: left.length };
+    const severity = lint.errorOnWarnings && level === "warning" ? "error" : level;
+    kept.push({ ...found, params, severity, ...(left ? { members: left } : {}) });
   }
   return kept;
 };

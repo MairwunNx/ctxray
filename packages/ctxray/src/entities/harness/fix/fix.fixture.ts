@@ -70,7 +70,13 @@ export const checkCases = (cases: readonly Case[]) => {
       const all = [
         ...new Set([
           ...Object.keys(files),
-          ...first.edits.flatMap((edit) => (edit.kind === "move" ? [edit.to] : [edit.path])),
+          ...first.edits.flatMap((edit) =>
+            edit.kind === "move"
+              ? [edit.to]
+              : edit.kind === "link"
+                ? [edit.path, ...overlay.under(edit.path)]
+                : [edit.path],
+          ),
         ]),
       ];
       for (const file of all) {

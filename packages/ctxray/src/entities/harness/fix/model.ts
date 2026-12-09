@@ -2,11 +2,12 @@ import type { MessageKey } from "#shared/i18n/index.ts";
 import type { Problem } from "../inventory.ts";
 
 // One change to the project. Paths are from the root, with `/`. `chmod` adds the execute bit where the file can
-// be read.
+// be read. `link` makes `path` a symlink to `target`, which is relative to the folder of `path`.
 export type Edit =
   | { kind: "write"; path: string; bytes: Uint8Array }
   | { kind: "move"; from: string; to: string }
-  | { kind: "chmod"; path: string };
+  | { kind: "chmod"; path: string }
+  | { kind: "link"; path: string; target: string };
 
 // The project as the fixes before this one left it. Read-only and synchronous, so a fixer is a pure function.
 export type FileView = {
