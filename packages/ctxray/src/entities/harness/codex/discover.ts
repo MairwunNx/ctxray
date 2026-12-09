@@ -3,6 +3,7 @@ import { textOf } from "#shared/markdown/index.ts";
 import { type Instruction, type Inventory, type Problem, problem, type Skill } from "../inventory.ts";
 import { listingProblems } from "../listing-lint.ts";
 import { chainTo, joinPath, type Project } from "../project.ts";
+import { realPathsOf } from "../real-path.ts";
 import { readSkillFiles } from "../skill-file.ts";
 import { type CodexConfig, readCodexConfig } from "./config.ts";
 import { withinBudget } from "./resolve.ts";
@@ -38,7 +39,11 @@ const findSkills = async (project: Project, config: CodexConfig, problems: Probl
     readSkillFiles(project, PROJECT_SKILL, problems),
   ]);
   const files = [...nested, ...own];
-  return files.map(({ path, dir, folder, bom, frontmatter: { data, body, tabs } }) => {
+  const reals = await realPathsOf(
+    project,
+    files.map((file) => file.path),
+  );
+  return files.map(({ path, dir, folder, bom, frontmatter: { data, body, tabs } }, index) => {
     const name = textOf(data["name"]);
     const description = textOf(data["description"]);
     if (name === undefined)
@@ -48,7 +53,15 @@ const findSkills = async (project: Project, config: CodexConfig, problems: Probl
     if (bom) problems.push(problem("lint.byteOrderMark", "error", path, { harness: "Codex" }));
     const valid = name !== undefined && description !== undefined && !bom && !tabs;
     const listed = valid && !config.disabledSkills(name, join(project.root, path));
-    return { name: name ?? folder, path, dir, description: description ?? "", listed, body };
+    return {
+      name: name ?? folder,
+      path,
+      dir,
+      description: description ?? "",
+      listed,
+      body,
+      identity: reals[index] ?? path,
+    };
   });
 };
 

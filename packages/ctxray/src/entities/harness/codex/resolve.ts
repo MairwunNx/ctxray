@@ -1,4 +1,4 @@
-import type { Instruction, Inventory } from "../inventory.ts";
+import type { Instruction, Inventory, Skill } from "../inventory.ts";
 import { codexStaticListing, type Listing, listedEntry } from "../listing.ts";
 import { chainTo } from "../project.ts";
 import {
@@ -24,6 +24,20 @@ export const withinBudget = (chain: readonly Instruction[], budget: number) => {
   return kept;
 };
 
+// Codex lists a SKILL.md once, whatever links lead to it, under its path in `.codex/skills` first, the root it
+// reads before `.agents/skills` (0.175 runs). Copies and skills that share a name all stay.
+const OWN = /^\.codex\/skills\//;
+const oncePerFile = (skills: readonly Skill[]): Skill[] => {
+  const ordered = [
+    ...skills.filter((skill) => OWN.test(skill.path)),
+    ...skills.filter((skill) => !OWN.test(skill.path)),
+  ];
+  const first = new Map<string, Skill>();
+  for (const skill of ordered)
+    if (!first.has(skill.identity ?? skill.path)) first.set(skill.identity ?? skill.path, skill);
+  return skills.filter((skill) => first.get(skill.identity ?? skill.path) === skill);
+};
+
 // What the chain and the listing come to for a cwd. The files the agent works with change neither, and a glob
 // in resolve() asks once per file: 50,000 files built the same listing 50,000 times.
 type Fixed = { kept: ReturnType<typeof withinBudget>; skills: Inventory["skills"]; listing: Listing };
@@ -37,7 +51,7 @@ const fixed = (inventory: Inventory, cwd: string): Fixed => {
   const chain = chainTo(cwd);
   const files = chain.flatMap((dir) => inventory.instructions.filter((file) => file.dir === dir));
   // `.agents/skills` from the cwd up to the root, plus the project's `.codex/skills`.
-  const skills = inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir));
+  const skills = oncePerFile(inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir)));
   const made = {
     kept: withinBudget(files, inventory.budget ?? Number.POSITIVE_INFINITY),
     skills,

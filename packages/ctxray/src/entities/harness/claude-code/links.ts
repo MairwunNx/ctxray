@@ -1,6 +1,5 @@
-import { realpath } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
 import type { Project } from "../project.ts";
+import { realPathsOf } from "../real-path.ts";
 
 // Claude Code reads a file once when symlinks give it several names (2.1.332 runs): a rule under the name of
 // the real file, a command under the first of its names by path. Copies with the same text stay two files.
@@ -9,13 +8,9 @@ export const oncePerFile = async <T extends { path: string }>(
   items: readonly T[],
   keep: "real" | "first",
 ): Promise<T[]> => {
-  const reals = await Promise.all(
-    items.map((item) =>
-      realpath(join(project.root, item.path)).then(
-        (real) => relative(project.root, real).split(sep).join("/"),
-        () => item.path,
-      ),
-    ),
+  const reals = await realPathsOf(
+    project,
+    items.map((item) => item.path),
   );
   // The lowest rank wins: the real file first when it counts, then the path.
   const rank = (item: T, real: string) => `${keep === "real" && item.path === real ? 0 : 1}${item.path}`;

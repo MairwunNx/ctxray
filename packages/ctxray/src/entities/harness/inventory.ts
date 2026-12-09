@@ -42,6 +42,8 @@ export type Skill = {
   listed: boolean;
   globs?: readonly string[];
   body: string;
+  // The SKILL.md behind the path, when a harness lists one file once under any of its paths.
+  identity?: string;
 };
 
 export type Command = { name: string; path: string; dir: string; description: string; body: string };
