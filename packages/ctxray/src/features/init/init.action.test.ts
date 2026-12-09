@@ -28,11 +28,14 @@ test("creates the config and the example test", async () => {
 });
 
 // Claude Code reads CLAUDE.md and Codex reads AGENTS.md: the example expects each harness's own file.
-test.each(['"claude-code": "CLAUDE.md"', 'codex: "AGENTS.md"'])("the example expects %s", async (pair) => {
-  const cwd = await project({});
-  await createInitAction(cwd)({ force: false });
-  expect(await read(cwd, TEST_PATH)).toContain(pair);
-});
+test.each(['"claude-code": "CLAUDE.md"', 'codex: "AGENTS.md"', '"gemini-cli": "GEMINI.md"'])(
+  "the example expects %s",
+  async (pair) => {
+    const cwd = await project({});
+    await createInitAction(cwd)({ force: false });
+    expect(await read(cwd, TEST_PATH)).toContain(pair);
+  },
+);
 
 describe("existing files", () => {
   test.each([

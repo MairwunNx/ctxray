@@ -15,7 +15,7 @@ export default defineConfig({
 export const TEST_TEMPLATE = `import { expect, suite, test } from "@mairwunnx/ctxray";
 
 // The root rules file each harness reads.
-const rootRules: Record<string, string> = { "claude-code": "CLAUDE.md", codex: "AGENTS.md" };
+const rootRules: Record<string, string> = { "claude-code": "CLAUDE.md", codex: "AGENTS.md", "gemini-cli": "GEMINI.md" };
 
 suite("loadout", () => {
   test.resolve("the root rules file loads for every file", async ({ harness, resolve }) => {

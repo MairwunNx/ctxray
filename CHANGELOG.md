@@ -5,6 +5,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 ## Unreleased
 
 - 🔗 **`ctxray fix` links what a harness misses.** When Codex or Gemini CLI doesn't see the skills in `.claude/skills`, `ctxray fix` adds `.agents/skills` as a symlink to them. A harness that reads none of the instructions files the others read gets a link under its own name, like `GEMINI.md` → `CLAUDE.md`. The links go into git's index, and a file with text of its own under that name stays for your team to decide on.
+- 📝 **The example test of `ctxray init` knows Gemini CLI.** It expects `GEMINI.md` from Gemini CLI, not `AGENTS.md`, which Gemini CLI doesn't read.
 
 ## 0.99.1
 
