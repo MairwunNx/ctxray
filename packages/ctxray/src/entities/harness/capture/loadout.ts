@@ -44,8 +44,9 @@ const PREFIX = 200;
 
 // A chunk without a canary or marker still counts when it holds a whole file of the project, or the start
 // of one: Codex cuts the file that crosses its byte budget, and the canary at its end with it.
-const fingerprinted = (segment: Segment, inventory: Inventory): Segment[] => {
-  const text = normalise(segment.text);
+// A cut inside a multibyte character leaves � at its end, where the file has the whole character.
+export const fingerprinted = (segment: Segment, inventory: Inventory): Segment[] => {
+  const text = normalise(segment.text).replace(/�+$/, "").trimEnd();
   const whole = inventory.instructions.filter(
     (file) => normalise(file.text) !== "" && text.includes(normalise(file.text)),
   );
