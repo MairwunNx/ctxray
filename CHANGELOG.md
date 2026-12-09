@@ -4,6 +4,10 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+## 0.99.2
+
+ctxray now lists skills and rules the way each harness does when they come twice: through a symlink, as a copy, or under one `name` in two folders. `ctxray fix` links the skills and instructions Codex and Gemini CLI miss, and L4 counts Codex's cut AGENTS.md and its linked skills.
+
 - 🔗 **`ctxray fix` links what a harness misses.** When Codex or Gemini CLI doesn't see the skills in `.claude/skills`, `ctxray fix` adds `.agents/skills` as a symlink to them. A harness that reads none of the instructions files the others read gets a link under its own name, like `GEMINI.md` → `CLAUDE.md`. The links go into git's index, and a file with text of its own under that name stays for your team to decide on.
 - 🪞 **Cursor CLI lists a skill folder once.** When `.claude/skills/x` and `.agents/skills/x` both exist, through a symlink or as a copy, L3 and `ctxray inspect` now list one skill for Cursor CLI, from the root Cursor itself takes: `.cursor`, then `.claude`, `.codex`, `.grok`, and `.agents`. Cursor goes by the folder, not by `name`: two folders with one `name` stay two skills. Before, ctxray listed the folder twice and counted its tokens twice.
 - 🔗 **`ctxray fix` puts no link behind another.** With skills in `.cursor/skills` and `.gemini/skills`, one fix linked `.agents/skills` to the whole of `.cursor/skills`, and the next one put a link to a Gemini CLI skill inside it. git refused that, and `ctxray fix` failed, even with `--dry-run`. Without git, the skill would have landed in `.cursor/skills`. Now a folder that is a symlink, from the same fix or already in the project, takes no links, and the skill goes into the harness's other folder or stays for you with the reason.
