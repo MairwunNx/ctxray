@@ -109,9 +109,11 @@ export const createCopy = async (project: Project, canaries: ReadonlySet<string>
   const head = await $`git rev-parse --verify -q HEAD`.cwd(project.root).quiet().nothrow();
   if ((await isGitRoot(project.root)) && head.exitCode === 0) {
     await $`git clone -q --shared --no-hardlinks ${project.root} ${work}`.env(env).quiet();
+    // What's gone goes first: a link in the index can be a real folder now, and a file copied before the link
+    // went would land behind it.
     const { copy, remove } = await changesOf(project.root);
-    await copyFiles(project.root, work, copy);
     await Promise.all(remove.map((path) => rm(join(work, path), { force: true })));
+    await copyFiles(project.root, work, copy);
   } else {
     await copyFiles(project.root, work, project.files);
     await $`git init -q`.cwd(work).env(env).quiet();

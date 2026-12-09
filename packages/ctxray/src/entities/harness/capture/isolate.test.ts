@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import {
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readlinkSync,
@@ -74,3 +75,27 @@ const lstatExists = (path: string) => {
     return false;
   }
 };
+
+// A link in the index that is a real folder in the working tree: the link comes out of the clone before the
+// folder's files go in, or they would land behind it, in .claude/skills.
+test("a committed link swapped for a folder is a folder in the copy", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-isolate-")));
+  roots.push(root);
+  const git = (...args: string[]) =>
+    Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root });
+  mkdirSync(join(root, ".claude/skills/a"), { recursive: true });
+  writeFileSync(join(root, ".claude/skills/a/SKILL.md"), "a\n");
+  mkdirSync(join(root, ".agents"));
+  symlinkSync("../.claude/skills", join(root, ".agents/skills"));
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+  rmSync(join(root, ".agents/skills"));
+  mkdirSync(join(root, ".agents/skills/a"), { recursive: true });
+  writeFileSync(join(root, ".agents/skills/a/SKILL.md"), "own\n");
+  const copy = await createCopy(await openProject(root), new Set());
+  roots.push(dirname(copy.work));
+  expect(lstatSync(join(copy.work, ".agents/skills")).isDirectory()).toBe(true);
+  expect(readFileSync(join(copy.work, ".agents/skills/a/SKILL.md"), "utf8")).toBe("own\n");
+  expect(readFileSync(join(copy.work, ".claude/skills/a/SKILL.md"), "utf8")).toBe("a\n");
+});

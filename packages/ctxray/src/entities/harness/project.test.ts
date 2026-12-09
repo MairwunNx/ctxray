@@ -97,3 +97,22 @@ test.each([false, true])("a link out of the project is named, not walked (git: %
   expect(project.outside).toEqual([{ path: ".claude/skills", target: shared }]);
   expect(project.links).toEqual([".claude/skills"]);
 });
+
+// The index holds .agents/skills as a link, the working tree as a real folder: git lists the folder's files as
+// untracked, and the link is gone. Each file counts once, and nothing hides behind a link that isn't there.
+test("a committed link swapped for a folder counts its files once", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ctxray-project-"));
+  roots.push(root);
+  mkdirSync(join(root, ".claude/skills/a"), { recursive: true });
+  writeFileSync(join(root, ".claude/skills/a/SKILL.md"), "a\n");
+  mkdirSync(join(root, ".agents"));
+  symlinkSync("../.claude/skills", join(root, ".agents/skills"));
+  await $`git init -q && git add -A`.cwd(root).quiet();
+  await commit(root);
+  rmSync(join(root, ".agents/skills"));
+  mkdirSync(join(root, ".agents/skills/a"), { recursive: true });
+  writeFileSync(join(root, ".agents/skills/a/SKILL.md"), "a\n");
+  const project = await openProject(root);
+  expect([...project.files].sort()).toEqual([".agents/skills/a/SKILL.md", ".claude/skills/a/SKILL.md"]);
+  expect(project.links).toEqual([]);
+});

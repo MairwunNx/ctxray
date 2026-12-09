@@ -75,17 +75,22 @@ const gitFiles = async (root: string) => {
   for (const path of hidden) if (path !== undefined) deleted.add(path);
   // Sorted like the walk without git, so both read the same.
   const files = [...nulSeparated(git.stdout.toString()), ...untracked].filter((path) => !deleted.has(path)).sort();
-  // Tracked links carry mode 120000. Untracked ones git knows nothing about, so lstat tells.
+  // Tracked links carry mode 120000, untracked ones git knows nothing about. Either way lstat has the last word:
+  // a link in the index can be a real folder in the working tree, whose files git already lists as untracked.
   const staged = nulSeparated(stagedText);
-  const untrackedLinks = await inParallel(untracked, async (path) =>
-    (await lstat(join(root, path)).catch(() => undefined))?.isSymbolicLink() ? path : undefined,
-  );
-  const links = [
+  const candidates = [
     ...staged.filter((entry) => entry.startsWith("120000 ")).map((entry) => entry.slice(entry.indexOf("\t") + 1)),
-    ...untrackedLinks.filter((path) => path !== undefined),
+    ...untracked,
   ];
+  const kinds = await inParallel(candidates, async (path) => {
+    const found = await lstat(join(root, path)).catch(() => undefined);
+    return found?.isSymbolicLink() ? "link" : found?.isDirectory() ? "folder" : undefined;
+  });
+  const links = [...new Set(candidates.filter((_, index) => kinds[index] === "link"))];
+  const swapped = new Set(candidates.filter((_, index) => kinds[index] === "folder"));
   const { found, folders, outside } = await behindLinks(root, links);
-  return { files: [...files.filter((path) => !folders.has(path)), ...found], outside, links: [...folders].sort() };
+  const listed = [...new Set([...files.filter((path) => !folders.has(path) && !swapped.has(path)), ...found])];
+  return { files: listed, outside, links: [...folders].sort() };
 };
 
 // The repository that holds `dir`, or `dir` itself outside one. Both come back without symlinks, so a path
