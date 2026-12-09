@@ -770,6 +770,9 @@ export const en = {
   "fix.legacyFrontmatter": ".cursorrules opens with ---, which a rule would read as frontmatter",
   "fix.outside": "The file lives outside the project",
   "fix.newFindings": "The fix would bring new findings to {paths}",
+  "fix.newFindingsAnywhere": "The fix would bring new findings",
+  "fix.breaksPolicy":
+    "With the fixes, {harness} reads what the other harnesses read and breaks policy “{id}”: the fixes stay, the policy is yours to settle",
   "fix.summaryIntro":
     "each fix ran in a copy of the project first, and L1 and L2 found nothing new after it. Nothing here needs a model",
   "fix.ai.summaryIntro":

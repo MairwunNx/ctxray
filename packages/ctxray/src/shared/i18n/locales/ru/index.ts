@@ -916,6 +916,9 @@ export const ru: Catalog = {
   "fix.legacyFrontmatter": ".cursorrules начинается с ---, и правило прочитает это как frontmatter",
   "fix.outside": "Файл лежит вне проекта",
   "fix.newFindings": "Исправление принесло бы новые находки в {paths}",
+  "fix.newFindingsAnywhere": "Исправление принесло бы новые находки",
+  "fix.breaksPolicy":
+    "С исправлениями {harness} читает то же, что другие харнессы, и нарушает политику «{id}»: исправления остаются, политику решаете вы",
   "fix.summaryIntro":
     "каждое исправление сначала прошло на копии проекта, и L1 и L2 не нашли после него ничего нового. Модель не участвовала",
   "fix.ai.summaryIntro":

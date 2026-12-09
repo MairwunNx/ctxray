@@ -126,6 +126,16 @@ test.skipIf(process.platform === "win32")("a harness that misses the skills gets
   expect(git(root, "status", "--porcelain").stdout.toString()).toBe("A  .agents/skills\nA  AGENTS.md\nA  GEMINI.md\n");
 });
 
+// Gemini CLI gets the rules through the link and breaks the budget Claude Code already broke: the link stays.
+test.skipIf(process.platform === "win32")("a link stays when the harness it reaches breaks a policy", async () => {
+  const config = `export default { policies: [{ id: "tight", maxTokens: { rules: 1 } }] };\n`;
+  const root = repository({ "CLAUDE.md": "Use Kotlin.\n", "ctxray.config.ts": config });
+  const { stdout } = await runIn(root, ["fix", "--harness", "claude-code,gemini-cli"]);
+  expect(readlinkSync(join(root, "GEMINI.md"))).toBe("CLAUDE.md");
+  expect(stdout).toContain("Gemini CLI reads what the other harnesses read and breaks policy “tight”");
+  expect(stdout).not.toContain("new findings");
+});
+
 test.skipIf(process.platform === "win32")("a hook script gets its execute bit and nothing else", async () => {
   const hooks = {
     hooks: { PostToolUse: [{ matcher: "Edit", hooks: [{ type: "command", command: "./scripts/fmt.sh" }] }] },

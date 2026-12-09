@@ -43,6 +43,7 @@ export type FixReport = {
   unsuggested: string[]; // changed files only the patch carries
   ai?: FixAi | undefined;
   failure?: string | undefined; // the harness that fixes failed: its last words
+  broken: { policy: string; harness: HarnessId }[]; // policies a harness breaks once the fixes give it more to read
 };
 
 // Each attempt takes back at least one fix that brought new findings, and the last one takes back all.
@@ -60,7 +61,11 @@ const settingsOf = (config: Config, harnesses: readonly HarnessId[] | undefined)
 
 const NO_FIXES = { after: [], edits: [], skipped: new Map<string, Skip>(), harmful: new Map<string, string[]>() };
 
-const EMPTY = { diff: "", changed: [], written: false, suggestions: [], unsuggested: [] };
+const EMPTY = { diff: "", changed: [], written: false, suggestions: [], unsuggested: [], broken: [] };
+
+// A policy a fix makes a harness break takes the fix back no more: the link that gives Gemini CLI the rules the
+// others read is right, and the budget it breaks then was broken for them already. The report names it.
+const withoutPolicies = (items: readonly Item[]) => items.filter((item) => !item.policy);
 
 // The files as they are before the fixes, for the suggestions to say what they replace.
 const readBefore = async (root: string, edits: readonly TaggedEdit[]) => {
@@ -106,7 +111,7 @@ export const createFixAction =
       const harmful = new Map<string, string[]>();
       let attempt: Attempt = await attemptFixes(copy, check, excluded);
       for (let index = 1; index <= ATTEMPTS; index++) {
-        const fresh = newFindings(attempt.baseline, attempt.after, attempt.edits);
+        const fresh = newFindings(withoutPolicies(attempt.baseline), withoutPolicies(attempt.after), attempt.edits);
         if (fresh.length === 0) break;
         const blamed =
           index === ATTEMPTS ? new Map(attempt.edits.map((edit) => [edit.origin, ["."]])) : blame(fresh, attempt.edits);
@@ -116,6 +121,9 @@ export const createFixAction =
         }
         attempt = await attemptFixes(copy, check, excluded);
       }
+      const broken = newFindings(attempt.baseline, attempt.after, attempt.edits).flatMap((item) =>
+        item.policy ? [{ policy: item.policy, harness: item.harness }] : [],
+      );
       let outcomes = outcomesOf(items, { ...attempt, harmful });
       let edits = attempt.edits;
       let summary: FixAi | undefined;
@@ -130,7 +138,7 @@ export const createFixAction =
       const suggested = suggest(edits, await readBefore(root, edits), reviewable);
       if (!request.dryRun && edits.length > 0) await applyEdits(root, edits);
       const written = !request.dryRun && diff !== "";
-      return { root, outcomes, diff, changed: pathsOf(edits), written, ...suggested, ai: summary, failure };
+      return { root, outcomes, diff, changed: pathsOf(edits), written, ...suggested, ai: summary, failure, broken };
     } finally {
       await copy.remove();
     }

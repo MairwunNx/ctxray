@@ -38,7 +38,11 @@ const statusOf = (items: readonly Item[], verdict: Verdict, left: ReadonlyMap<st
   if (manual) return { status: "manual" as const, reason: manual };
   const id = findingId(first.problem);
   const harm = verdict.harmful.get(id);
-  if (harm) return { status: "left" as const, reason: { key: "fix.newFindings" as const, params: { paths: harm } } };
+  // "." stands for a finding of no one file: the project as a whole.
+  const paths = harm?.filter((path) => path !== ".") ?? [];
+  if (harm && paths.length === 0)
+    return { status: "left" as const, reason: { key: "fix.newFindingsAnywhere" as const } };
+  if (harm) return { status: "left" as const, reason: { key: "fix.newFindings" as const, params: { paths } } };
   const skip = verdict.skipped.get(id);
   if (skip)
     return { status: "left" as const, reason: { key: skip.skip, ...(skip.params ? { params: skip.params } : {}) } };

@@ -90,6 +90,7 @@ export const toJson = (
     suggestions: clean,
     unsuggested,
     summary: redact(summaryOf(findings, unsuggested, dryRun, t, report.ai)),
+    ...(report.broken.length > 0 && { brokenPolicies: report.broken }),
     ...(report.ai && {
       ai: { ...report.ai, ...(report.ai.prompt !== undefined && { prompt: redact(report.ai.prompt) }) },
     }),

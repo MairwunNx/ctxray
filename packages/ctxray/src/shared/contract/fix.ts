@@ -61,5 +61,9 @@ export const FixResult = z.object({
     .describe("Changed files a suggestion can't carry: moves, modes, encodings, lines outside `--base`'s diff"),
   summary: z.string().optional().describe("The result in Markdown, for a review or a merge request"),
   ai: FixAi.optional().describe("Set with --ai"),
+  brokenPolicies: z
+    .array(z.object({ policy: z.string(), harness: z.string() }))
+    .optional()
+    .describe("Policies a harness breaks once the fixes give it the files the other harnesses read"),
 });
 export type FixResult = z.infer<typeof FixResult>;

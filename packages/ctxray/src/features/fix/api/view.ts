@@ -59,6 +59,19 @@ const diffView = (diff: string, redact: Redact): View =>
     .split("\n")
     .map((line) => [span(redact(line), TONES.find(([pattern]) => pattern.test(line))?.[1] ?? "plain")]);
 
+// Policies a harness breaks once the fixes give it the files the others read: the fixes stay.
+const brokenView = (result: FixReport, t: Translate): View =>
+  result.broken.length === 0
+    ? []
+    : [
+        ...result.broken.map(({ policy, harness }) => [
+          span("   "),
+          MARKS.warning,
+          span(t("fix.breaksPolicy", { harness: PROFILES[harness].title, id: policy })),
+        ]),
+        [],
+      ];
+
 const tokens = (count: number) => Math.round(count); // the catalog formats numbers for the language
 const dollars = (usd: number) => (usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2));
 
@@ -135,6 +148,7 @@ export const fixView = (result: FixReport, dryRun: boolean, t: Translate, messag
     ...group(t(dryRun ? "fix.wouldFix" : "fix.fixed"), by("fixed"), t, message, redact),
     ...group(t("fix.left"), by("left"), t, message, redact),
     ...group(t("fix.manual"), by("manual"), t, message, redact),
+    ...brokenView(result, t),
     ...(dryRun && result.diff !== "" ? [...diffView(result.diff, redact), []] : []),
     ...(docs.length > 0 ? [...docs, []] : []),
     ...aiView(result, dryRun, t, redact),
