@@ -12,12 +12,23 @@ const beyond = (some: readonly string[], other: readonly string[]) => {
   });
 };
 
-type Named = { name: string; path?: string | undefined };
+type Named = { name: string; path?: string | undefined; oneOf?: boolean | undefined };
 const skillKey = ({ name, path }: Named) => `${name} (${path ?? ""})`;
+
+// Of the skills L3 marks `oneOf`, the harness lists any one: the one it took stands for them all. When it
+// took none of them, all of them stay expected.
+const chosen = (harness: readonly Named[], resolver: readonly Named[]) =>
+  resolver.filter((skill) => {
+    if (!skill.oneOf) return true;
+    const took = harness.find(
+      (one) => one.name === skill.name && resolver.some((other) => other.oneOf && skillKey(other) === skillKey(one)),
+    );
+    return took === undefined || skillKey(took) === skillKey(skill);
+  });
 
 // Skills by name and path: a skill listed twice, or the copy of another folder, is a difference too.
 export const skillDrift = (harness: readonly Named[], resolver: readonly Named[]) => {
-  const [listed, predicted] = [harness.map(skillKey), resolver.map(skillKey)];
+  const [listed, predicted] = [harness.map(skillKey), chosen(harness, resolver).map(skillKey)];
   return { onlyHarness: beyond(listed, predicted), onlyResolver: beyond(predicted, listed) };
 };
 

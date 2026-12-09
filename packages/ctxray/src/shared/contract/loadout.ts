@@ -33,6 +33,10 @@ export const SkillEntry = z.object({
     .enum(["shortened", "name-only", "omitted"])
     .optional()
     .describe("What the harness's listing budget left of it: a cut description, the name alone, or nothing"),
+  oneOf: z
+    .boolean()
+    .optional()
+    .describe("One of several skills of this name: the harness lists only one of them, and chance picks which"),
   tokens,
 });
 export type SkillEntry = z.infer<typeof SkillEntry>;

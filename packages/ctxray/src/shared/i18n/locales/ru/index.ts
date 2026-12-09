@@ -79,6 +79,7 @@ export const ru: Catalog = {
   "inspect.listing.shortened": "описание обрезано",
   "inspect.listing.name-only": "только имя, для описания нет места",
   "inspect.listing.omitted": "выпал, в списке нет места",
+  "inspect.oneOf": "один из них, выбор случаен",
   "inspect.afterRun": "после запуска",
   "inspect.rules": "Правила",
   "inspect.skills": "Скиллы",
@@ -200,6 +201,8 @@ export const ru: Catalog = {
     "Имя скилла «{name}» работает не во всех ИИ-харнессах: нужны строчные буквы, цифры и дефисы, до 64 символов",
   "lint.duplicateSkill":
     "Здесь уже есть скилл «{name}» с другим текстом: {other}. В зависимости от харнесса модель получит один из них или оба под одним именем",
+  "lint.duplicateSkillRandom":
+    "У скилла {other} то же имя «{name}», но другой текст. {harness} покажет один из них, какой — дело случая",
   "lint.duplicateText": "Тот же текст, что в {other}, модель прочитает его дважды",
   "lint.brokenLink": "Ссылка на {target} никуда не ведёт",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules-RU#{rule}",

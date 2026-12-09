@@ -129,7 +129,14 @@ test.each([
   ["a skill listed twice", ["a x", "a x"], ["a x"], ["a (x)"], []],
   ["the copy of another folder", ["a y"], ["a x"], ["a (y)"], ["a (x)"]],
   ["a copy the harness drops", ["a x"], ["a x", "a y"], [], ["a (y)"]],
+  ["one of them, the first", ["a x"], ["a x *", "a y *"], [], []],
+  ["one of them, the second", ["a y"], ["a x *", "a y *"], [], []],
+  ["one of them, none taken", ["a z"], ["a x *", "a y *"], ["a (z)"], ["a (x)", "a (y)"]],
+  ["one of them, both taken", ["a x", "a y"], ["a x *", "a y *"], ["a (y)"], []],
 ])("skill drift: %s", (_, harness, resolver, onlyHarness, onlyResolver) => {
-  const named = (spec: string) => ({ name: spec.split(" ")[0] ?? "", path: spec.split(" ")[1] });
+  const named = (spec: string) => {
+    const [name = "", path, mark] = spec.split(" ");
+    return { name, path, ...(mark && { oneOf: true }) };
+  };
   bunExpect(skillDrift(harness.map(named), resolver.map(named))).toEqual({ onlyHarness, onlyResolver });
 });

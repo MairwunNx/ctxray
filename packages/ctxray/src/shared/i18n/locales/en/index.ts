@@ -75,6 +75,7 @@ export const en = {
   "inspect.listing.shortened": "description cut short",
   "inspect.listing.name-only": "name only, no room for the description",
   "inspect.listing.omitted": "left out, no room in the listing",
+  "inspect.oneOf": "one of them, picked by chance",
   "inspect.afterRun": "after a run",
   "inspect.rules": "Rules",
   "inspect.skills": "Skills",
@@ -169,6 +170,8 @@ export const en = {
     "Skill name “{name}” works in some harnesses only: use lowercase letters, digits, and hyphens, up to 64",
   "lint.duplicateSkill":
     "Another skill here has the name “{name}” and other text: {other}. Depending on the harness, the model gets one of them or both under one name",
+  "lint.duplicateSkillRandom":
+    "Another skill has the name “{name}” and other text: {other}. {harness} lists one of them, and chance picks which",
   "lint.duplicateText": "Same text as {other}, so the model reads it twice",
   "lint.brokenLink": "The link to {target} leads nowhere",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules#{rule}",

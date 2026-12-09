@@ -40,7 +40,11 @@ const rowsOf = (harness: InspectedHarness, t: Translate): Row[] => {
         entry(
           skill.name,
           tokens(skill.tokens),
-          skill.listing ? `${skill.path} · ${t(`inspect.listing.${skill.listing}`)}` : skill.path,
+          [
+            skill.path,
+            ...(skill.listing ? [t(`inspect.listing.${skill.listing}`)] : []),
+            ...(skill.oneOf ? [t("inspect.oneOf")] : []),
+          ].join(" · "),
         ),
       ),
     ),

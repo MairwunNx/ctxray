@@ -47,10 +47,11 @@ export const resolveOpencode = (inventory: Inventory, { cwd, files }: Scope): St
     }
   }
 
-  // Skills from the cwd up to the root: a deeper one hides a skill of the same name above it.
-  const skills = new Map(
-    inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir)).map((skill) => [skill.name, skill]),
-  );
+  // Skills from the cwd up to the root. OpenCode 1.19.6 reads every SKILL.md at once, and of two with one name
+  // the read that ends last stays: runs took `.agents`, `.claude`, or a deeper folder's copy. Each copy shows,
+  // marked as one of them.
+  const skills = inventory.skills.filter((skill) => skill.listed && chain.includes(skill.dir));
+  const named = Map.groupBy(skills, (skill) => skill.name);
   const configs = new Set(chain);
   const servers = new Map(
     inventory.mcp
@@ -63,9 +64,10 @@ export const resolveOpencode = (inventory: Inventory, { cwd, files }: Scope): St
       cwd,
       rules,
       skills: {
-        listed: [...skills.values()].map((skill) => ({
+        listed: skills.map((skill) => ({
           name: skill.name,
           path: skill.path,
+          ...((named.get(skill.name)?.length ?? 0) > 1 && { oneOf: true }),
           tokens: counter.count(listingLine(skill.name, skill.description)),
         })),
         loaded: [],

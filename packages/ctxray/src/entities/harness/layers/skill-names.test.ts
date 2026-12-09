@@ -36,8 +36,8 @@ const duplicates = async (harness: HarnessId, first: string, second: string, mod
   if (!adapter) throw new Error(harness);
   const found = await skillNames(project, await adapter.discover(project));
   return found
-    .filter(({ key }) => key === "lint.duplicateSkill")
-    .map(({ path, params }) => `${path} ${params["other"]}`);
+    .filter(({ key }) => key.startsWith("lint.duplicateSkill"))
+    .map(({ key, path, params }) => `${key} ${path} ${params["other"]}`);
 };
 
 // The roots each harness reads together, so one name in both is one name to it.

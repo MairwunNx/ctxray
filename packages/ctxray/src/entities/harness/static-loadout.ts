@@ -59,6 +59,12 @@ type Parts = Omit<StaticLoadout, "tokens">;
 
 const sum = (entries: readonly { tokens: number }[]) => entries.reduce((total, entry) => total + entry.tokens, 0);
 
+// Skills of one name marked `oneOf` reach the model once: the dearest of them counts.
+const skillTokens = (listed: readonly SkillEntry[]) => {
+  const groups = Map.groupBy(listed, (skill) => (skill.oneOf ? `\0${skill.name}` : `${listed.indexOf(skill)}`));
+  return [...groups.values()].reduce((total, group) => total + Math.max(...group.map((skill) => skill.tokens)), 0);
+};
+
 type Calibration = Pick<StaticLoadout["tokens"], "calibration">;
 
 export const withTokens = (
@@ -72,7 +78,7 @@ export const withTokens = (
     ...calibration,
     byComponent: {
       rules: sum(parts.rules),
-      skills: sum(parts.skills.listed),
+      skills: skillTokens(parts.skills.listed),
       commands: counter.count(commandLines.join("\n")),
     },
     exact: false,

@@ -23,14 +23,10 @@ const sameFile = (work: string, skill: Skill, source: string | undefined) =>
   source !== undefined && real(join(work, skill.path)) === real(source);
 
 // The listed skill's path. Most harnesses name the file, and that's the path, whatever L3 expects. Claude Code
-// names only the skill: L3's skill of that name is the best guess. OpenCode takes either of two skills that
-// share a name in one folder, like `.claude/skills` and `.agents/skills`, so the snapshot keeps L3's.
+// names only the skill: L3's skill of that name is the best guess.
 const pathOf = (input: LoadoutInput, segment: Segment, skill: Skill | undefined) => {
-  const twin = input.predicted.skills.listed.find((one) => one.name === skill?.name);
-  if (segment.source === undefined) return twin?.path ?? skill?.path;
-  if (input.harness.name !== "opencode") return skill?.path;
-  const same = twin && input.inventory.skills.find((one) => one.path === twin.path)?.dir === skill?.dir;
-  return same ? twin?.path : skill?.path;
+  if (segment.source !== undefined) return skill?.path;
+  return input.predicted.skills.listed.find((one) => one.name === skill?.name)?.path ?? skill?.path;
 };
 
 export const skillsOf = (input: LoadoutInput, count: Count) => {

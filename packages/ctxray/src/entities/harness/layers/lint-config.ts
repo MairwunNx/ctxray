@@ -43,6 +43,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.skillName": "skill-name",
   "lint.skillFolderName": "skill-folder-name",
   "lint.duplicateSkill": "duplicate-skill",
+  "lint.duplicateSkillRandom": "duplicate-skill",
   "lint.duplicateText": "duplicate-text",
   "lint.brokenLink": "broken-link",
   "lint.misnamed": "misnamed-file",
