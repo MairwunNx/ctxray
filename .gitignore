@@ -16,5 +16,6 @@ packages/claude-plugin/tsconfig.json
 # Development notes that stay on the developer's machine
 TASK.md
 PLAN.md
+backlog/
 docs/adr/
 spikes/

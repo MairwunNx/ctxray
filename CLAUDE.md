@@ -52,7 +52,11 @@ bun test        # unit tests
 bun run fix     # biome check --write
 ```
 
-`PLAN.md`, `docs/adr/`, and `spikes/` are local development notes: they're in `.gitignore` and never get committed.
+`backlog/`, `PLAN.md`, `docs/adr/`, and `spikes/` are local development notes: they're in `.gitignore` and never get committed. `PLAN.md` is a frozen archive of the stages up to 21.6: read it for history, never add to it.
+
+## Tasks
+
+Tasks, milestones, and the owner's decisions live in Backlog.md, in the local `backlog/` folder. Before you take, plan, or close a task, run `backlog instructions overview`, and change records only through the `backlog` CLI. A worktree under `.claude/worktrees/` finds the folder on its own. Anywhere else, set `BACKLOG_CWD` to the main checkout.
 
 ## Commits and releases
 
