@@ -199,11 +199,16 @@ export const ru: Catalog = {
   "lint.globOutside": "Glob «{pattern}» выходит из своей папки через «..» и ничему не соответствует",
   "lint.skillName":
     "Имя скилла «{name}» работает не во всех ИИ-харнессах: нужны строчные буквы, цифры и дефисы, до 64 символов",
-  "lint.duplicateSkill":
-    "Здесь уже есть скилл «{name}» с другим текстом: {other}. В зависимости от харнесса модель получит один из них или оба под одним именем",
+  "lint.duplicateSkillHidden":
+    "У скилла {other} то же имя «{name}», но другой текст, и {harness} покажет только его: этот скилл модель не увидит",
+  "lint.duplicateSkillHiddenIn":
+    "У скилла {other} то же имя «{name}», но другой текст: когда агент начинает в {dir}, {harness} покажет только его, и этот скилл модель не увидит",
+  "lint.duplicateSkillTwice":
+    "У скилла {other} то же имя «{name}», но другой текст. {harness} покажет оба под одним именем, и модель их не различит",
   "lint.duplicateSkillRandom":
     "У скилла {other} то же имя «{name}», но другой текст. {harness} покажет один из них, какой — дело случая",
   "lint.duplicateText": "Тот же текст, что в {other}, модель прочитает его дважды",
+  "lint.duplicateLink": "Ссылка на {other}: {harness} загружает оба файла, и модель прочитает текст дважды",
   "lint.brokenLink": "Ссылка на {target} никуда не ведёт",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules-RU#{rule}",
   "lint.docsTitle": "Что значит каждая проверка и как её исправить:",

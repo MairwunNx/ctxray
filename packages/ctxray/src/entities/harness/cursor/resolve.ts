@@ -13,7 +13,7 @@ import {
 // order: `.claude/skills/x` and `.agents/skills/x` are one skill, `sub/x` is another (its build 2026.12.04).
 const SKILL_ROOTS = [".cursor", ".claude", ".codex", ".grok", ".agents"];
 const SKILL_PATH = /^(?:(.*)\/)?(\.[^/]+)\/skills\/(.+)\/SKILL\.md$/;
-const placeOf = (path: string) => {
+export const placeOf = (path: string) => {
   const match = SKILL_PATH.exec(path);
   return { rank: SKILL_ROOTS.indexOf(match?.[2] ?? ""), key: match ? `${match[1] ?? ""}:${match[3]}` : path };
 };

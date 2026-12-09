@@ -41,17 +41,19 @@ const duplicates = async (harness: HarnessId, first: string, second: string, mod
 };
 
 // The roots each harness reads together, so one name in both is one name to it.
-const ROOTS: [HarnessId, string, string][] = [
-  ["cursor-cli", ".agents/skills", ".claude/skills"],
-  ["cursor-cli", ".cursor/skills", ".agents/skills"],
-  ["opencode", ".agents/skills", ".claude/skills"],
-  ["opencode", ".agents/skills", ".opencode/skills"],
-  ["codex", ".agents/skills", ".codex/skills"],
+const ROOTS: [HarnessId, string, string, string][] = [
+  ["cursor-cli", ".agents/skills", ".claude/skills", "lint.duplicateSkillHidden .agents/skills/deploy/SKILL.md"],
+  ["cursor-cli", ".cursor/skills", ".agents/skills", "lint.duplicateSkillHidden .agents/skills/deploy/SKILL.md"],
+  ["opencode", ".agents/skills", ".claude/skills", "lint.duplicateSkillRandom"],
+  ["opencode", ".agents/skills", ".opencode/skills", "lint.duplicateSkillRandom"],
+  ["codex", ".agents/skills", ".codex/skills", "lint.duplicateSkillTwice"],
+  ["gemini-cli", ".agents/skills", ".gemini/skills", "lint.duplicateSkillHidden .gemini/skills/deploy/SKILL.md"],
 ];
 
-test.each(ROOTS)("%s: %s and %s with other text warn", async (harness, first, second) => {
+test.each(ROOTS)("%s: %s and %s with other text warn: %s", async (harness, first, second, finding) => {
   const found = await duplicates(harness, first, second, "other text");
   expect(found).toHaveLength(1);
+  expect(found[0]).toStartWith(finding);
 });
 
 test.each(ROOTS)("%s: %s and %s with the same text stay quiet", async (harness, first, second) => {

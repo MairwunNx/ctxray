@@ -53,7 +53,7 @@ describe("L1 lint and dead rules on fixtures", () => {
         "error lint.mcpTransport .codex/config.toml",
         "error lint.skillField .agents/skills/half/SKILL.md",
         "warning lint.budget sub/AGENTS.override.md",
-        "warning lint.duplicateSkill .codex/skills/dup/SKILL.md",
+        "warning lint.duplicateSkillTwice .codex/skills/dup/SKILL.md",
         "warning lint.empty empty/AGENTS.md",
         "warning lint.shadowed sub/AGENTS.md",
         "warning lint.shortDescription .agents/skills/dup/SKILL.md",

@@ -168,11 +168,16 @@ export const en = {
   "lint.globOutside": "Glob “{pattern}” points outside its folder with “..”, so it matches nothing",
   "lint.skillName":
     "Skill name “{name}” works in some harnesses only: use lowercase letters, digits, and hyphens, up to 64",
-  "lint.duplicateSkill":
-    "Another skill here has the name “{name}” and other text: {other}. Depending on the harness, the model gets one of them or both under one name",
+  "lint.duplicateSkillHidden":
+    "{other} has the name “{name}” too, with other text, and {harness} lists only that one: the model never sees this skill",
+  "lint.duplicateSkillHiddenIn":
+    "{other} has the name “{name}” too, with other text: when the agent starts in {dir}, {harness} lists only that one, and the model never sees this skill",
+  "lint.duplicateSkillTwice":
+    "Another skill has the name “{name}” and other text: {other}. {harness} lists both under one name, and the model can't tell which is which",
   "lint.duplicateSkillRandom":
     "Another skill has the name “{name}” and other text: {other}. {harness} lists one of them, and chance picks which",
   "lint.duplicateText": "Same text as {other}, so the model reads it twice",
+  "lint.duplicateLink": "A link to {other}: {harness} loads both, so the model reads the text twice",
   "lint.brokenLink": "The link to {target} leads nowhere",
   "lint.docs": "https://github.com/MairwunNx/ctxray/wiki/Lint-Rules#{rule}",
   "lint.docsTitle": "What each check means and how to fix it:",
