@@ -33,3 +33,18 @@ test.each([
     { name: "update-deps", path, builtin: undefined },
   ]);
 });
+
+// Cursor CLI 2026.12.04 lists `<agent_skill fullPath="…/fold-a/SKILL.md">` with no name: the skill is
+// `other-name`, as its frontmatter and L3 say, not the folder `fold-a`.
+test("a skill Cursor CLI lists by its file takes the name from the file", () => {
+  const cursor = ".cursor/skills/fold-a/SKILL.md";
+  const input = {
+    harness: { name: "cursor-cli", version: "2026.12.04", model: "claude-sonnet-5-5" },
+    segments: [{ component: "skills", id: "fold-a", text: "Formats Go files.", source: join(work, cursor) }],
+    inventory: { skills: [{ name: "other-name", path: cursor, dir: "" }], commands: [] },
+    predicted: { skills: { listed: [{ name: "other-name", path: cursor }] } },
+    work,
+  } as unknown as LoadoutInput & { inventory: Inventory };
+  const { listed } = skillsOf(input, (text) => text.length);
+  expect(listed.map(({ name, path }) => ({ name, path }))).toEqual([{ name: "other-name", path: cursor }]);
+});

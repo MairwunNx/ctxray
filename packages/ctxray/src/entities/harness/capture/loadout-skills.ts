@@ -65,8 +65,9 @@ export const skillsOf = (input: LoadoutInput, count: Count) => {
       const path = pathOf(input, segment, skill) ?? "";
       const builtin = skill === undefined;
       const own = isOwnSkill(id);
+      // Cursor CLI names no skill, only its file: the skill found by the file gives the name L3 has.
       listed.push({
-        name: id,
+        name: skill?.name ?? id,
         path,
         ...(builtin && { builtin }),
         ...(own && { own }),
