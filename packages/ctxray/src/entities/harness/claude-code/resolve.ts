@@ -68,9 +68,14 @@ export const resolveClaudeCode = (inventory: Inventory, { cwd, files }: Scope): 
     if (hit !== undefined) add(rule, "path", `glob:${hit}`);
   }
 
-  // Skills with `paths` show up only for matching files, relative to the cwd.
+  // Skills with `paths` show up only for matching files, relative to the cwd. A skill of a folder nearer the cwd
+  // hides one of the same name above it (2.1.332 runs).
+  const nearest = new Map(
+    inventory.skills.filter((skill) => chain.includes(skill.dir)).map((skill) => [skill.name, skill.dir] as const),
+  );
   const skills = inventory.skills
     .filter((skill) => skill.listed && reachable.has(skill.dir))
+    .filter((skill) => !chain.includes(skill.dir) || nearest.get(skill.name) === skill.dir)
     .filter((skill) => !skill.globs || files.some((file) => matchingGlob(skill.globs ?? [], cwd, file)))
     .map((skill) => ({ skill }));
   const listing = claudeListing(
