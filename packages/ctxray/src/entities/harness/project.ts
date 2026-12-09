@@ -17,6 +17,8 @@ export type Project = {
   exists: (path: string) => Promise<boolean>;
   // Symlinks to folders outside the root, with their targets as written: nothing behind them counts.
   outside: readonly { path: string; target: string }[];
+  // Every symlink to a folder, inside the root or out: a file written under one lands behind it.
+  links: readonly string[];
 };
 
 const NOT_OWN = OWN.map((folder) => `:(exclude)${folder}`);
@@ -83,7 +85,7 @@ const gitFiles = async (root: string) => {
     ...untrackedLinks.filter((path) => path !== undefined),
   ];
   const { found, folders, outside } = await behindLinks(root, links);
-  return { files: [...files.filter((path) => !folders.has(path)), ...found], outside };
+  return { files: [...files.filter((path) => !folders.has(path)), ...found], outside, links: [...folders].sort() };
 };
 
 // The repository that holds `dir`, or `dir` itself outside one. Both come back without symlinks, so a path
@@ -102,7 +104,7 @@ export const parentDirs = (path: string): string[] => {
 };
 
 export const openProject = async (root: string): Promise<Project> => {
-  const { files, outside } = (await gitFiles(root)) ?? (await walkFiles(root));
+  const { files, outside, links } = (await gitFiles(root)) ?? (await walkFiles(root));
   const known = new Set(files);
   const dirs = [...new Set(files.flatMap(parentDirs))].sort();
   // macOS and Windows open claude.md when asked for CLAUDE.md, Linux doesn't. CI runs on Linux, so ctxray
@@ -134,7 +136,7 @@ export const openProject = async (root: string): Promise<Project> => {
   const exists = async (path: string) =>
     known.has(path) || ((await Bun.file(join(root, path)).exists()) && (await exactly(path)));
   const readAll = (paths: readonly string[]) => inParallel(paths, read);
-  return { root, files, dirs, read, readAll, exists, outside };
+  return { root, files, dirs, read, readAll, exists, outside, links };
 };
 
 export const joinPath = (dir: string, path: string): string => posix.normalize(dir === "" ? path : `${dir}/${path}`);

@@ -12,8 +12,13 @@ export const movedPath = (path: string, moves: readonly { from: string; to: stri
 export type Overlay = FileView & { apply: (edit: Edit) => void };
 
 // The project in memory: the files read so far and the list of every file, with each edit applied in turn.
-export const createOverlay = (files: readonly string[], contents: ReadonlyMap<string, Uint8Array>): Overlay => {
+export const createOverlay = (
+  files: readonly string[],
+  contents: ReadonlyMap<string, Uint8Array>,
+  folderLinks: readonly string[] = [],
+): Overlay => {
   let list = [...files];
+  const links = [...folderLinks];
   const bytes = new Map(contents);
   const isUnder = (path: string, dir: string) => path.startsWith(`${dir}/`);
   const lower = (path: string) => path.toLowerCase();
@@ -30,6 +35,7 @@ export const createOverlay = (files: readonly string[], contents: ReadonlyMap<st
           (lower(file) === lower(path) || lower(file).startsWith(`${lower(path)}/`)),
       ),
     under: (dir) => list.filter((file) => isUnder(file, dir)),
+    linked: (path) => links.find((link) => path === link || isUnder(path, link)),
     apply: (edit) => {
       if (edit.kind === "write") {
         bytes.set(edit.path, edit.bytes);
@@ -39,6 +45,7 @@ export const createOverlay = (files: readonly string[], contents: ReadonlyMap<st
         const target = posix.join(posix.dirname(edit.path), edit.target);
         const shown = list.filter((file) => file === target || isUnder(file, target));
         const paths = shown.length > 0 ? shown : [target];
+        if (shown.some((file) => file !== target)) links.push(edit.path);
         for (const file of paths) {
           const path = edit.path + file.slice(target.length);
           const content = bytes.get(file);

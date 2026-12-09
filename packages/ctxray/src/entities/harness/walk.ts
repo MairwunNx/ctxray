@@ -41,6 +41,7 @@ const ignored = (rules: readonly Rules[], path: string, isDir: boolean) => {
 export const walkFiles = async (root: string) => {
   const files: string[] = [];
   const outside: { path: string; target: string }[] = [];
+  const links: string[] = [];
   const exclude = await rulesOf(root, "", ".git/info/exclude");
   const seen = new Set<string>();
   const visit = async (dir: string, inherited: readonly Rules[]) => {
@@ -57,6 +58,7 @@ export const walkFiles = async (root: string) => {
       const linked = link ? await linkedFolder(root, path, seen) : undefined;
       const isDir = entry.isDirectory() || linked !== undefined;
       if (ignored(rules, path, isDir)) continue;
+      if (linked !== undefined) links.push(path);
       if (linked === "outside") outside.push({ path, target: await readlink(join(root, path)) });
       else if (linked === "seen") continue;
       else if (isDir) folders.push(path);
@@ -66,5 +68,5 @@ export const walkFiles = async (root: string) => {
   };
   await visit("", exclude ? [exclude] : []);
   // File systems walk a folder in their own order: sorted, the list reads the same on every machine.
-  return { files: files.sort(), outside };
+  return { files: files.sort(), outside, links: links.sort() };
 };

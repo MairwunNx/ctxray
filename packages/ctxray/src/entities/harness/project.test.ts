@@ -95,4 +95,5 @@ test.each([false, true])("a link out of the project is named, not walked (git: %
   const project = await openProject(root);
   expect(project.files).toEqual(["CLAUDE.md"]);
   expect(project.outside).toEqual([{ path: ".claude/skills", target: shared }]);
+  expect(project.links).toEqual([".claude/skills"]);
 });

@@ -50,7 +50,8 @@ const folderOf = (root: string, member: string) => posix.dirname(member).slice(r
 
 // The skills go into the first folder the harness reads them all from, one it has already in preference. A
 // folder that isn't there yet becomes a link to the whole root, when the harness misses every skill of it.
-// Otherwise each skill gets a link of its own, and a name already there stays as it is.
+// Otherwise each skill gets a link of its own, and a name already there stays as it is. A folder that is a
+// symlink itself takes no links: they would land in the folder it points to, for another harness to read.
 const linkSkills = (id: HarnessId, problem: Problem, files: FileView) => {
   const root = problem.path;
   const members = problem.members ?? [];
@@ -60,8 +61,11 @@ const linkSkills = (id: HarnessId, problem: Problem, files: FileView) => {
     candidate !== root &&
     members.every((member) => readersOf(`${candidate}/${folderOf(root, member)}/SKILL.md`).includes(id));
   const candidates = SKILL_ROOTS[id].map(at).filter(reads);
-  const into = candidates.find((candidate) => files.taken(candidate)) ?? candidates[0];
-  if (into === undefined) return DECISION;
+  const free = candidates.filter((candidate) => files.linked(candidate) === undefined);
+  const into = free.find((candidate) => files.taken(candidate)) ?? free[0];
+  const link = candidates.map((candidate) => files.linked(candidate)).find((found) => found !== undefined);
+  if (into === undefined)
+    return link === undefined ? DECISION : { skip: "fix.linkedFolder" as const, params: { path: link } };
   const whole = members.length === files.under(root).filter((file) => file.endsWith("/SKILL.md")).length;
   if (whole && !files.taken(into)) return { edits: [linkTo(into, root)] };
   const edits = members

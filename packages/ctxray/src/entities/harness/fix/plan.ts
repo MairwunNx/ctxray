@@ -48,8 +48,9 @@ export const planFixes = (
   problems: readonly Problem[],
   files: readonly string[],
   contents: ReadonlyMap<string, Uint8Array>,
+  links: readonly string[] = [],
 ): Plan => {
-  const overlay = createOverlay(files, contents);
+  const overlay = createOverlay(files, contents, links);
   const unique = new Map(
     problems
       .filter((problem) => fixerOf(problem))

@@ -18,6 +18,8 @@ export type FileView = {
   taken: (path: string, except?: string) => boolean;
   // Every file under a folder.
   under: (dir: string) => string[];
+  // The symlinked folder this path is or sits behind: a file written there lands in the link's target.
+  linked: (path: string) => string | undefined;
 };
 
 export type Skip = { skip: MessageKey; params?: Problem["params"] };

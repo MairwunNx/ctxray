@@ -58,7 +58,7 @@ const round = async (checked: Checked, excluded: ReadonlySet<string>) => {
     }
   }
   const contents = await readFiles(checked.project.root, filesToRead(problems));
-  const plan = planFixes(problems, checked.project.files, contents);
+  const plan = planFixes(problems, checked.project.files, contents, checked.project.links);
   for (const [id, skip] of plan.skipped) skipped.set(originOf.get(id) ?? id, skip);
   const edits = plan.edits.map((edit) => ({ ...edit, origin: originOf.get(edit.origin) ?? edit.origin }));
   return { edits, skipped };
