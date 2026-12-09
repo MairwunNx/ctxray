@@ -2,6 +2,25 @@ import { PROFILES } from "#entities/harness/index.ts";
 import { type CapturedRequest, isRequest } from "./captured.ts";
 import { CheckFailure, fail, show } from "./failure.ts";
 
+// What one list holds beyond the other, a copy twice in one counting as one more.
+const beyond = (some: readonly string[], other: readonly string[]) => {
+  const rest = [...other];
+  return some.filter((item) => {
+    const at = rest.indexOf(item);
+    if (at >= 0) rest.splice(at, 1);
+    return at < 0;
+  });
+};
+
+type Named = { name: string; path?: string | undefined };
+const skillKey = ({ name, path }: Named) => `${name} (${path ?? ""})`;
+
+// Skills by name and path: a skill listed twice, or the copy of another folder, is a difference too.
+export const skillDrift = (harness: readonly Named[], resolver: readonly Named[]) => {
+  const [listed, predicted] = [harness.map(skillKey), resolver.map(skillKey)];
+  return { onlyHarness: beyond(listed, predicted), onlyResolver: beyond(predicted, listed) };
+};
+
 const requestOf = (actual: unknown, matcher: string): CapturedRequest =>
   isRequest(actual) ? actual : fail("expect.notRequest", { matcher, received: show(actual) });
 
@@ -14,10 +33,12 @@ export const captureMatchers = (actual: unknown, negated: boolean) => ({
     const { predicted } = step;
     const loaded = new Set(step.rules.map((rule) => rule.path));
     const expected = new Set(predicted.rules.map((rule) => rule.path));
-    const projectSkills = new Set(step.skills.listed.filter((skill) => !skill.builtin).map((skill) => skill.name));
-    const predictedSkills = new Set(predicted.skills.listed.map((skill) => skill.name));
-    const onlyHarness = [...loaded.difference(expected), ...projectSkills.difference(predictedSkills)];
-    const onlyResolver = [...expected.difference(loaded), ...predictedSkills.difference(projectSkills)];
+    const skills = skillDrift(
+      step.skills.listed.filter((skill) => !skill.builtin),
+      predicted.skills.listed,
+    );
+    const onlyHarness = [...loaded.difference(expected), ...skills.onlyHarness];
+    const onlyResolver = [...expected.difference(loaded), ...skills.onlyResolver];
     if (onlyHarness.length === 0 && onlyResolver.length === 0) return;
     const harness = PROFILES[step.harness].title;
     throw new CheckFailure("drift.found", { harness, version: step.version }, [

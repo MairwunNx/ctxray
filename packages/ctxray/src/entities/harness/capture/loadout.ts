@@ -1,12 +1,9 @@
-import { posix } from "node:path";
 import type {
-  CommandEntry,
   Component,
   HarnessInfo,
   LoadoutSnapshot,
   Provenance,
   RuleEntry,
-  SkillEntry,
   SystemSection,
 } from "#shared/contract/index.ts";
 import { LOADOUT_SCHEMA_VERSION } from "#shared/contract/index.ts";
@@ -16,9 +13,9 @@ import type { Inventory } from "../inventory.ts";
 import { type StaticLoadout, tokenCounterOf } from "../static-loadout.ts";
 import { normalise, withoutCanaries } from "./canary.ts";
 import { mcpOf } from "./loadout-mcp.ts";
+import { skillsOf } from "./loadout-skills.ts";
 import type { Segment } from "./model.ts";
-import { isOwnSegment, isOwnSkill } from "./own.ts";
-import { projectPath } from "./sections.ts";
+import { isOwnSegment } from "./own.ts";
 
 export type LoadoutInput = {
   harness: HarnessInfo;
@@ -92,53 +89,6 @@ const rulesOf = (
     provenance[`rule:${segment.id}`] = { source: segment.id, reason, evidence: segment.evidence ?? "marker" };
   }
   return rules;
-};
-
-const skillsOf = (input: LoadoutInput, count: Count) => {
-  const { inventory, segments, work } = input;
-  const sourceOf = (segment: Segment) => (segment.source ? projectPath(work, segment.source) : undefined);
-  const isCommand = (name: string) =>
-    inventory.commands.some((command) => command.name === name) &&
-    !inventory.skills.some((skill) => skill.name === name);
-  const listed: SkillEntry[] = [];
-  const loaded: SkillEntry[] = [];
-  const commands: CommandEntry[] = [];
-  for (const segment of segments.filter((one) => one.component === "skills")) {
-    const id = segment.id.replace(/^loaded:/, "");
-    const skill = inventory.skills.find(
-      (one) => one.path === sourceOf(segment) || posix.dirname(one.path) === id || (!segment.source && one.name === id),
-    );
-    const again = loaded.find((one) => one.path === (skill?.path ?? id));
-    if (segment.id.startsWith("loaded:") && again) {
-      // The same skill read twice is one skill, with the tokens of both reads.
-      again.tokens = (again.tokens ?? 0) + tokensOf(segment, count);
-    } else if (segment.id.startsWith("loaded:")) {
-      loaded.push({
-        name: skill?.name ?? posix.basename(id),
-        path: skill?.path ?? id,
-        ...(isOwnSegment(segment, input.own ?? []) && { own: true }),
-        tokens: tokensOf(segment, count),
-      });
-    } else if (isCommand(id)) {
-      commands.push({ name: id, path: inventory.commands.find((command) => command.name === id)?.path });
-    } else {
-      // A skill the project doesn't hold ships with the harness, like Codex's `.system` ones. Two skills of one
-      // name in one folder, like `.claude/skills` and `.agents/skills`: OpenCode takes either, the snapshot L3's.
-      const twin = input.predicted.skills.listed.find((one) => one.name === id);
-      const same = twin && inventory.skills.find((one) => one.path === twin.path)?.dir === skill?.dir;
-      const path = (same ? twin?.path : skill?.path) ?? "";
-      const builtin = skill === undefined;
-      const own = isOwnSkill(id);
-      listed.push({
-        name: id,
-        path,
-        ...(builtin && { builtin }),
-        ...(own && { own }),
-        tokens: tokensOf(segment, count),
-      });
-    }
-  }
-  return { listed, loaded, commands };
 };
 
 const systemOf = (segments: readonly Segment[], count: Count): SystemSection[] => {

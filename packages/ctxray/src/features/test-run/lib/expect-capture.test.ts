@@ -4,6 +4,7 @@ import { buildLoadout, CAPTURE_ADAPTERS, openProject, STATIC_ADAPTERS } from "#e
 import type { Exchange } from "#shared/contract/index.ts";
 import { type CapturedRequest, toCaptured, toStep } from "./captured.ts";
 import { expect } from "./expect.ts";
+import { skillDrift } from "./expect-capture.ts";
 import { CheckFailure } from "./failure.ts";
 import { scopeIn } from "./scope.fixture.ts";
 import { inCell } from "./scope.ts";
@@ -120,4 +121,15 @@ describe("toAgreeWithResolver", () => {
   test("takes only requests", () => {
     bunExpect(failureOf(() => expect({}).toAgreeWithResolver())?.[0]).toBe("expect.notRequest");
   });
+});
+
+// L3 and the harness agree on skills only when each folder's skill shows as often on both sides.
+test.each([
+  ["the same skills", ["a x", "b x"], ["a x", "b x"], [], []],
+  ["a skill listed twice", ["a x", "a x"], ["a x"], ["a (x)"], []],
+  ["the copy of another folder", ["a y"], ["a x"], ["a (y)"], ["a (x)"]],
+  ["a copy the harness drops", ["a x"], ["a x", "a y"], [], ["a (y)"]],
+])("skill drift: %s", (_, harness, resolver, onlyHarness, onlyResolver) => {
+  const named = (spec: string) => ({ name: spec.split(" ")[0] ?? "", path: spec.split(" ")[1] });
+  bunExpect(skillDrift(harness.map(named), resolver.map(named))).toEqual({ onlyHarness, onlyResolver });
 });
