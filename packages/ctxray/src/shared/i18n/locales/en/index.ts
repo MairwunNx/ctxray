@@ -220,6 +220,10 @@ export const en = {
     "Codex won't start MCP server “{name}”: a name takes only Latin letters, digits, and the characters _ - . : @ /",
   "lint.mcpNameClash":
     "The model sees MCP server “{name}” as {wire}: Codex turns “{other}” into the same name, so each gets a hash",
+  "lint.mcpNameMerged":
+    "{harness} gives the model the tools of MCP servers “{name}” and “{other}” under one prefix, {wire}: of two tools with the same name the model gets one, and which server's changes from run to run",
+  "lint.mcpNameUnderscore":
+    "Claude Code reads MCP server “{name}” in a permission rule only up to the first __: {wire} doesn't allow its tools, and a deny rule for {head} blocks them",
   "lint.utf16":
     "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",
   "lint.notUtf8":

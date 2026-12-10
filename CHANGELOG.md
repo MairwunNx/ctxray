@@ -9,6 +9,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 - 🏷️ **A Codex MCP server with a dash in its name shows once.** Codex sends `my-docs` as `mcp__my_docs`, and L4 listed `my-docs` and `my_docs` as two servers, with the tools of each counted twice. Now a name the harness sends belongs to the server it came from.
 - 📞 **An L5 `callTool` reaches a Codex MCP server with a dash in its name.** Codex turns every character outside `[a-zA-Z0-9_]` into `_`, in the server's name and the tool's, so `my-docs`'s `find-page` is `find_page` in `mcp__my_docs`. ctxray kept the dash, and Codex answered “unsupported call”. Now the call goes by the name Codex uses.
 - 🏷️ **L1 checks the names of Codex MCP servers.** The new `mcp-name` check reports a server whose name Codex won't start, like `my docs` or `dök`, as an error. It warns about two servers the model would see under one name, like `my-docs` and `my_docs`, which Codex then hashes into `mcp__my_docs_21d62fbaf217`.
+- 🏷️ **`mcp-name` checks Claude Code, Gemini CLI, and OpenCode too.** Each turns characters it doesn't take in a server's name into `_`, so `my.docs` and `my_docs` reach the model under one prefix, and Gemini CLI does the same to `docs` and `mcp_docs`. Of two tools with the same name the model then gets one, and which server's changes from run to run. L1 now warns about such servers in one config file. It also warns about a Claude Code server like `a__b`: a permission rule `mcp__a__b` doesn't allow its tools, and a deny for `mcp__a` blocks them.
 
 ## 0.99.2
 

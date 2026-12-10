@@ -76,6 +76,8 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.mcpNotExecutable": "mcp-command",
   "lint.mcpNameInvalid": "mcp-name",
   "lint.mcpNameClash": "mcp-name",
+  "lint.mcpNameMerged": "mcp-name",
+  "lint.mcpNameUnderscore": "mcp-name",
   "lint.utf16": "encoding",
   "lint.notUtf8": "encoding",
   "lint.shortDescription": "short-description",

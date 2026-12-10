@@ -1,4 +1,5 @@
 import { type McpDeclaration, type Problem, problem } from "../inventory.ts";
+import { mcpMergeProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
 
 const SETTINGS = /^(?:(.*)\/)?\.gemini\/settings\.json$/;
@@ -36,6 +37,7 @@ export const readGeminiSettings = async (project: Project, problems: Problem[]):
       const enabled = !excluded.includes(name) && (allowed.length === 0 || allowed.includes(name));
       return { name, path, enabled };
     });
+    problems.push(...mcpMergeProblems("gemini-cli", "Gemini CLI", mcp, { path, text, section: "mcpServers" }));
     const contextFiles = strings(record(raw["context"])["fileName"]).map((name) => name.trim());
     return { dir: match[1] ?? "", path, contextFiles: contextFiles.filter((name) => name !== ""), mcp };
   });

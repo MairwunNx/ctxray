@@ -1,6 +1,7 @@
 import { textOf } from "#shared/markdown/index.ts";
 import type { Command, McpDeclaration, Problem } from "../inventory.ts";
 import { problem } from "../inventory.ts";
+import { mcpMergeProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
 
 const CONFIG = /^(?:(.*)\/)?(?:\.opencode\/)?opencode\.jsonc?$/;
@@ -41,6 +42,7 @@ export const readOpencodeConfigs = async (project: Project, problems: Problem[])
         problems.push(problem("lint.mcpTransport", "error", path, { name }));
       return { name, path, enabled: server["enabled"] !== false };
     });
+    problems.push(...mcpMergeProblems("opencode", "OpenCode", mcp, { path, text, section: "mcp" }));
     const commands = Object.entries(record(raw["command"])).map(([name, value]) => {
       const command = record(value);
       const body = textOf(command["template"]) ?? "";
