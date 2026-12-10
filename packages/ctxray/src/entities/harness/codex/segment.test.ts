@@ -35,6 +35,21 @@ test.each<[string, string, string[], string?]>([
   expect(skills.map((segment) => segment.id)).toEqual(loaded);
 });
 
+// The deferred namespaces Codex lists, a server without instructions on a bare line (0.174.0).
+test.each<[string, string[]]>([
+  ["- mcp__github: Issues of the payments repositories.", ["github"]],
+  ["- mcp__my_docs", ["my_docs"]],
+  ["- multi_agent_v1: Tools for spawning and managing sub-agents.", []],
+])("<tools> line %s", (line, servers) => {
+  const text = `<tools>\nDeferred tool namespaces:\n${line}\n</tools>`;
+  const exchange = {
+    ...request("cat x"),
+    body: { input: [{ type: "message", role: "developer", content: [{ type: "input_text", text }] }] },
+  };
+  const mcp = segmentCodex(exchange, WORK).filter((segment) => segment.component === "mcp");
+  expect(mcp.map((segment) => [segment.id, segment.deferred])).toEqual(servers.map((server) => [server, true]));
+});
+
 // The schemas a tool search brought in stay in the input, in the shape of the request's own tools (0.171
 // `ResponseItem::ToolSearchOutput`): an MCP server's tools arrive as its namespace.
 test("a tool search's answer counts as the MCP tools it found", () => {

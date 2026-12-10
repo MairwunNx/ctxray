@@ -22,9 +22,12 @@ const skillsOf = (text: string): Segment[] => {
   ];
 };
 
-// `<tools>` names deferred namespaces: `mcp__github` is an MCP server whose schemas wait for tool_search.
+// `<tools>` names deferred namespaces: `mcp__github` is an MCP server whose schemas wait for tool_search. A server
+// without instructions gets a bare `- mcp__docs` line (0.174.0).
 const namespacesOf = (text: string): Segment[] =>
-  listing(text).map(({ name, line }) => {
+  text.split("\n").flatMap((line) => {
+    const name = /^- ([^:\s]+)(?::|$)/.exec(line)?.[1];
+    if (!name) return [];
     const mcp = /^mcp__(.+)$/.exec(name);
     return mcp
       ? { component: "mcp", id: mcp[1] as string, text: line, deferred: true }

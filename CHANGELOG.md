@@ -4,6 +4,8 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🧩 **L4 counts a Codex MCP server without instructions.** Codex lists such a server among its deferred tools as a bare `- mcp__docs` line. L4 skipped that line, so the starting total missed it and the server showed only from what its MCP shim heard. Now L4 reads it as the server.
+
 ## 0.99.2
 
 ctxray now lists skills and rules the way each harness does when they come twice: through a symlink, as a copy, or under one `name` in two folders. `ctxray fix` links the skills and instructions Codex and Gemini CLI miss, and L4 counts Codex's cut AGENTS.md and its linked skills.
