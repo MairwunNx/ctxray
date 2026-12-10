@@ -75,7 +75,7 @@ const checkOne = async (
     sessions: [],
     seen: new Set<string>(),
   };
-  const session = createSession(capture, scope);
+  const session = createSession(capture, scope, {}, true);
   try {
     const loadout = await session.first();
     await session.end();

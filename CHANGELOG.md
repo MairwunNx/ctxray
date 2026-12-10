@@ -5,6 +5,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 ## Unreleased
 
 - 🧩 **L4 counts a Codex MCP server without instructions.** Codex lists such a server among its deferred tools as a bare `- mcp__docs` line. L4 skipped that line, so the starting total missed it and the server showed only from what its MCP shim heard. Now L4 reads it as the server.
+- 🔍 **L4 shows the MCP schemas Codex holds back.** Codex sends a deferred MCP tool's schema only after the model asks for it with `tool_search`. On the mock, L4 now makes that search after the first request, so each deferred tool counts the schema Codex itself sends, `defer_loading` and all, instead of the one the server lists. The starting total stays the same: the model gets those schemas only when it asks. `ctxray harness upgrade` compares them between versions too.
 
 ## 0.99.2
 

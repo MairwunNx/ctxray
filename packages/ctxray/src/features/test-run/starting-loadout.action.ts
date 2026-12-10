@@ -24,7 +24,7 @@ export const createStartingLoadout =
       sessions: [],
       seen: new Set<string>(),
     };
-    const session = createSession(capture, scope);
+    const session = createSession(capture, scope, {}, true);
     try {
       return (await session.first()).snapshot;
     } finally {

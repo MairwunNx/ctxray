@@ -27,6 +27,9 @@ export type LoadoutInput = {
   first: boolean; // the session's first request: rules there load at start, later ones on the way
   aliases?: Readonly<Record<string, readonly string[]>>; // a canary's other paths, through symlinks
   own?: readonly string[]; // where ctxray's own plugin lives, for the skill bodies it loads
+  // The deferred MCP schemas a probe made the harness send: what each tool costs once the model asks for it,
+  // outside the request's own count.
+  revealed?: readonly Segment[];
 };
 
 // A canary names one path of a symlinked file. The harness loaded it under the path L3 expects, if any.

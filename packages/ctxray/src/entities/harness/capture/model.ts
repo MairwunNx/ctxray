@@ -1,4 +1,4 @@
-import type { Exchange, ToolCall } from "#shared/contract/index.ts";
+import type { Exchange, Step, ToolCall } from "#shared/contract/index.ts";
 import type { Inventory } from "../inventory.ts";
 import type { RunDirs } from "./isolate.ts";
 import type { UserScope } from "./user-scope.ts";
@@ -63,4 +63,10 @@ export type CaptureAdapter = {
   mcpCall?: (server: string, tool: string, input: Record<string, unknown>) => Intent;
   mcpOf?: (call: { name: string; input: unknown }) => { server: string; tool: string } | undefined;
   segment: (request: Exchange, work: string) => Segment[];
+  // A harness that holds MCP schemas back until the model asks, like Codex behind `tool_search`: the answer to
+  // its first request that makes it send them, and the schemas the next request then carries.
+  probe?: {
+    step: (request: Exchange) => Step | undefined;
+    found: (request: Exchange, work: string) => Segment[];
+  };
 };

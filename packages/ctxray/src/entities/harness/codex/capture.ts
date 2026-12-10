@@ -3,6 +3,7 @@ import type { Exchange, Json, ToolCall } from "#shared/contract/index.ts";
 import { doubleUnderscore } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
 import { codexVersion, launchCodex } from "./launch.ts";
+import { toolSearchFound, toolSearchStep } from "./probe.ts";
 import { segmentCodex } from "./segment.ts";
 
 const quoted = (path: string) => `'${path.replaceAll("'", `'\\''`)}'`;
@@ -44,4 +45,5 @@ export const CODEX_CAPTURE: CaptureAdapter = {
   },
   mcpName: doubleUnderscore,
   segment: segmentCodex,
+  probe: { step: toolSearchStep, found: toolSearchFound },
 };

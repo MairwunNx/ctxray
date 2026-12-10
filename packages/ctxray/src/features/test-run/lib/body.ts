@@ -43,15 +43,19 @@ export const runBody = async (
   signal?.addEventListener("abort", () => {
     for (const session of sessions) session.end(true).catch(() => {});
   });
-  const startSession = (request: SessionRequest = {}) => {
-    const session = createSession(context.capture, scope, {
-      ...(definition.options.cwd && { cwd: definition.options.cwd }),
-      ...request,
-    });
+  const open = (request: SessionRequest, probe: boolean) => {
+    const session = createSession(
+      context.capture,
+      scope,
+      { ...(definition.options.cwd && { cwd: definition.options.cwd }), ...request },
+      probe,
+    );
     sessions.push(session);
     return session;
   };
-  const assemble = async (request: SessionRequest = {}) => startSession(request).first();
+  const startSession = (request: SessionRequest = {}) => open(request, false);
+  // L4: the starting context, with the MCP schemas a harness holds back until the model asks.
+  const assemble = async (request: SessionRequest = {}) => open(request, true).first();
   const base = { ...cell.item, harness: scope.harness, resolve: resolveIn(scope), assemble, startSession };
   let error: unknown;
   try {

@@ -1,4 +1,4 @@
-import { CAPTURE_ADAPTERS, HarnessExit } from "#entities/harness/index.ts";
+import { CAPTURE_ADAPTERS, HarnessExit, type Segment } from "#entities/harness/index.ts";
 import type { Exchange } from "#shared/contract/index.ts";
 import type { Capture, OpenSession } from "./capture.ts";
 import type { CapturedRequest } from "./captured.ts";
@@ -32,8 +32,10 @@ export type SessionRequest = { cwd?: string; prompt?: string };
 
 const DEFAULT_PROMPT = "Wait for instructions.";
 
-// Opens the harness on first use, so a test that never touches its session launches nothing.
-export const createSession = (capture: Capture, scope: CellScope, request: SessionRequest = {}) => {
+// Opens the harness on first use, so a test that never touches its session launches nothing. `probe`: L4 asks a
+// harness that holds MCP schemas back to send them after its first request. The answer moves the conversation
+// on, so a session that goes on (L5) never asks.
+export const createSession = (capture: Capture, scope: CellScope, request: SessionRequest = {}, probe = false) => {
   const cwd = request.cwd ?? "";
   let opened: Promise<OpenSession> | undefined;
   let position = 0;
@@ -60,7 +62,8 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
     const session = await open();
     const raw: Exchange = await session.harness.request(index).catch((error) => exited(session, error));
     const before = index > 0 ? (await build(index - 1)).snapshot : undefined;
-    const request = await requestOf(scope, session, raw, { cwd, files, before });
+    const revealed = probe && index === 0 ? await reveal(session, raw) : [];
+    const request = await requestOf(scope, session, raw, { cwd, files, before, revealed });
     built.set(index, request);
     return request;
   };
@@ -70,6 +73,14 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
     const session = await open();
     await session.harness.say(position, said).catch((error) => exited(session, error));
     position++;
+  };
+
+  const reveal = async (session: OpenSession, first: Exchange): Promise<Segment[]> => {
+    const step = session.adapter.probe?.step(first);
+    if (!step) return [];
+    await answer(step);
+    const shown = await session.harness.request(position).catch((error) => exited(session, error));
+    return session.adapter.probe?.found(shown, session.harness.dirs.work) ?? [];
   };
 
   const calls = async (tool: string, input: Record<string, unknown> = {}) => {

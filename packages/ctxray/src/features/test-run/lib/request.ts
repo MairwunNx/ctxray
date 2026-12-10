@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { buildLoadout, STATIC_ADAPTERS, sandboxRefusal } from "#entities/harness/index.ts";
+import { buildLoadout, type Segment, STATIC_ADAPTERS, sandboxRefusal } from "#entities/harness/index.ts";
 import { exactSummary, type Piece } from "#entities/proxy/index.ts";
 import type { Exchange, LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { OpenSession } from "./capture.ts";
@@ -11,6 +11,7 @@ export type RequestContext = {
   cwd: string;
   files: readonly string[]; // read so far: L3 predicts for them
   before: LoadoutSnapshot | undefined; // the request before, for what this one added
+  revealed?: readonly Segment[]; // the deferred MCP schemas a probe made the harness send
 };
 
 // The provider's own count in place of the local one. A failure says why rather than pass an estimate off.
@@ -37,7 +38,7 @@ export const requestOf = async (
   scope: CellScope,
   session: OpenSession,
   raw: Exchange,
-  { cwd, files, before }: RequestContext,
+  { cwd, files, before, revealed }: RequestContext,
 ): Promise<CapturedRequest> => {
   // A sandbox that refused every command explains a skill that never loaded better than the check that misses it.
   const refusal = sandboxRefusal(raw.body);
@@ -58,6 +59,7 @@ export const requestOf = async (
     work: session.harness.dirs.work,
     first: raw.position === 0,
     aliases: session.harness.aliases,
+    ...(revealed && { revealed }),
   });
   const loadout = session.exact ? await withExact(built, session, raw, segments) : built;
   const hadRules = new Set(before?.rules.map((rule) => rule.path));
