@@ -44,6 +44,8 @@ export const FIXERS: Record<LintRule, Fixer | NoFix> = {
   "other-harness": DECISION,
   "harness-differences": fixHarnessDifferences,
   "builtin-command": DECISION,
+  // Codex permissions, hooks, and prompts name a server: the team picks its new name.
+  "mcp-name": DECISION,
   "shadowed-command": DECISION,
   "duplicate-skill": DECISION,
   secret: { manual: "secret" },

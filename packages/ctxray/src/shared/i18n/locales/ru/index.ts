@@ -248,6 +248,10 @@ export const ru: Catalog = {
   "lint.hookNotExecutable": "Хук запускает {script} напрямую, а файл не исполняемый: chmod +x {script}",
   "lint.mcpMissing": "MCP-сервер «{name}» запускает {script}, а такого файла нет",
   "lint.mcpNotExecutable": "MCP-сервер «{name}» запускает {script} напрямую, а файл не исполняемый: chmod +x {script}",
+  "lint.mcpNameInvalid":
+    "Codex не запустит MCP-сервер «{name}»: в имени допустимы только латинские буквы, цифры и символы _ - . : @ /",
+  "lint.mcpNameClash":
+    "Модель видит MCP-сервер «{name}» как {wire}: имя «{other}» Codex сводит к тому же, и оба получают хеш",
   "lint.utf16": "Файл в UTF-16, и {harness} отдаёт модели буквы с нулевыми байтами между ними: сохраните его в UTF-8",
   "lint.notUtf8": "Здесь файл не в UTF-8, и {harness} отдаёт модели символ-замену: сохраните его в UTF-8",
   "lint.shortDescription": "Описание «{name}» слишком короткое: модели не понять, когда брать этот скилл",

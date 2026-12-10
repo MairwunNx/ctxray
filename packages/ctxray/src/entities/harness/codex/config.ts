@@ -1,5 +1,6 @@
 import { type McpDeclaration, type Problem, problem } from "../inventory.ts";
 import type { Project } from "../project.ts";
+import { mcpNameProblems } from "./mcp-names.ts";
 
 export const CONFIG_PATH = ".codex/config.toml";
 const DEFAULT_BUDGET = 32 * 1024;
@@ -39,6 +40,7 @@ export const readCodexConfig = async (project: Project, problems: Problem[]): Pr
     }
     return { name, path: CONFIG_PATH, enabled: server["enabled"] !== false };
   });
+  problems.push(...mcpNameProblems(mcp, CONFIG_PATH, text ?? ""));
   const entries = Array.isArray(record(raw["skills"])["config"]) ? (record(raw["skills"])["config"] as unknown[]) : [];
   // When several entries match a skill, the last one wins.
   const disabledSkills = (name: string, absolutePath: string) => {

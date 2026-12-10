@@ -216,6 +216,10 @@ export const en = {
   "lint.mcpMissing": "MCP server “{name}” starts {script}, which doesn't exist",
   "lint.mcpNotExecutable":
     "MCP server “{name}” starts {script} directly, and the file isn't executable: chmod +x {script}",
+  "lint.mcpNameInvalid":
+    "Codex won't start MCP server “{name}”: a name takes only Latin letters, digits, and the characters _ - . : @ /",
+  "lint.mcpNameClash":
+    "The model sees MCP server “{name}” as {wire}: Codex turns “{other}” into the same name, so each gets a hash",
   "lint.utf16":
     "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",
   "lint.notUtf8":
