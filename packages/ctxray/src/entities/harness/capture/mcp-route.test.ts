@@ -58,7 +58,7 @@ describe("routeEntry", () => {
     ],
     ["args as null leave the server as written", { command: "bun", args: null }, { command: "bun", args: null }],
   ])("%s", async (_, entry, expected) => {
-    expect(await routeEntry(routing, "s", entry)).toEqual(expected);
+    expect(await routeEntry(routing, "s", entry, (text) => text)).toEqual(expected);
   });
 });
 

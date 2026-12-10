@@ -1,10 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { type Expand, expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { parseUserMcp, readUserMcp, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
+import { geminiDotenv } from "./dotenv.ts";
 
 // The npm package is one script that Node runs. A Gemini CLI from PATH is an executable of its own.
 export const geminiCommand = (binary: string, env: Record<string, string>) =>
@@ -12,7 +14,7 @@ export const geminiCommand = (binary: string, env: Record<string, string>) =>
 
 // Settings come from the folder the session starts in. The file belongs to the isolated copy, never to the user.
 // A file Gemini CLI can't read stays as it is: Gemini stops on it here as it would without ctxray.
-const wrapServers = async (context: LaunchContext) => {
+const wrapServers = async (context: LaunchContext, expand: Expand) => {
   const file = Bun.file(join(context.dirs.work, context.cwd, ".gemini", "settings.json"));
   if (!(await file.exists())) return;
   const settings = await file
@@ -21,7 +23,7 @@ const wrapServers = async (context: LaunchContext) => {
     .catch(() => undefined);
   if (settings === undefined) return;
   if (settings.mcpServers === undefined) return;
-  settings.mcpServers = await routeAll(context, settings.mcpServers);
+  settings.mcpServers = await routeAll(context, settings.mcpServers, expand);
   await Bun.write(file, JSON.stringify(settings, null, 2));
 };
 
@@ -30,6 +32,7 @@ const wrapServers = async (context: LaunchContext) => {
 const inheritUser = async (
   context: LaunchContext,
   geminiDir: string,
+  expand: Expand,
 ): Promise<{ mcpServers?: Record<string, McpEntry>; hooks?: unknown }> => {
   const { user } = context;
   if (!user) return {};
@@ -42,16 +45,22 @@ const inheritUser = async (
         .then((text) => parseUserMcp("gemini-cli", text))
         .catch(() => ({}))
     : {};
-  return { mcpServers: await routeAll(context, servers), ...(own["hooks"] !== undefined && { hooks: own["hooks"] }) };
+  return {
+    mcpServers: await routeAll(context, servers, expand),
+    ...(own["hooks"] !== undefined && { hooks: own["hooks"] }),
+  };
 };
 
 // The isolation recipe of ADR 0007: API-key auth against the proxy, no usage statistics, no telemetry, no
 // update checks, system settings pointed at files that don't exist, the copy trusted for this run only.
 export const launchGeminiCli = async (binary: string, context: LaunchContext) => {
-  if (!context.ownConfigOnly) await wrapServers(context);
+  // Gemini CLI fills in a url's variables from its environment and from the .env it finds.
+  const dotenv = await geminiDotenv(join(context.dirs.work, context.cwd), context.dirs.home);
+  const expand = expandFor("gemini-cli", { ...dotenv, ...context.env });
+  if (!context.ownConfigOnly) await wrapServers(context, expand);
   const geminiDir = join(context.dirs.home, ".gemini");
   await mkdir(geminiDir, { recursive: true });
-  const own = await inheritUser(context, geminiDir);
+  const own = await inheritUser(context, geminiDir, expand);
   const settings = {
     security: { auth: { selectedType: "gemini-api-key" } },
     privacy: { usageStatisticsEnabled: false },

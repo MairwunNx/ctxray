@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
@@ -14,7 +15,7 @@ const wrapServers = async (context: LaunchContext) => {
     const file = Bun.file(join(context.dirs.work, dir, ".cursor", "mcp.json"));
     if (!(await file.exists())) continue;
     const config = (await file.json()) as { mcpServers?: Record<string, McpEntry> };
-    config.mcpServers = await routeAll(context, config.mcpServers ?? {});
+    config.mcpServers = await routeAll(context, config.mcpServers ?? {}, expandFor("cursor-cli", context.env));
     await Bun.write(file, JSON.stringify(config, null, 2));
   }
 };
@@ -27,7 +28,10 @@ const inheritUser = async (context: LaunchContext) => {
   const { servers } = await readUserMcp("cursor-cli", user, { from: user.project, to: context.dirs.work });
   const dir = join(context.dirs.home, ".cursor");
   await mkdir(dir, { recursive: true });
-  await Bun.write(join(dir, "mcp.json"), JSON.stringify({ mcpServers: await routeAll(context, servers) }, null, 2));
+  await Bun.write(
+    join(dir, "mcp.json"),
+    JSON.stringify({ mcpServers: await routeAll(context, servers, expandFor("cursor-cli", context.env)) }, null, 2),
+  );
 };
 
 // Cursor CLI runs the project's hooks whatever its flags say (2026.11.19, with and without --trust): a run that

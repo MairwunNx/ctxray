@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
@@ -12,7 +13,7 @@ const wrapServers = async (context: LaunchContext) => {
   const file = Bun.file(join(context.dirs.work, ".mcp.json"));
   if (!(await file.exists())) return;
   const config = (await file.json()) as { mcpServers?: Record<string, McpEntry> };
-  config.mcpServers = await routeAll(context, config.mcpServers ?? {});
+  config.mcpServers = await routeAll(context, config.mcpServers ?? {}, expandFor("claude-code", context.env));
   await Bun.write(file, JSON.stringify(config, null, 2));
 };
 
@@ -25,10 +26,11 @@ const inheritUser = async (context: LaunchContext, configDir: string) => {
   await copyUserScope(claudeUserScope(user, configDir));
   const work = await realpath(context.dirs.work);
   const mcp = await readUserMcp("claude-code", user, { from: user.project, to: work });
+  const expand = expandFor("claude-code", context.env);
   const projects: Record<string, { mcpServers: Record<string, McpEntry> }> = {};
   for (const [path, servers] of Object.entries(mcp.projects))
-    projects[path] = { mcpServers: await routeAll(context, servers) };
-  const servers = await routeAll(context, mcp.servers);
+    projects[path] = { mcpServers: await routeAll(context, servers, expand) };
+  const servers = await routeAll(context, mcp.servers, expand);
   await Bun.write(join(configDir, ".claude.json"), JSON.stringify({ mcpServers: servers, projects }, null, 2));
   const settings = Bun.file(join(user.env["CLAUDE_CONFIG_DIR"] || join(user.home, ".claude"), "settings.json"));
   const hooks = (await settings.exists())

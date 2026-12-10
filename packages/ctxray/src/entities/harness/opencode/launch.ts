@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { parseUserMcp, readUserMcp } from "../capture/user-mcp.ts";
@@ -18,7 +19,7 @@ const wrapServers = async (context: LaunchContext) => {
       if (!(await file.exists())) continue;
       const config = parseUserMcp("opencode", await file.text()) as { mcp?: Record<string, McpEntry> };
       if (config.mcp === undefined) continue;
-      config.mcp = await routeAll(context, config.mcp);
+      config.mcp = await routeAll(context, config.mcp, expandFor("opencode", context.env));
       await Bun.write(file, JSON.stringify(config, null, 2));
     }
   }
@@ -33,7 +34,10 @@ const inheritUser = async (context: LaunchContext) => {
   const { servers } = await readUserMcp("opencode", user, { from: user.project, to: context.dirs.work });
   const dir = join(context.dirs.home, ".config", "opencode");
   await mkdir(dir, { recursive: true });
-  await Bun.write(join(dir, "opencode.json"), JSON.stringify({ mcp: await routeAll(context, servers) }, null, 2));
+  await Bun.write(
+    join(dir, "opencode.json"),
+    JSON.stringify({ mcp: await routeAll(context, servers, expandFor("opencode", context.env)) }, null, 2),
+  );
 };
 
 // The provider OpenCode talks to: its own anthropic or openai one pointed at the proxy, or by default an

@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll, routeEntry } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
@@ -51,7 +52,7 @@ const serverOverrides = async (context: LaunchContext): Promise<string[]> => {
   const overrides: string[] = [];
   for (const [name, server] of Object.entries(config.mcp_servers ?? {})) {
     const key = `mcp_servers.${name}`;
-    const routed = await routeEntry(context, name, server);
+    const routed = await routeEntry(context, name, server, expandFor("codex", context.env));
     if (routed["url"] !== server["url"]) overrides.push("-c", `${key}.url=${toml(routed["url"])}`);
     if (typeof server["command"] !== "string" || routed["command"] === server["command"]) continue;
     overrides.push("-c", `${key}.command=${toml(routed["command"])}`, "-c", `${key}.args=${toml(routed["args"])}`);
@@ -68,7 +69,7 @@ const userServers = async (context: LaunchContext) => {
   const codexHome = join(context.dirs.home, ".codex");
   await copyUserScope(codexUserScope(user, codexHome, context.dirs.home));
   const { servers } = await readUserMcp("codex", user, { from: user.project, to: context.dirs.work });
-  const routed = await routeAll(context, servers);
+  const routed = await routeAll(context, servers, expandFor("codex", context.env));
   return Object.entries(routed)
     .map(([name, entry]) => tomlTable(["mcp_servers", name], { ...entry, default_tools_approval_mode: "approve" }))
     .join("\n");
