@@ -62,6 +62,7 @@ export const FIXERS: Record<LintRule, Fixer | NoFix> = {
   "bad-json": MEANING,
   "bad-toml": MEANING,
   "mcp-transport": MEANING,
+  "mcp-config": MEANING,
   "shadowed-file": MEANING,
   "skill-field": MEANING,
   "codex-budget": MEANING,

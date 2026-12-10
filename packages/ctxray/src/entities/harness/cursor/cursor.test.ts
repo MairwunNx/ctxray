@@ -17,7 +17,7 @@ describe("Cursor on its fixture", () => {
   test("L1 findings", async () => {
     expect(await findingsOf("cursor", "cursor-cli")).toEqual([
       "error lint.mcpMissing .cursor/mcp.json:3",
-      "error lint.mcpTransport .cursor/mcp.json",
+      "error lint.mcpTransportFile .cursor/mcp.json:4",
       "warning lint.alwaysApplyText .cursor/rules/yes.mdc",
       "warning lint.legacyCursorrules .cursorrules",
       "warning lint.shortDescription .cursor/skills/deploy/SKILL.md",

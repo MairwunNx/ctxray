@@ -42,6 +42,7 @@ export const LINT_RULES = [
   "hook-script",
   "mcp-command",
   "mcp-name",
+  "mcp-config",
   "encoding",
   "short-description",
   "similar-descriptions",

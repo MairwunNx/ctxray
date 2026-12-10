@@ -189,6 +189,8 @@ export const ru: Catalog = {
   "lint.badJson": "Не валидный JSON: {message}",
   "lint.badToml": "Не валидный TOML, {harness} игнорирует файл: {message}",
   "lint.mcpTransport": "У MCP-сервера «{name}» нет ни command, ни url",
+  "lint.mcpTransportFile":
+    "У MCP-сервера «{name}» нет ни command, ни url, поэтому Cursor CLI не загрузит из этого файла ни одного сервера",
   "lint.empty": "Файл пустой, {harness} его пропускает",
   "lint.shadowed": "Codex читает вместо него {by}, по одному файлу на папку",
   "lint.skillField": "Во frontmatter нет {field}, {harness} пропускает скилл",
@@ -256,6 +258,13 @@ export const ru: Catalog = {
     "{harness} отдаёт модели инструменты MCP-серверов «{name}» и «{other}» под одним префиксом {wire}: из двух одноимённых инструментов модель получит один, и чей — меняется от запуска к запуску",
   "lint.mcpNameUnderscore":
     "В правилах прав Claude Code читает имя MCP-сервера «{name}» только до первого __: {wire} не разрешит его инструменты, а запрет {head} их заблокирует",
+  "lint.mcpConfigCursor":
+    "У MCP-сервера «{name}» поле {field} не {expected}, поэтому Cursor CLI не загрузит из этого файла ни одного сервера",
+  "lint.mcpConfigType":
+    "Claude Code не знает тип «{type}» MCP-сервера «{name}» и не запускает его: укажите stdio, http, sse или ws",
+  "lint.mcpConfigUrl":
+    "У MCP-сервера «{name}» есть url, но нет type, поэтому Claude Code считает его stdio-сервером и не запускает: укажите type http или sse",
+  "lint.mcpConfigKey": "Claude Code читает MCP-серверы только из mcpServers и не загрузит ни одного из servers",
   "lint.utf16": "Файл в UTF-16, и {harness} отдаёт модели буквы с нулевыми байтами между ними: сохраните его в UTF-8",
   "lint.notUtf8": "Здесь файл не в UTF-8, и {harness} отдаёт модели символ-замену: сохраните его в UTF-8",
   "lint.shortDescription": "Описание «{name}» слишком короткое: модели не понять, когда брать этот скилл",

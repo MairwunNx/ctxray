@@ -4,6 +4,7 @@ import { firstLine, listOf, splitFrontmatter, textOf } from "#shared/markdown/in
 import { type Fixer, lineEnding, NOTHING, writeText } from "../fix/model.ts";
 import type { Command, Instruction, Inventory, McpDeclaration, Problem, Skill } from "../inventory.ts";
 import { problem } from "../inventory.ts";
+import { cursorMcpProblems } from "../mcp-config.ts";
 import { type Project, readMatching } from "../project.ts";
 import { readSkillFiles } from "../skill-file.ts";
 import { cursorFrontmatter } from "./frontmatter.ts";
@@ -56,13 +57,9 @@ const findMcp = async (project: Project, problems: Problem[]): Promise<McpDeclar
       problems.push(problem("lint.badJson", "error", path, { message: error instanceof Error ? error.message : "" }));
       return [];
     }
-    return Object.entries(record(raw["mcpServers"])).map(([name, value]) => {
-      const server = record(value);
-      if (typeof server["command"] !== "string" && typeof server["url"] !== "string") {
-        problems.push(problem("lint.mcpTransport", "error", path, { name }));
-      }
-      return { name, path, enabled: true };
-    });
+    const servers = record(raw["mcpServers"]);
+    problems.push(...cursorMcpProblems(servers, { path, text, section: "mcpServers" }));
+    return Object.keys(servers).map((name) => ({ name, path, enabled: true }));
   });
 
 const findCommands = async (project: Project): Promise<Command[]> =>

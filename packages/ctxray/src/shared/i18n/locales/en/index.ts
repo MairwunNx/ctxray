@@ -158,6 +158,8 @@ export const en = {
   "lint.badJson": "Not valid JSON: {message}",
   "lint.badToml": "Not valid TOML, so {harness} ignores the file: {message}",
   "lint.mcpTransport": "MCP server “{name}” has neither command nor url",
+  "lint.mcpTransportFile":
+    "MCP server “{name}” has neither command nor url, so Cursor CLI loads no server from this file",
   "lint.empty": "The file is empty, so {harness} skips it",
   "lint.shadowed": "Codex reads {by} instead, one file per directory",
   "lint.skillField": "The frontmatter has no {field}, so {harness} skips the skill",
@@ -224,6 +226,13 @@ export const en = {
     "{harness} gives the model the tools of MCP servers “{name}” and “{other}” under one prefix, {wire}: of two tools with the same name the model gets one, and which server's changes from run to run",
   "lint.mcpNameUnderscore":
     "Claude Code reads MCP server “{name}” in a permission rule only up to the first __: {wire} doesn't allow its tools, and a deny rule for {head} blocks them",
+  "lint.mcpConfigCursor":
+    "In MCP server “{name}”, {field} isn't {expected}, so Cursor CLI loads no server from this file",
+  "lint.mcpConfigType":
+    "Claude Code doesn't know type “{type}” of MCP server “{name}” and doesn't start it: use stdio, http, sse, or ws",
+  "lint.mcpConfigUrl":
+    "MCP server “{name}” has a url but no type, so Claude Code takes it for a stdio server and doesn't start it: set type to http or sse",
+  "lint.mcpConfigKey": "Claude Code reads MCP servers only from mcpServers and loads none of those under servers",
   "lint.utf16":
     "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",
   "lint.notUtf8":

@@ -15,7 +15,7 @@ export type McpHarness = keyof typeof MCP_PREFIX;
 export type McpFile = { path: string; text: string; section: string };
 
 // The line of a server's key in a JSON config: the first one after the line that opens its section.
-const lineOf = ({ text, section }: McpFile, name: string) => {
+export const lineOf = ({ text, section }: McpFile, name: string) => {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.includes(JSON.stringify(section)));
   const key = JSON.stringify(name);
