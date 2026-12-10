@@ -3,11 +3,13 @@ import type { LaunchContext } from "./model.ts";
 // One MCP server as a harness config writes it. ctxray changes only how the harness reaches it.
 export type McpEntry = Record<string, unknown>;
 
-const strings = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
-
 // A local server starts behind the shim, a remote one goes through the proxy: either way ctxray hears every
 // message. Commands come split (`command` and `args`: Claude Code, Cursor, Gemini CLI, Codex) or as one array
 // (OpenCode). Remote ones carry `url`, or `httpUrl` in Gemini CLI.
+// The entry keeps its shape, so the harness takes or refuses it as it would without ctxray: args reach the shim
+// as written, a number among them included (Cursor CLI then loads no server of the file, Claude Code drops the
+// server, OpenCode the whole config). Args that aren't a list can't follow the shim's own, so that server starts
+// as written, and the harness judges it too.
 export const routeEntry = async (
   { shim, remote }: Pick<LaunchContext, "shim" | "remote">,
   name: string,
@@ -18,13 +20,13 @@ export const routeEntry = async (
     const url = entry[key];
     if (typeof url === "string") routed[key] = remote(name, url);
   }
-  const { command } = entry;
+  const { command, args } = entry;
   if (Array.isArray(command) && command.length > 0) {
-    routed["command"] = await shim(name, strings(command));
-  } else if (typeof command === "string") {
-    const [wrapped = command, ...args] = await shim(name, [command, ...strings(entry["args"])]);
+    routed["command"] = await shim(name, command);
+  } else if (typeof command === "string" && (args === undefined || Array.isArray(args))) {
+    const [wrapped = command, ...rest] = await shim(name, [command, ...(args ?? [])]);
     routed["command"] = wrapped;
-    routed["args"] = args;
+    routed["args"] = rest;
   }
   return routed;
 };

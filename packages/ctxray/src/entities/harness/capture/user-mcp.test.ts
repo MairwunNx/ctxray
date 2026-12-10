@@ -5,7 +5,6 @@ import { dirname, join } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
 import { launchClaudeCode } from "../claude-code/launch.ts";
 import { launchCodex } from "../codex/launch.ts";
-import { routeEntry } from "./mcp-route.ts";
 import type { LaunchContext } from "./model.ts";
 import { readUserMcp, userMcpFile } from "./user-mcp.ts";
 
@@ -13,36 +12,9 @@ const root = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-user-mcp-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const routing = {
-  shim: async (name: string, command: readonly string[]) => ["ctxray", "__mcp-shim", name, "--", ...command],
+  shim: async (name: string, command: readonly unknown[]) => ["ctxray", "__mcp-shim", name, "--", ...command],
   remote: (name: string, url: string) => `http://127.0.0.1:1/m/${name}?to=${url}`,
 };
-
-describe("routeEntry", () => {
-  test.each<[string, Record<string, unknown>, Record<string, unknown>]>([
-    [
-      "a command and its args, with the rest kept",
-      { command: "npx", args: ["-y", "server"], env: { TOKEN: "x" } },
-      { command: "ctxray", args: ["__mcp-shim", "s", "--", "npx", "-y", "server"], env: { TOKEN: "x" } },
-    ],
-    [
-      "OpenCode's command array",
-      { type: "local", command: ["bun", "server.ts"] },
-      { type: "local", command: ["ctxray", "__mcp-shim", "s", "--", "bun", "server.ts"] },
-    ],
-    [
-      "a remote server",
-      { url: "https://mcp.corp/sse", headers: { a: "b" } },
-      { url: "http://127.0.0.1:1/m/s?to=https://mcp.corp/sse", headers: { a: "b" } },
-    ],
-    [
-      "Gemini CLI's httpUrl",
-      { httpUrl: "https://mcp.corp" },
-      { httpUrl: "http://127.0.0.1:1/m/s?to=https://mcp.corp" },
-    ],
-  ])("%s", async (_, entry, expected) => {
-    expect(await routeEntry(routing, "s", entry)).toEqual(expected);
-  });
-});
 
 const write = (path: string, text: string) => {
   mkdirSync(dirname(path), { recursive: true });

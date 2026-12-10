@@ -13,7 +13,7 @@ export type LaunchContext = {
   baseUrl: string; // the proxy session
   env: Record<string, string>; // isolation: PATH, HOME, TMPDIR, the egress guard
   // The command line that runs an MCP server behind ctxray's shim, which logs it as `name`.
-  shim: (name: string, command: readonly string[]) => Promise<string[]>;
+  shim: (name: string, command: readonly unknown[]) => Promise<unknown[]>;
   // The URL that reaches an HTTP MCP server through ctxray, which logs it as `name`.
   remote: (name: string, url: string) => string;
   user: UserScope | undefined; // set with `userScope: "inherit"`: the user's own rules and skills join the run

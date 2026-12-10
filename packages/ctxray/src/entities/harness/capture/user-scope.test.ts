@@ -94,7 +94,7 @@ test("inherit copies Codex's AGENTS.md and ~/.agents skills, and keeps ctxray's 
 test("inherit gives Gemini CLI the user's GEMINI.md, MCP servers behind the shim, and hooks, never their auth", async () => {
   const context = {
     ...contextOf(true),
-    shim: async (name: string, command: readonly string[]) => ["shim", name, ...command],
+    shim: async (name: string, command: readonly unknown[]) => ["shim", name, ...command],
   };
   await launchGeminiCli("gemini", context);
   const gemini = join(context.dirs.home, ".gemini");

@@ -11,10 +11,15 @@ export const geminiCommand = (binary: string, env: Record<string, string>) =>
   binary.endsWith(".js") ? [Bun.which("node", { PATH: env["PATH"] ?? "" }) ?? "node", binary] : [binary];
 
 // Settings come from the folder the session starts in. The file belongs to the isolated copy, never to the user.
+// A file Gemini CLI can't read stays as it is: Gemini stops on it here as it would without ctxray.
 const wrapServers = async (context: LaunchContext) => {
   const file = Bun.file(join(context.dirs.work, context.cwd, ".gemini", "settings.json"));
   if (!(await file.exists())) return;
-  const settings = parseUserMcp("gemini-cli", await file.text()) as { mcpServers?: Record<string, McpEntry> };
+  const settings = await file
+    .text()
+    .then((text) => parseUserMcp("gemini-cli", text) as { mcpServers?: Record<string, McpEntry> })
+    .catch(() => undefined);
+  if (settings === undefined) return;
   if (settings.mcpServers === undefined) return;
   settings.mcpServers = await routeAll(context, settings.mcpServers);
   await Bun.write(file, JSON.stringify(settings, null, 2));
@@ -31,7 +36,12 @@ const inheritUser = async (
   await copyUserScope(geminiUserScope(user, geminiDir, context.dirs.home));
   const { servers } = await readUserMcp("gemini-cli", user, { from: user.project, to: context.dirs.work });
   const file = Bun.file(userMcpFile("gemini-cli", user));
-  const own = (await file.exists()) ? parseUserMcp("gemini-cli", await file.text().catch(() => "{}")) : {};
+  const own: Record<string, unknown> = (await file.exists())
+    ? await file
+        .text()
+        .then((text) => parseUserMcp("gemini-cli", text))
+        .catch(() => ({}))
+    : {};
   return { mcpServers: await routeAll(context, servers), ...(own["hooks"] !== undefined && { hooks: own["hooks"] }) };
 };
 

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
-import { routeAll } from "../capture/mcp-route.ts";
+import { type McpEntry, routeAll, routeEntry } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { codexUserScope, copyUserScope } from "../capture/user-scope.ts";
@@ -41,21 +41,20 @@ const configOf = (context: LaunchContext) =>
     ...(context.ownConfigOnly ? [] : [`[projects.${toml(context.dirs.work)}]`, 'trust_level = "trusted"', ""]),
   ].join("\n");
 
-type Server = { command?: string; args?: string[]; url?: string };
-
 // Project MCP servers run behind the shim. `-c` overrides beat the project file, which stays as it is.
-// Server names with a dot can't be overridden this way: Codex splits `-c` keys at dots.
-const serverOverrides = async ({ dirs, shim, remote }: LaunchContext): Promise<string[]> => {
-  const file = Bun.file(join(dirs.work, ".codex/config.toml"));
+// Server names with a dot can't be overridden this way: Codex splits `-c` keys at dots. A server routeEntry
+// leaves as written gets no override, so Codex refuses the file as it would without ctxray.
+const serverOverrides = async (context: LaunchContext): Promise<string[]> => {
+  const file = Bun.file(join(context.dirs.work, ".codex/config.toml"));
   if (!(await file.exists())) return [];
-  const servers = (Bun.TOML.parse(await file.text()) as { mcp_servers?: Record<string, Server> }).mcp_servers ?? {};
+  const config = Bun.TOML.parse(await file.text()) as { mcp_servers?: Record<string, McpEntry> };
   const overrides: string[] = [];
-  for (const [name, server] of Object.entries(servers)) {
+  for (const [name, server] of Object.entries(config.mcp_servers ?? {})) {
     const key = `mcp_servers.${name}`;
-    if (server.url !== undefined) overrides.push("-c", `${key}.url=${toml(remote(name, server.url))}`);
-    if (server.command === undefined) continue;
-    const [command, ...args] = await shim(name, [server.command, ...(server.args ?? [])]);
-    overrides.push("-c", `${key}.command=${toml(command)}`, "-c", `${key}.args=${toml(args)}`);
+    const routed = await routeEntry(context, name, server);
+    if (routed["url"] !== server["url"]) overrides.push("-c", `${key}.url=${toml(routed["url"])}`);
+    if (typeof server["command"] !== "string" || routed["command"] === server["command"]) continue;
+    overrides.push("-c", `${key}.command=${toml(routed["command"])}`, "-c", `${key}.args=${toml(routed["args"])}`);
     overrides.push("-c", `${key}.default_tools_approval_mode="approve"`);
   }
   return overrides;

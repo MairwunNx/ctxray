@@ -38,9 +38,17 @@ const KEYS: Record<HarnessId, string> = {
 // moved from the user's real project to the run's copy. Servers of other projects stay out.
 export type UserMcp = { servers: Record<string, McpEntry>; projects: Record<string, Record<string, McpEntry>> };
 
-// Gemini CLI and OpenCode allow comments in their JSON, the others take plain JSON, which JSONC covers too.
-export const parseUserMcp = (harness: HarnessId, text: string): Record<string, unknown> =>
-  record(harness === "codex" ? Bun.TOML.parse(text) : Bun.JSONC.parse(text));
+// Strings stay as they are, comments go: what strip-json-comments does before Gemini CLI's JSON.parse.
+const withoutComments = (text: string) =>
+  text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, string?: string) => string ?? " ");
+
+// Each harness's own reading: Gemini CLI takes comments but not a trailing comma, and stops on one (0.72.1).
+// OpenCode and Cursor CLI take both, which JSONC covers, and the others' plain JSON passes JSONC too.
+export const parseUserMcp = (harness: HarnessId, text: string): Record<string, unknown> => {
+  if (harness === "codex") return record(Bun.TOML.parse(text));
+  if (harness === "gemini-cli") return record(JSON.parse(withoutComments(text)));
+  return record(Bun.JSONC.parse(text));
+};
 
 export const readUserMcp = async (
   harness: HarnessId,

@@ -17,7 +17,7 @@ export type McpRouting = { self: readonly string[]; shimEnv: Pick<ShimConfig, "e
 export const routeMcp = (dirs: RunDirs, { self, shimEnv }: McpRouting, remoteMcp: RemoteMcp) => {
   const redactor = createRedactor(shimEnv.patterns.map(({ source, flags }) => new RegExp(source, flags)));
   const closers: (() => void)[] = [];
-  const shim = async (name: string, command: readonly string[]) => {
+  const shim = async (name: string, command: readonly unknown[]) => {
     const config = join(dirs.logs, `${name}.shim.json`);
     await Bun.write(config, JSON.stringify({ ...shimEnv, log: join(dirs.logs, `${name}.jsonl`) }));
     return [...self, "__mcp-shim", config, "--", ...command];
