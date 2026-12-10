@@ -7,6 +7,8 @@ test.each<[HarnessId, string, string, string]>([
   ["claude-code", "jira", "create_issue", "mcp__jira__create_issue"],
   ["claude-code", "my server", "get.issue", "mcp__my_server__get_issue"],
   ["codex", "jira", "create_issue", "mcp__jira__create_issue"],
+  ["codex", "my-docs", "find-page", "mcp__my_docs__find_page"],
+  ["codex", "my.docs", "get.page", "mcp__my_docs__get_page"],
   ["gemini-cli", "jira", "create_issue", "mcp_jira_create_issue"],
   ["gemini-cli", "a b", "x.y", "mcp_a_b_x.y"],
   ["gemini-cli", "s", "t".repeat(70), `mcp_s_${"t".repeat(24)}...${"t".repeat(30)}`],

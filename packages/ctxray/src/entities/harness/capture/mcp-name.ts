@@ -2,8 +2,13 @@
 // turn into `_`, and a name past the provider's length limit gets cut its own way.
 const safe = (name: string) => name.replace(/[^a-zA-Z0-9_-]/g, "_");
 
-// Claude Code and Codex: `mcp__jira__create_issue`.
+// Claude Code: `mcp__jira__create_issue`, a dash kept.
 export const doubleUnderscore = (server: string, tool: string) => `mcp__${safe(server)}__${safe(tool)}`;
+
+// Codex: `mcp__jira__create_issue` too, but a dash and every other character outside [a-zA-Z0-9_] turn into `_`,
+// in the server and in the tool: `my-docs`'s `find-page` is `find_page` in `mcp__my_docs` (0.174.0).
+const word = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_");
+export const codexName = (server: string, tool: string) => `mcp__${word(server)}__${word(tool)}`;
 
 // Cursor CLI: `mcp_jira_create_issue`, past 64 characters the first 57 and 7 hex digits of its SHA-256.
 export const cursorName = (server: string, tool: string) => {
