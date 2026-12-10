@@ -350,6 +350,12 @@ export const en = {
   "upstream.keys": "Key from",
   "capture.ended": "The session has ended: start another with startSession()",
   "capture.egress": "{harness} tried to reach {hosts} past ctxray",
+  "capture.mcpEmpty": "{harness} won't load {file}: the file is empty",
+  "capture.mcpComments": "{harness} won't load {file}: it holds comments, and {harness} reads plain JSON",
+  "capture.mcpComma": "{harness} won't load {file}: a comma ends a list or an object",
+  "capture.mcpSyntax": "{harness} won't load {file}: {message}",
+  "capture.mcpPartial":
+    "{file} isn't valid JSON: {message}. {harness} loads what it can make of it, and ctxray can't tell what that is",
   "activate.failed": "{subject} held in a share of {rate} of the runs [{low}–{high}, 95% CI]",
   "activate.inconclusive":
     "{subject} held in a share of {rate} of the runs [{low}–{high}, 95% CI]: too few samples to tell",

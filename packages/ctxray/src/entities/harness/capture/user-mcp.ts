@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
+import { readMcpConfig } from "./mcp-file.ts";
 import type { McpEntry } from "./mcp-route.ts";
 import type { UserScope } from "./user-scope.ts";
 
@@ -38,31 +39,19 @@ const KEYS: Record<HarnessId, string> = {
 // moved from the user's real project to the run's copy. Servers of other projects stay out.
 export type UserMcp = { servers: Record<string, McpEntry>; projects: Record<string, Record<string, McpEntry>> };
 
-// Strings stay as they are, comments go: what strip-json-comments does before Gemini CLI's JSON.parse.
-const withoutComments = (text: string) =>
-  text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, string?: string) => string ?? " ");
-
-// Each harness's own reading: Gemini CLI takes comments but not a trailing comma, and stops on one (0.72.1).
-// OpenCode and Cursor CLI take both, which JSONC covers, and the others' plain JSON passes JSONC too.
-export const parseUserMcp = (harness: HarnessId, text: string): Record<string, unknown> => {
-  if (harness === "codex") return record(Bun.TOML.parse(text));
-  if (harness === "gemini-cli") return record(JSON.parse(withoutComments(text)));
-  return record(Bun.JSONC.parse(text));
-};
+// The user's file as a message names it: `~/.claude.json`, not the path to their home.
+export const shownPath = (path: string, home: string) =>
+  home !== "" && path.startsWith(home + sep) ? `~${path.slice(home.length)}` : path;
 
 export const readUserMcp = async (
   harness: HarnessId,
   scope: UserScope,
   copy: { from: string; to: string }, // the user's project root and the run's copy of it
 ): Promise<UserMcp> => {
-  const file = Bun.file(userMcpFile(harness, scope));
-  if (!(await file.exists())) return { servers: {}, projects: {} };
-  let raw: Record<string, unknown>;
-  try {
-    raw = parseUserMcp(harness, await file.text());
-  } catch {
-    return { servers: {}, projects: {} }; // the harness itself would refuse the file too
-  }
+  // A file the harness won't load stops the run: Claude Code, Codex, and Gemini CLI stop on it themselves.
+  const path = userMcpFile(harness, scope);
+  const raw = await readMcpConfig(harness, path, shownPath(path, scope.home));
+  if (raw === undefined) return { servers: {}, projects: {} };
   const projects: UserMcp["projects"] = {};
   if (harness === "claude-code") {
     const root = await realpath(copy.from).catch(() => copy.from);

@@ -390,6 +390,12 @@ export const ru: Catalog = {
   "upstream.keys": "Ключ из",
   "capture.ended": "Сессия уже закончилась: начните новую через startSession()",
   "capture.egress": "{harness} пытался выйти в сеть мимо ctxray: {hosts}",
+  "capture.mcpEmpty": "{harness} не загрузит {file}: файл пуст",
+  "capture.mcpComments": "{harness} не загрузит {file}: в нём комментарии, а {harness} читает чистый JSON",
+  "capture.mcpComma": "{harness} не загрузит {file}: список или объект кончается запятой",
+  "capture.mcpSyntax": "{harness} не загрузит {file}: {message}",
+  "capture.mcpPartial":
+    "{file} — не валидный JSON: {message}. {harness} загрузит то, что сумеет из него разобрать, а что именно — ctxray не знает",
   "activate.failed": "{subject} выполнилось в доле прогонов {rate} [{low}–{high}, ДИ 95 %]",
   "activate.inconclusive":
     "{subject} выполнилось в доле прогонов {rate} [{low}–{high}, ДИ 95 %]: сэмплов пока мало, чтобы судить",

@@ -2,10 +2,12 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { type Expand, expandFor } from "../capture/mcp-env.ts";
+import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
-import { parseUserMcp, readUserMcp, userMcpFile } from "../capture/user-mcp.ts";
+import { readUserMcp, shownPath, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
+import { joinPath } from "../project.ts";
 import { geminiDotenv } from "./dotenv.ts";
 
 // The npm package is one script that Node runs. A Gemini CLI from PATH is an executable of its own.
@@ -13,18 +15,15 @@ export const geminiCommand = (binary: string, env: Record<string, string>) =>
   binary.endsWith(".js") ? [Bun.which("node", { PATH: env["PATH"] ?? "" }) ?? "node", binary] : [binary];
 
 // Settings come from the folder the session starts in. The file belongs to the isolated copy, never to the user.
-// A file Gemini CLI can't read stays as it is: Gemini stops on it here as it would without ctxray.
+// A file Gemini CLI can't read stops the run, as it stops Gemini.
 const wrapServers = async (context: LaunchContext, expand: Expand) => {
-  const file = Bun.file(join(context.dirs.work, context.cwd, ".gemini", "settings.json"));
-  if (!(await file.exists())) return;
-  const settings = await file
-    .text()
-    .then((text) => parseUserMcp("gemini-cli", text) as { mcpServers?: Record<string, McpEntry> })
-    .catch(() => undefined);
-  if (settings === undefined) return;
-  if (settings.mcpServers === undefined) return;
+  const path = joinPath(context.cwd, ".gemini/settings.json");
+  const settings = (await readMcpConfig("gemini-cli", join(context.dirs.work, path), path)) as
+    | { mcpServers?: Record<string, McpEntry> }
+    | undefined;
+  if (settings?.mcpServers === undefined) return;
   settings.mcpServers = await routeAll(context, settings.mcpServers, expand);
-  await Bun.write(file, JSON.stringify(settings, null, 2));
+  await Bun.write(join(context.dirs.work, path), JSON.stringify(settings, null, 2));
 };
 
 // userScope inherit: the user's GEMINI.md, skills, commands, and subagents, their MCP servers behind ctxray,
@@ -38,13 +37,8 @@ const inheritUser = async (
   if (!user) return {};
   await copyUserScope(geminiUserScope(user, geminiDir, context.dirs.home));
   const { servers } = await readUserMcp("gemini-cli", user, { from: user.project, to: context.dirs.work });
-  const file = Bun.file(userMcpFile("gemini-cli", user));
-  const own: Record<string, unknown> = (await file.exists())
-    ? await file
-        .text()
-        .then((text) => parseUserMcp("gemini-cli", text))
-        .catch(() => ({}))
-    : {};
+  const path = userMcpFile("gemini-cli", user);
+  const own = (await readMcpConfig("gemini-cli", path, shownPath(path, user.home))) ?? {};
   return {
     mcpServers: await routeAll(context, servers, expand),
     ...(own["hooks"] !== undefined && { hooks: own["hooks"] }),

@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
+import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll, routeEntry } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
@@ -46,11 +47,12 @@ const configOf = (context: LaunchContext) =>
 // Server names with a dot can't be overridden this way: Codex splits `-c` keys at dots. A server routeEntry
 // leaves as written gets no override, so Codex refuses the file as it would without ctxray.
 const serverOverrides = async (context: LaunchContext): Promise<string[]> => {
-  const file = Bun.file(join(context.dirs.work, ".codex/config.toml"));
-  if (!(await file.exists())) return [];
-  const config = Bun.TOML.parse(await file.text()) as { mcp_servers?: Record<string, McpEntry> };
+  const path = ".codex/config.toml";
+  const config = (await readMcpConfig("codex", join(context.dirs.work, path), path)) as
+    | { mcp_servers?: Record<string, McpEntry> }
+    | undefined;
   const overrides: string[] = [];
-  for (const [name, server] of Object.entries(config.mcp_servers ?? {})) {
+  for (const [name, server] of Object.entries(config?.mcp_servers ?? {})) {
     const key = `mcp_servers.${name}`;
     const routed = await routeEntry(context, name, server, expandFor("codex", context.env));
     if (routed["url"] !== server["url"]) overrides.push("-c", `${key}.url=${toml(routed["url"])}`);

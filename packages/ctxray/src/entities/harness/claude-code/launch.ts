@@ -2,19 +2,22 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
+import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { claudeUserScope, copyUserScope } from "../capture/user-scope.ts";
 
 // Project MCP servers run behind the shim, remote ones behind the proxy. The file belongs to the isolated
-// copy, never to the user.
+// copy, never to the user. Claude Code reads plain JSON and drops a file with comments without a word (2.1.337).
 const wrapServers = async (context: LaunchContext) => {
-  const file = Bun.file(join(context.dirs.work, ".mcp.json"));
-  if (!(await file.exists())) return;
-  const config = (await file.json()) as { mcpServers?: Record<string, McpEntry> };
-  config.mcpServers = await routeAll(context, config.mcpServers ?? {}, expandFor("claude-code", context.env));
-  await Bun.write(file, JSON.stringify(config, null, 2));
+  const path = join(context.dirs.work, ".mcp.json");
+  const config = (await readMcpConfig("claude-code", path, ".mcp.json")) as
+    | { mcpServers?: Record<string, McpEntry> }
+    | undefined;
+  if (config?.mcpServers === undefined) return;
+  config.mcpServers = await routeAll(context, config.mcpServers, expandFor("claude-code", context.env));
+  await Bun.write(path, JSON.stringify(config, null, 2));
 };
 
 // userScope inherit: the user's MCP servers, for every project and for this one, go into the run's

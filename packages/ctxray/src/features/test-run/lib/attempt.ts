@@ -1,4 +1,4 @@
-import type { Finding, Problem } from "#entities/harness/index.ts";
+import { type Finding, McpConfigFailure, type Problem } from "#entities/harness/index.ts";
 import type { TestStatus } from "#shared/contract/index.ts";
 import type { MessageKey, Params } from "#shared/i18n/index.ts";
 import { CheckFailure, type FailureLine, Inconclusive } from "./failure.ts";
@@ -29,6 +29,7 @@ const messageOf = (error: Error) => {
 export const toFailure = (error: unknown): Failure => {
   if (error instanceof Error && "failure" in error) return (error as Error & { failure: Failure }).failure;
   if (error instanceof CheckFailure) return { kind: "check", key: error.key, params: error.params, lines: error.lines };
+  if (error instanceof McpConfigFailure) return { kind: "check", key: error.key, params: error.params, lines: [] };
   if (error instanceof Error) return { kind: "error", message: messageOf(error), where: whereOf(error) };
   return { kind: "error", message: String(error), where: undefined };
 };

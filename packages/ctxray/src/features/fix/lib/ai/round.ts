@@ -2,12 +2,14 @@ import { join } from "node:path";
 import {
   type CaptureAdapter,
   type Inventory,
+  McpConfigFailure,
   type ProjectCopy,
   startSession,
   type UserScope,
 } from "#entities/harness/index.ts";
 import { startEgressGuard, type startProxy } from "#entities/proxy/index.ts";
 import type { Backend } from "./backend.ts";
+import { AiFailure } from "./failure.ts";
 import type { Prompt } from "./prompt.ts";
 
 const both = (name: string, value: string) => ({ [name]: value, [name.toLowerCase()]: value });
@@ -96,7 +98,7 @@ export const runRound = async (
   }).catch(async (error: unknown) => {
     prefix.close();
     await guard.stop();
-    throw error;
+    throw error instanceof McpConfigFailure ? new AiFailure(error.key, error.params) : error;
   });
   let timer: Timer | undefined;
   const timeout = new Promise<"timeout">((resolve) => {

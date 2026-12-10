@@ -2,9 +2,10 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
+import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
-import { parseUserMcp, readUserMcp } from "../capture/user-mcp.ts";
+import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, opencodeUserScope } from "../capture/user-scope.ts";
 import { chainTo, joinPath } from "../project.ts";
 
@@ -15,12 +16,13 @@ export const CONFIG_NAMES = ["opencode.json", "opencode.jsonc", ".opencode/openc
 const wrapServers = async (context: LaunchContext) => {
   for (const dir of chainTo(context.cwd)) {
     for (const name of CONFIG_NAMES) {
-      const file = Bun.file(join(context.dirs.work, joinPath(dir, name)));
-      if (!(await file.exists())) continue;
-      const config = parseUserMcp("opencode", await file.text()) as { mcp?: Record<string, McpEntry> };
-      if (config.mcp === undefined) continue;
+      const path = joinPath(dir, name);
+      const config = (await readMcpConfig("opencode", join(context.dirs.work, path), path)) as
+        | { mcp?: Record<string, McpEntry> }
+        | undefined;
+      if (config?.mcp === undefined) continue;
       config.mcp = await routeAll(context, config.mcp, expandFor("opencode", context.env));
-      await Bun.write(file, JSON.stringify(config, null, 2));
+      await Bun.write(join(context.dirs.work, path), JSON.stringify(config, null, 2));
     }
   }
 };

@@ -4,6 +4,7 @@ export { canariesIn } from "./capture/canary.ts";
 export { canaryFiles, createCopy, type ProjectCopy } from "./capture/copy.ts";
 export { buildLoadout, type LoadoutInput } from "./capture/loadout.ts";
 export type { McpRouting, RemoteMcp } from "./capture/mcp.ts";
+export { McpConfigFailure } from "./capture/mcp-file.ts";
 export type { CaptureAdapter, Intent, Segment } from "./capture/model.ts";
 export { type OwnScope, ownScope } from "./capture/own-scope.ts";
 export { sandboxRefusal } from "./capture/sandbox.ts";
@@ -15,7 +16,7 @@ export {
   type SessionResult,
   startSession,
 } from "./capture/session.ts";
-export { parseUserMcp, userMcpFile } from "./capture/user-mcp.ts";
+export { userMcpFile } from "./capture/user-mcp.ts";
 export type { UserScope } from "./capture/user-scope.ts";
 export { filesOfRequest, readTranscript, type Transcript } from "./claude-code/transcript.ts";
 export { CURSOR_HOOKS } from "./cursor/launch.ts";

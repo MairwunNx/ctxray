@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { launchCodex } from "../codex/launch.ts";
 import { launchCursorCli } from "../cursor/launch.ts";
-import { launchGeminiCli } from "../gemini-cli/launch.ts";
 import { cursorMcpProblems } from "../mcp-config.ts";
 import { routeEntry } from "./mcp-route.ts";
 import type { LaunchContext } from "./model.ts";
-import { parseUserMcp } from "./user-mcp.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ctxray-mcp-route-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -105,22 +103,4 @@ test.each<[string, string, string[]]>([
   const keys = command.filter((part) => /^mcp_servers\.\w+\.args=/.test(part));
   expect(keys.map((part) => part.split(".")[1])).toEqual(overridden);
   if (overridden.includes("bad")) expect(keys[1]).toEndWith('"bad.ts",1]');
-});
-
-describe("Gemini CLI's settings", () => {
-  test.each<[string, string, boolean]>([
-    ["comments", '{\n  // note\n  "a": "x // y", /* z */ "b": 1\n}', true],
-    ["a trailing comma", '{"mcpServers": {"s": {"command": "x",}}}', false],
-  ])("%s", (_, text, read) => {
-    const parse = () => parseUserMcp("gemini-cli", text);
-    if (read) expect(parse()).toEqual({ a: "x // y", b: 1 });
-    else expect(parse).toThrow();
-  });
-
-  test("a file Gemini CLI stops on stays as written", async () => {
-    const text = '{"mcpServers": {"s": {"command": "x", "args": ["a",]}}}';
-    const context = contextOf({ ".gemini/settings.json": text });
-    await launchGeminiCli("gemini", context);
-    expect(readFileSync(join(context.dirs.work, ".gemini/settings.json"), "utf8")).toBe(text);
-  });
 });

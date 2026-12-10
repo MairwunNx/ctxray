@@ -57,10 +57,17 @@ describe("the user's MCP servers of every harness", () => {
     expect(Object.keys(projects)).toEqual(["/run/work", "/run/work/app"]);
   });
 
-  test("a file the harness couldn't parse either gives nothing", async () => {
-    write(join(root, "broken", ".cursor", "mcp.json"), "{");
+  test("a file the harness won't load stops the run and names the file from the home", async () => {
+    write(join(root, "broken", ".claude.json"), '{\n  // mine\n  "mcpServers": {}\n}');
     const broken = { home: join(root, "broken"), env: {}, project: scope.project };
-    expect(await readUserMcp("cursor-cli", broken, { from: "", to: "" })).toEqual({ servers: {}, projects: {} });
+    const read = readUserMcp("claude-code", broken, { from: "", to: "" });
+    await expect(read).rejects.toMatchObject({ key: "capture.mcpComments", params: { file: "~/.claude.json" } });
+  });
+
+  test("a blank file Cursor CLI takes as no servers gives nothing", async () => {
+    write(join(root, "blank", ".cursor", "mcp.json"), " \n");
+    const blank = { home: join(root, "blank"), env: {}, project: scope.project };
+    expect(await readUserMcp("cursor-cli", blank, { from: "", to: "" })).toEqual({ servers: {}, projects: {} });
   });
 });
 

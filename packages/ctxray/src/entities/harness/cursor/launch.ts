@@ -2,21 +2,25 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
+import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, cursorUserScope } from "../capture/user-scope.ts";
-import { chainTo } from "../project.ts";
+import { chainTo, joinPath } from "../project.ts";
 
 // Project MCP servers run behind the shim, remote ones behind the proxy. Cursor finds a .cursor/mcp.json in the
 // cwd or any folder above it up to the root, so each of them in the isolated copy gets its servers routed.
+// Cursor reads the file as JSONC: comments and trailing commas pass.
 const wrapServers = async (context: LaunchContext) => {
   for (const dir of chainTo(context.cwd)) {
-    const file = Bun.file(join(context.dirs.work, dir, ".cursor", "mcp.json"));
-    if (!(await file.exists())) continue;
-    const config = (await file.json()) as { mcpServers?: Record<string, McpEntry> };
-    config.mcpServers = await routeAll(context, config.mcpServers ?? {}, expandFor("cursor-cli", context.env));
-    await Bun.write(file, JSON.stringify(config, null, 2));
+    const path = joinPath(dir, ".cursor/mcp.json");
+    const config = (await readMcpConfig("cursor-cli", join(context.dirs.work, path), path)) as
+      | { mcpServers?: Record<string, McpEntry> }
+      | undefined;
+    if (config?.mcpServers === undefined) continue;
+    config.mcpServers = await routeAll(context, config.mcpServers, expandFor("cursor-cli", context.env));
+    await Bun.write(join(context.dirs.work, path), JSON.stringify(config, null, 2));
   }
 };
 
