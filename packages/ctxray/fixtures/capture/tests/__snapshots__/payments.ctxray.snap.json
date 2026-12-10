@@ -220,11 +220,23 @@
       }
     },
     "skills": {
-      "android-build": "app/.claude/skills/android-build/SKILL.md",
+      "android-build": [
+        "app/.agents/skills/android-build/SKILL.md",
+        "app/.claude/skills/android-build/SKILL.md"
+      ],
       "customize-opencode": "builtin",
-      "payouts": ".agents/skills/payouts/SKILL.md",
-      "refunds": ".agents/skills/refunds/SKILL.md",
-      "release": ".agents/skills/release/SKILL.md"
+      "payouts": [
+        ".agents/skills/payouts/SKILL.md",
+        ".claude/skills/payouts/SKILL.md"
+      ],
+      "refunds": [
+        ".agents/skills/refunds/SKILL.md",
+        ".claude/skills/refunds/SKILL.md"
+      ],
+      "release": [
+        ".agents/skills/release/SKILL.md",
+        ".claude/skills/release/SKILL.md"
+      ]
     },
     "loaded": [],
     "mcp": {

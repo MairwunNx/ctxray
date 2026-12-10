@@ -44,13 +44,21 @@ export type CapturedRequest = CapturedLoadout & {
 };
 export type Step = CapturedRequest;
 
+// Of the skills L3 marks `oneOf`, the harness lists one, and chance picks which. The snapshot keeps every copy,
+// so another pick matches it, and a path outside the copies still differs.
+export const skillPathOf = ({ name, path, builtin }: SkillEntry, predicted: StaticLoadout | undefined) => {
+  if (builtin) return "builtin";
+  const copies = (predicted?.skills.listed ?? [])
+    .filter((one) => one.oneOf && one.name === name)
+    .map((one) => one.path);
+  return copies.includes(path) ? copies.toSorted() : path;
+};
+
 // Names only: tokens move with the date, the paths, and git status in the payload, the names don't.
-const snapshotOfCapture = (loadout: LoadoutSnapshot) => ({
+const snapshotOfCapture = (loadout: LoadoutSnapshot, predicted?: StaticLoadout) => ({
   system: loadout.system.map((section) => section.id),
   rules: Object.fromEntries(loadout.rules.map(({ path, activation, reason }) => [path, { activation, reason }])),
-  skills: Object.fromEntries(
-    loadout.skills.listed.map(({ name, path, builtin }) => [name, builtin ? "builtin" : path]),
-  ),
+  skills: Object.fromEntries(loadout.skills.listed.map((skill) => [skill.name, skillPathOf(skill, predicted)])),
   loaded: loadout.skills.loaded.map(({ name }) => name),
   mcp: Object.fromEntries(
     loadout.mcp.servers.map(({ name }) => [
@@ -131,7 +139,11 @@ export const toStep = (
   });
   attachContents(step.added, { ...contents, diff: true });
   attachContents(step, contentsOfLoadout(withoutOwn(extra.snapshot)));
-  return attachSnapshot(step, snapshotOfCapture(withoutOwn(extra.snapshot)), captureVariant(extra.snapshot));
+  return attachSnapshot(
+    step,
+    snapshotOfCapture(withoutOwn(extra.snapshot), extra.predicted),
+    captureVariant(extra.snapshot),
+  );
 };
 
 export const isRequest = (value: unknown): value is CapturedRequest =>
