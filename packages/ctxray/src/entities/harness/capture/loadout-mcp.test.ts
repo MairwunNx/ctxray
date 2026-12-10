@@ -29,6 +29,19 @@ test.each<[string, Segment[] | undefined, Record<string, [boolean, number]>]>([
   expect(seen).toEqual(expected);
 });
 
+// Codex sends `my-docs` as `mcp__my_docs`: one server, under the name the shim heard.
+test.each<[string, string]>([
+  ["the name as it is", "my-docs"],
+  ["the name the model calls", "my_docs"],
+])("a deferred tool named by %s", (_, wire) => {
+  const shim = { "my-docs": { tools: [{ name: "find", inputSchema: {} }] } } as unknown as Record<string, ServerRecord>;
+  const revealed: Segment[] = [{ component: "mcp", id: `${wire}/find`, text: "z".repeat(50), deferred: true }];
+  const segments: Segment[] = [{ component: "mcp", id: wire, text: `- mcp__${wire}`, deferred: true }];
+  const { servers: found, tools } = mcpOf({ segments, servers: shim, revealed } as unknown as LoadoutInput, count);
+  expect(found.map((server) => server.name)).toEqual(["my-docs"]);
+  expect(tools.map((tool) => [tool.server, tool.name, tool.tokens])).toEqual([["my-docs", "find", 50]]);
+});
+
 test("a server costs its probed schemas and its instructions", () => {
   expect(mcp([probed]).byMcpServer).toEqual({ jira: 300 + "Tickets.".length });
 });
