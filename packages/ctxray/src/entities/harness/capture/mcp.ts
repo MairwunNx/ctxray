@@ -14,13 +14,21 @@ export type McpRouting = { self: readonly string[]; shimEnv: Pick<ShimConfig, "e
 
 // Puts every MCP server of a run behind ctxray: stdio ones behind the shim, HTTP ones behind the proxy. Both
 // write the same log, `<logs>/<server>.jsonl`, so one reader serves both.
+// `hide` comes once routing knows the user's variables the run passes on, before the harness starts: the shim
+// gets their names and reads the values from its environment, the proxy's log gets the values.
 export const routeMcp = (dirs: RunDirs, { self, shimEnv }: McpRouting, remoteMcp: RemoteMcp) => {
-  const redactor = createRedactor(shimEnv.patterns.map(({ source, flags }) => new RegExp(source, flags)));
+  const patterns = shimEnv.patterns.map(({ source, flags }) => new RegExp(source, flags));
+  let redactor = createRedactor(patterns);
   const closers: (() => void)[] = [];
+  const shims: string[] = [];
+  const writeShim = (name: string, hide: readonly string[]) => {
+    const config: ShimConfig = { ...shimEnv, log: join(dirs.logs, `${name}.jsonl`), hide: [...hide] };
+    return Bun.write(join(dirs.logs, `${name}.shim.json`), JSON.stringify(config));
+  };
   const shim = async (name: string, command: readonly unknown[]) => {
-    const config = join(dirs.logs, `${name}.shim.json`);
-    await Bun.write(config, JSON.stringify({ ...shimEnv, log: join(dirs.logs, `${name}.jsonl`) }));
-    return [...self, "__mcp-shim", config, "--", ...command];
+    shims.push(name);
+    await writeShim(name, []);
+    return [...self, "__mcp-shim", join(dirs.logs, `${name}.shim.json`), "--", ...command];
   };
   const remote = (name: string, url: string) => {
     const opened = remoteMcp(url, ({ from, message }) => {
@@ -30,8 +38,12 @@ export const routeMcp = (dirs: RunDirs, { self, shimEnv }: McpRouting, remoteMcp
     closers.push(opened.close);
     return opened.url;
   };
+  const hide = async (variables: Readonly<Record<string, string>>) => {
+    redactor = createRedactor(patterns, Object.values(variables));
+    await Promise.all(shims.map((name) => writeShim(name, Object.keys(variables))));
+  };
   const close = () => {
     for (const closer of closers) closer();
   };
-  return { shim, remote, close };
+  return { shim, remote, hide, close };
 };

@@ -7,6 +7,8 @@ export type ShimConfig = {
   env: Record<string, string>; // set for the server, like the user's own proxy
   unset: string[]; // removed for the server, like the egress guard the harness runs behind
   patterns: { source: string; flags: string }[]; // the config's redaction patterns
+  // Variables whose values never reach the log, by name: the values stay in the environment, out of the file.
+  hide?: string[];
 };
 
 export type ShimLine = { at: number; from: "client" | "server"; message: unknown };
@@ -38,7 +40,11 @@ export const runMcpShim = async (args: readonly string[]): Promise<number> => {
     return 2;
   }
   const config = (await Bun.file(configFile).json()) as ShimConfig;
-  const redactor = createRedactor(config.patterns.map(({ source, flags }) => new RegExp(source, flags)));
+  const hidden = (config.hide ?? []).flatMap((name) => process.env[name] ?? []);
+  const redactor = createRedactor(
+    config.patterns.map(({ source, flags }) => new RegExp(source, flags)),
+    hidden,
+  );
   const log = (from: ShimLine["from"]) =>
     lines((line) => {
       let message: unknown;

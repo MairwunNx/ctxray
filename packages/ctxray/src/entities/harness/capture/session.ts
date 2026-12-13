@@ -2,10 +2,12 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Exchange, Step } from "#shared/contract/index.ts";
 import { readShimLog, type ServerRecord } from "#shared/mcp-shim/index.ts";
+import { hideValues } from "#shared/redact/index.ts";
 import type { Inventory } from "../inventory.ts";
 import { isolate, type ProjectCopy, type RunDirs, settleCopy } from "./isolate.ts";
 import { type McpRouting, type RemoteMcp, routeMcp } from "./mcp.ts";
-import type { CaptureAdapter, Intent } from "./model.ts";
+import type { CaptureAdapter, Intent, Shell } from "./model.ts";
+import { readOutput } from "./output.ts";
 import { ownsGroup, watchGroup } from "./process-group.ts";
 import { sandboxed } from "./sandbox.ts";
 import { changedSince, stampTree } from "./tree-stamps.ts";
@@ -35,6 +37,8 @@ export type SessionOptions = {
   remoteMcp: RemoteMcp;
   timeout: number; // milliseconds a harness may take for one turn
   user?: UserScope | undefined; // `userScope: "inherit"`, or the run's own scope
+  shell?: Shell | undefined; // where the user's variables an MCP entry names come from (TASK-43)
+  onHidden?: (values: readonly string[]) => void; // their values, before the harness starts: traces hide them
   system?: string | undefined; // `ctxray fix --ai`: instructions on top of the harness's system prompt
   ownConfigOnly?: boolean | undefined; // `ctxray fix --ai`: the project's MCP servers and hooks stay out
   onDirs?: (dirs: RunDirs) => void; // the session's folders, before the harness starts
@@ -85,7 +89,8 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     XDG_STATE_HOME: join(dirs.home, ".local", "state"),
   };
   const version = await adapter.version(options.binary, env);
-  const { shim, remote, close: closeRemotes } = routeMcp(dirs, options.mcp, options.remoteMcp);
+  const routing = routeMcp(dirs, options.mcp, options.remoteMcp);
+  const { shim, remote } = routing;
   const context = {
     dirs,
     cwd: options.cwd,
@@ -97,10 +102,16 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     shim,
     remote,
     user: options.user,
+    shell: options.shell,
     system: options.system,
     ownConfigOnly: options.ownConfigOnly,
   };
   const launch = await adapter.launch(options.binary, context, options.inventory);
+  // The user's variables the MCP entries name reach the harness under ctxray's own, and nowhere in clear text.
+  const forwarded = launch.forwarded ?? {};
+  await routing.hide(forwarded);
+  options.onHidden?.(Object.values(forwarded));
+  const hide = hideValues(Object.values(forwarded));
   await settleCopy(dirs);
   // What the agent changes is what differs from here: the copy as the harness found it.
   const before = await stampTree(dirs.work);
@@ -108,7 +119,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     (launch.sandboxesItself ?? adapter.sandboxesItself) ? launch.command : sandboxed(launch.command, dirs.root);
   const child = Bun.spawn(command, {
     cwd: join(dirs.work, options.cwd),
-    env: launch.env,
+    env: { ...forwarded, ...launch.env },
     // OpenCode takes the prompt on stdin: its argv quoting changes the text (ADR 0008).
     stdin: launch.stdin === undefined ? "ignore" : new Blob([launch.stdin]),
     stdout: "pipe",
@@ -116,31 +127,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     detached: ownsGroup,
   });
   const endGroup = watchGroup(child);
-  // Headless harnesses print JSON events, one per line: Claude Code's stream-json, Codex's --json.
-  const lines: string[] = [];
-  const events: unknown[] = [];
-  const reading = (async () => {
-    const decoder = new TextDecoder();
-    let rest = "";
-    for await (const chunk of child.stdout) {
-      rest += decoder.decode(chunk, { stream: true });
-      for (let end = rest.indexOf("\n"); end !== -1; end = rest.indexOf("\n")) {
-        const line = rest.slice(0, end);
-        rest = rest.slice(end + 1);
-        lines.push(line);
-        try {
-          events.push(JSON.parse(line));
-        } catch {}
-      }
-    }
-    if (rest !== "") lines.push(rest);
-  })();
-  const output = Promise.all([reading, new Response(child.stderr).text()]).then(
-    ([, stderr]) => `${lines.join("\n")}\n${stderr}`,
-  );
-  // A helper the harness started outside its group, like Cursor CLI's workers, can hold the pipes open for half an
-  // hour after the harness is gone. Once it exits, the pipes get two seconds more, then the output is what came.
-  const drained = () => Promise.race([output, Bun.sleep(2000).then(() => `${lines.join("\n")}\n`)]);
+  const { events, drained } = readOutput(child, hide);
   const exited = child.exited.then(async (code) => new HarnessExit(code, tail(await drained())));
 
   const request = async (position: number) => {
@@ -149,7 +136,9 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
       timer = setTimeout(() => reject(new HarnessExit(null, "timeout")), options.timeout);
     });
     try {
-      return await Promise.race([port.turn(position), exited.then((exit) => Promise.reject(exit)), timeout]);
+      return hide.value(
+        await Promise.race([port.turn(position), exited.then((exit) => Promise.reject(exit)), timeout]),
+      );
     } finally {
       clearTimeout(timer);
     }
@@ -169,7 +158,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
     aliases: options.copy.aliases,
     request,
     servers,
-    events: () => events,
+    events,
     say: async (position, said) => {
       const step = "tool" in said ? { call: adapter.call(said, dirs.work, await request(position)) } : said;
       port.answer(position, step);
@@ -187,7 +176,7 @@ export const startSession = async (options: SessionOptions): Promise<HarnessSess
         clearTimeout(stop);
         endGroup();
         port.close();
-        closeRemotes();
+        routing.close();
         const records = await servers();
         const text = tail(await drained(), 40);
         return { servers: records, output: text, code };

@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
-import { type Expand, expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
+import { createMcpVars, type McpVars } from "../capture/mcp-vars.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp, shownPath, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
@@ -16,13 +16,13 @@ export const geminiCommand = (binary: string, env: Record<string, string>) =>
 
 // Settings come from the folder the session starts in. The file belongs to the isolated copy, never to the user.
 // A file Gemini CLI can't read stops the run, as it stops Gemini.
-const wrapServers = async (context: LaunchContext, expand: Expand) => {
+const wrapServers = async (context: LaunchContext, vars: McpVars) => {
   const path = joinPath(context.cwd, ".gemini/settings.json");
   const settings = (await readMcpConfig("gemini-cli", join(context.dirs.work, path), path)) as
     | { mcpServers?: Record<string, McpEntry> }
     | undefined;
   if (settings?.mcpServers === undefined) return;
-  settings.mcpServers = await routeAll(context, settings.mcpServers, expand);
+  settings.mcpServers = await routeAll(context, settings.mcpServers, vars);
   await Bun.write(join(context.dirs.work, path), JSON.stringify(settings, null, 2));
 };
 
@@ -31,7 +31,7 @@ const wrapServers = async (context: LaunchContext, expand: Expand) => {
 const inheritUser = async (
   context: LaunchContext,
   geminiDir: string,
-  expand: Expand,
+  vars: McpVars,
 ): Promise<{ mcpServers?: Record<string, McpEntry>; hooks?: unknown }> => {
   const { user } = context;
   if (!user) return {};
@@ -40,21 +40,28 @@ const inheritUser = async (
   const path = userMcpFile("gemini-cli", user);
   const own = (await readMcpConfig("gemini-cli", path, shownPath(path, user.home))) ?? {};
   return {
-    mcpServers: await routeAll(context, servers, expand),
+    mcpServers: await routeAll(context, servers, vars),
     ...(own["hooks"] !== undefined && { hooks: own["hooks"] }),
   };
+};
+
+// Gemini CLI fills in variables from its environment and from the .env it finds: in the run, the copy's. The user's
+// own come from their shell and the .env Gemini CLI finds for them, home ones included, and the shell wins.
+const geminiVars = async (context: LaunchContext) => {
+  const { shell } = context;
+  const copy = await geminiDotenv(join(context.dirs.work, context.cwd), context.dirs.home);
+  const user = shell ? await geminiDotenv(join(shell.project, context.cwd), shell.env["HOME"] ?? "") : {};
+  return createMcpVars("gemini-cli", context.env, { ...copy, ...user, ...shell?.env });
 };
 
 // The isolation recipe of ADR 0007: API-key auth against the proxy, no usage statistics, no telemetry, no
 // update checks, system settings pointed at files that don't exist, the copy trusted for this run only.
 export const launchGeminiCli = async (binary: string, context: LaunchContext) => {
-  // Gemini CLI fills in a url's variables from its environment and from the .env it finds.
-  const dotenv = await geminiDotenv(join(context.dirs.work, context.cwd), context.dirs.home);
-  const expand = expandFor("gemini-cli", { ...dotenv, ...context.env });
-  if (!context.ownConfigOnly) await wrapServers(context, expand);
+  const vars = await geminiVars(context);
+  if (!context.ownConfigOnly) await wrapServers(context, vars);
   const geminiDir = join(context.dirs.home, ".gemini");
   await mkdir(geminiDir, { recursive: true });
-  const own = await inheritUser(context, geminiDir, expand);
+  const own = await inheritUser(context, geminiDir, vars);
   const settings = {
     security: { auth: { selectedType: "gemini-api-key" } },
     privacy: { usageStatisticsEnabled: false },
@@ -86,6 +93,7 @@ export const launchGeminiCli = async (binary: string, context: LaunchContext) =>
       "yolo",
     ],
     env: { ...context.env, ...isolation(context.dirs.home), GOOGLE_GEMINI_BASE_URL: context.baseUrl },
+    forwarded: vars.env(),
   };
 };
 

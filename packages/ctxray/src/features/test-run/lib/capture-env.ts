@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { Config, NetworkSettings } from "#entities/user-config/index.ts";
+import { createRedactor, hideValues, type Redactor } from "#shared/redact/index.ts";
 
 const PROXY_VARIABLES = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "NO_PROXY"];
 export const both = (name: string, value: string) => ({ [name]: value, [name.toLowerCase()]: value });
@@ -24,4 +25,20 @@ export const caFileIn = async (dir: string, network: NetworkSettings) => {
   const file = join(dir, "ca.pem");
   await Bun.write(file, (await Promise.all(network.caFiles.map((one) => Bun.file(one).text()))).join("\n"));
   return file;
+};
+
+// The user's variables a session passes to MCP servers join the redaction of its trace and its tapes once the
+// session knows them, before the harness starts.
+export const sessionHiding = (patterns: readonly RegExp[]) => {
+  let trace = createRedactor(patterns);
+  let tape = hideValues([]);
+  const redactor: Redactor = { text: (text) => trace.text(text), value: (value) => trace.value(value) };
+  return {
+    trace: redactor,
+    tape: (text: string) => tape.text(text),
+    onHidden: (values: readonly string[]) => {
+      trace = createRedactor(patterns, values);
+      tape = hideValues(values);
+    },
+  };
 };

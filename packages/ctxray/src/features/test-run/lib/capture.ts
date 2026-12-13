@@ -26,18 +26,17 @@ import {
 import { type Config, egressOf, resolveNetwork } from "#entities/user-config/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
 import type { Egress, Env } from "#shared/infra/index.ts";
-import { createRedactor } from "#shared/redact/index.ts";
 import type { Binaries } from "./binaries.ts";
-import { both, caFileIn, shimEnvOf } from "./capture-env.ts";
+import { both, caFileIn, sessionHiding, shimEnvOf } from "./capture-env.ts";
 import { fail } from "./failure.ts";
 import type { CellScope } from "./scope.ts";
 
 export type CaptureDeps = { config: Config; env: Env; self: readonly string[]; binaries: Binaries };
 
 // A model that answers by itself, real or replayed, in place of the mock a test drives. `inner` gets the
-// session's project folder once the session has one.
+// session's project folder once the session has one, and what hides the user's variables the session passes on.
 export type RelaySpec = {
-  inner: (work: () => readonly string[]) => Handler;
+  inner: (work: () => readonly string[], hide: (text: string) => string) => Handler;
   maxTurns: number;
   refuse?: () => string | undefined;
 };
@@ -60,7 +59,6 @@ export type OpenSession = {
 // run side by side, and a guard of their own tells which harness tried to get past ctxray.
 export const createCapture = ({ config, env, self, binaries }: CaptureDeps) => {
   const traceDir = join(tmpdir(), `ctxray-traces-${crypto.randomUUID().slice(0, 8)}`);
-  const redactor = createRedactor(config.redact.patterns);
   const network = resolveNetwork(config, env);
   let proxy: ReturnType<typeof startProxy> | undefined;
   let count = 0;
@@ -105,12 +103,13 @@ export const createCapture = ({ config, env, self, binaries }: CaptureDeps) => {
     egress ??= await egressOf(network);
     caFile ??= await caFileOf();
     const trace = join(traceDir, `${scope.harness}-${++count}.jsonl`);
-    const writer = createTraceWriter(trace, redactor);
+    const hiding = sessionHiding(config.redact.patterns);
+    const writer = createTraceWriter(trace, hiding.trace);
     let work: readonly string[] = [];
     const relay =
       spec &&
       createRelay(
-        spec.inner(() => work),
+        spec.inner(() => work, hiding.tape),
         { ...spec, onExchange: writer.write },
       );
     const answers = relay
@@ -156,6 +155,8 @@ export const createCapture = ({ config, env, self, binaries }: CaptureDeps) => {
         config.harnesses[scope.harness]?.userScope === "inherit"
           ? { home: env["HOME"] ?? "", env, project: scope.workspace.root }
           : undefined,
+      shell: { env, project: scope.workspace.root },
+      onHidden: hiding.onHidden,
     }).catch(async (error: unknown) => {
       await guard.stop();
       throw error;

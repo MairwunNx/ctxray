@@ -4,6 +4,7 @@ import {
   type Inventory,
   McpConfigFailure,
   type ProjectCopy,
+  type Shell,
   startSession,
   type UserScope,
 } from "#entities/harness/index.ts";
@@ -29,6 +30,7 @@ export type RoundSetup = {
   };
   remoteMcp: Parameters<typeof startSession>[0]["remoteMcp"];
   path: string; // PATH for the harness
+  shell: Shell; // where the user's variables an MCP entry names come from
   timeout: number;
   reportFile: string;
 };
@@ -95,6 +97,7 @@ export const runRound = async (
     remoteMcp: setup.remoteMcp,
     timeout: setup.timeout,
     user: setup.user,
+    shell: setup.shell,
   }).catch(async (error: unknown) => {
     prefix.close();
     await guard.stop();

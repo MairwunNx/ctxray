@@ -44,6 +44,24 @@ describe("mcp shim", () => {
     await rm(dir, { recursive: true });
   });
 
+  test("hides the values of the variables it's told to by name", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ctxray-shim-"));
+    const config: ShimConfig = { log: join(dir, "jira.jsonl"), env: {}, unset: [], patterns: [], hide: ["SHIM_TOKEN"] };
+    await Bun.write(join(dir, "shim.json"), JSON.stringify(config));
+    const call = { ...messages[3], params: { name: "search_issues", arguments: { jql: "key = shim-secret-42" } } };
+    const shim = Bun.spawn(["bun", MAIN, "__mcp-shim", join(dir, "shim.json"), "--", "bun", SERVER, "jira"], {
+      stdin: new Blob([[...messages.slice(0, 3), call].map((message) => `${JSON.stringify(message)}\n`).join("")]),
+      stdout: "pipe",
+      env: { ...process.env, SHIM_TOKEN: "shim-secret-42" },
+    });
+    await new Response(shim.stdout).text();
+    expect(await shim.exited).toBe(0);
+    const log = await readFile(config.log, "utf8");
+    expect(log).not.toContain("shim-secret-42");
+    expect(readShimLog(log).calls).toEqual([{ name: "search_issues", arguments: { jql: "key = ⟦redacted:env⟧" } }]);
+    await rm(dir, { recursive: true });
+  });
+
   test("explains its usage", async () => {
     const shim = Bun.spawn(["bun", MAIN, "__mcp-shim"], { stderr: "pipe" });
     expect(await shim.exited).toBe(2);

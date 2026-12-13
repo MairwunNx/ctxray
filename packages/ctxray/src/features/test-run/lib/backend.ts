@@ -73,8 +73,8 @@ const realOf = async (
     spec: {
       maxTurns,
       refuse: deps.spend.refuse,
-      inner: (work) => {
-        recorder = deps.record ? createRecorder(work, deps.clean) : undefined;
+      inner: (work, hide) => {
+        recorder = deps.record ? createRecorder(work, (text) => deps.clean(hide(text))) : undefined;
         return createForward({
           upstream: deps.upstream,
           egress,

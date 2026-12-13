@@ -5,7 +5,7 @@ import type { HarnessId } from "#shared/contract/index.ts";
 // Cursor CLI 2026.12.04, Gemini CLI 0.72.1, OpenCode 1.19.6, and Codex 0.174.0). Headers need nothing: the
 // harness fills them in itself, and the proxy passes them on.
 export type Expand = (text: string) => string;
-type Env = Readonly<Record<string, string>>;
+type Env = Readonly<Record<string, string | undefined>>;
 
 // `${VAR}` and `${VAR:-default}`, Cursor CLI also `${env:VAR}`. The default stands in only for a variable that
 // isn't set, an empty one stays empty. A variable that isn't set and has no default stays as written.

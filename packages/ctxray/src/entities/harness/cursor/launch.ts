@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
-import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
+import { type McpVars, mcpVarsOf } from "../capture/mcp-vars.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, cursorUserScope } from "../capture/user-scope.ts";
@@ -12,20 +12,20 @@ import { chainTo, joinPath } from "../project.ts";
 // Project MCP servers run behind the shim, remote ones behind the proxy. Cursor finds a .cursor/mcp.json in the
 // cwd or any folder above it up to the root, so each of them in the isolated copy gets its servers routed.
 // Cursor reads the file as JSONC: comments and trailing commas pass.
-const wrapServers = async (context: LaunchContext) => {
+const wrapServers = async (context: LaunchContext, vars: McpVars) => {
   for (const dir of chainTo(context.cwd)) {
     const path = joinPath(dir, ".cursor/mcp.json");
     const config = (await readMcpConfig("cursor-cli", join(context.dirs.work, path), path)) as
       | { mcpServers?: Record<string, McpEntry> }
       | undefined;
     if (config?.mcpServers === undefined) continue;
-    config.mcpServers = await routeAll(context, config.mcpServers, expandFor("cursor-cli", context.env));
+    config.mcpServers = await routeAll(context, config.mcpServers, vars);
     await Bun.write(join(context.dirs.work, path), JSON.stringify(config, null, 2));
   }
 };
 
 // userScope inherit: the user's skills, rules, and commands, and their MCP servers behind ctxray.
-const inheritUser = async (context: LaunchContext) => {
+const inheritUser = async (context: LaunchContext, vars: McpVars) => {
   const { user } = context;
   if (!user) return;
   await copyUserScope(cursorUserScope(user, context.dirs.home));
@@ -34,7 +34,7 @@ const inheritUser = async (context: LaunchContext) => {
   await mkdir(dir, { recursive: true });
   await Bun.write(
     join(dir, "mcp.json"),
-    JSON.stringify({ mcpServers: await routeAll(context, servers, expandFor("cursor-cli", context.env)) }, null, 2),
+    JSON.stringify({ mcpServers: await routeAll(context, servers, vars) }, null, 2),
   );
 };
 
@@ -54,8 +54,9 @@ const isolation = (home: string) => ({
 // Cursor's hidden local build: no Cursor account, no Cursor backend, the whole prompt built on the client and
 // sent to the base URL as Chat Completions (ADR 0009). Experimental: Cursor can change or drop it any day.
 export const launchCursorCli = async (binary: string, context: LaunchContext) => {
-  if (!context.ownConfigOnly) await wrapServers(context);
-  await inheritUser(context);
+  const vars = mcpVarsOf("cursor-cli", context);
+  if (!context.ownConfigOnly) await wrapServers(context, vars);
+  await inheritUser(context, vars);
   return {
     command: [
       binary,
@@ -74,6 +75,7 @@ export const launchCursorCli = async (binary: string, context: LaunchContext) =>
       promptWithSystem(context),
     ],
     env: { ...context.env, ...isolation(context.dirs.home) },
+    forwarded: vars.env(),
   };
 };
 

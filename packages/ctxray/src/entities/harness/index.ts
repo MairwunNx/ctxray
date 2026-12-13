@@ -4,7 +4,7 @@ export { canariesIn } from "./capture/canary.ts";
 export { canaryFiles, createCopy, type ProjectCopy } from "./capture/copy.ts";
 export { buildLoadout, type LoadoutInput } from "./capture/loadout.ts";
 export type { McpRouting, RemoteMcp } from "./capture/mcp.ts";
-export type { CaptureAdapter, Intent, Segment } from "./capture/model.ts";
+export type { CaptureAdapter, Intent, Segment, Shell } from "./capture/model.ts";
 export { type OwnScope, ownScope } from "./capture/own-scope.ts";
 export { sandboxRefusal } from "./capture/sandbox.ts";
 export {

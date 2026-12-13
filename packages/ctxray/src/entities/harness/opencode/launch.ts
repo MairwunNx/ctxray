@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
-import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
+import { type McpVars, mcpVarsOf } from "../capture/mcp-vars.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, opencodeUserScope } from "../capture/user-scope.ts";
@@ -13,7 +13,7 @@ export const CONFIG_NAMES = ["opencode.json", "opencode.jsonc", ".opencode/openc
 
 // Project MCP servers run behind the shim, remote ones behind the proxy. OpenCode merges the configs from the
 // git root down to the cwd, so each of them in the copy gets its servers routed.
-const wrapServers = async (context: LaunchContext) => {
+const wrapServers = async (context: LaunchContext, vars: McpVars) => {
   for (const dir of chainTo(context.cwd)) {
     for (const name of CONFIG_NAMES) {
       const path = joinPath(dir, name);
@@ -21,7 +21,7 @@ const wrapServers = async (context: LaunchContext) => {
         | { mcp?: Record<string, McpEntry> }
         | undefined;
       if (config?.mcp === undefined) continue;
-      config.mcp = await routeAll(context, config.mcp, expandFor("opencode", context.env));
+      config.mcp = await routeAll(context, config.mcp, vars);
       await Bun.write(join(context.dirs.work, path), JSON.stringify(config, null, 2));
     }
   }
@@ -29,17 +29,14 @@ const wrapServers = async (context: LaunchContext) => {
 
 // userScope inherit: the user's AGENTS.md, skills, commands, and agents, and their MCP servers behind ctxray in
 // the run's global config, so a project server of the same name still wins, as it does in OpenCode.
-const inheritUser = async (context: LaunchContext) => {
+const inheritUser = async (context: LaunchContext, vars: McpVars) => {
   const { user } = context;
   if (!user) return;
   await copyUserScope(opencodeUserScope(user, context.dirs.home));
   const { servers } = await readUserMcp("opencode", user, { from: user.project, to: context.dirs.work });
   const dir = join(context.dirs.home, ".config", "opencode");
   await mkdir(dir, { recursive: true });
-  await Bun.write(
-    join(dir, "opencode.json"),
-    JSON.stringify({ mcp: await routeAll(context, servers, expandFor("opencode", context.env)) }, null, 2),
-  );
+  await Bun.write(join(dir, "opencode.json"), JSON.stringify({ mcp: await routeAll(context, servers, vars) }, null, 2));
 };
 
 // The provider OpenCode talks to: its own anthropic or openai one pointed at the proxy, or by default an
@@ -55,8 +52,9 @@ const providerOf = ({ provider, model, baseUrl }: LaunchContext) => {
 // The isolation recipe of ADR 0008: the generated config over the project's, no stored credentials, no update
 // checks, no model catalogue download, no LSP downloads, and npm offline, so no plugin install leaves the run.
 export const launchOpencode = async (binary: string, context: LaunchContext) => {
-  if (!context.ownConfigOnly) await wrapServers(context);
-  await inheritUser(context);
+  const vars = mcpVarsOf("opencode", context);
+  if (!context.ownConfigOnly) await wrapServers(context, vars);
+  await inheritUser(context, vars);
   const { id, config } = providerOf(context);
   const settings = {
     autoupdate: false,
@@ -84,6 +82,7 @@ export const launchOpencode = async (binary: string, context: LaunchContext) => 
       OPENCODE_CONFIG_CONTENT: JSON.stringify(settings),
       ...(context.ownConfigOnly && { OPENCODE_DISABLE_PROJECT_CONFIG: "1" }),
     },
+    forwarded: vars.env(),
   };
 };
 

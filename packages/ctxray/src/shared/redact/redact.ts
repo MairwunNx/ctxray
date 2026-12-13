@@ -36,14 +36,16 @@ const apply = (text: string, pattern: Pattern) => {
   });
 };
 
-// ctxray's own patterns run first, then the gitleaks rules, then the configured ones.
-export const createRedactor = (extra: readonly RegExp[] = []): Redactor => {
-  const patterns: Pattern[] = [
-    ...BUILTIN_PATTERNS,
-    ...gitleaksPatterns(),
-    ...extra.map((regex) => ({ id: "custom", regex: global(regex) })),
-  ];
+// A value this short is no secret, and hiding it everywhere would cut words apart: `1`, `dev`, `true`.
+const HIDDEN_MIN = 8;
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const literals = (values: readonly string[]): Pattern[] =>
+  values
+    .filter((value) => value.length >= HIDDEN_MIN)
+    .map((value) => ({ id: "env", regex: new RegExp(literal(value), "g") }));
 
+// `keys`: the whole value of a secret field goes too, whatever it looks like.
+const redactorOf = (patterns: readonly Pattern[], keys: boolean): Redactor => {
   // A pattern with keywords runs only on a text that holds one of them. The lower-case text gets made once and
   // again only after a pattern changed the text: once per keyword, it took most of the time L1 spent.
   const text = (value: string) => {
@@ -64,9 +66,28 @@ export const createRedactor = (extra: readonly RegExp[] = []): Redactor => {
     if (Array.isArray(value)) return value.map(walk);
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(
-      Object.entries(value).map(([key, inner]) => [key, SECRET_KEYS.test(key) ? marker("secret-field") : walk(inner)]),
+      Object.entries(value).map(([key, inner]) => [
+        key,
+        keys && SECRET_KEYS.test(key) ? marker("secret-field") : walk(inner),
+      ]),
     );
   };
 
-  return { text, value: <T>(value: T) => walk(value) as T };
+  return { text, value: <T>(value: T) => (patterns.length === 0 && !keys ? value : (walk(value) as T)) };
 };
+
+// `values` are known secrets, like the user's variables a run passes to MCP servers: they go first, whatever
+// they look like. ctxray's own patterns run next, then the gitleaks rules, then the configured ones.
+export const createRedactor = (extra: readonly RegExp[] = [], values: readonly string[] = []): Redactor =>
+  redactorOf(
+    [
+      ...literals(values),
+      ...BUILTIN_PATTERNS,
+      ...gitleaksPatterns(),
+      ...extra.map((regex) => ({ id: "custom", regex: global(regex) })),
+    ],
+    true,
+  );
+
+// Only the known secrets, nothing else changes: for what ctxray reads back, like a harness's requests.
+export const hideValues = (values: readonly string[]): Redactor => redactorOf(literals(values), false);

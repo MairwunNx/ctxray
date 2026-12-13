@@ -121,6 +121,7 @@ export const openRounds = async (ai: PreparedAi, project: Project) => {
     remoteMcp: (target: string, onMessage: Parameters<typeof proxy.openMcp>[2]) =>
       proxy.openMcp(target, ai.egress, onMessage),
     path: ai.env["PATH"] ?? "/usr/bin:/bin",
+    shell: { env: ai.env, project: project.root },
     timeout: ai.backend.kind === "mock" ? 120_000 : 900_000,
     reportFile: REPORT_FILE,
   };

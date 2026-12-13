@@ -12,6 +12,7 @@ import { launchGeminiCli } from "../gemini-cli/launch.ts";
 import { launchOpencode } from "../opencode/launch.ts";
 import { expandFor } from "./mcp-env.ts";
 import { routeEntry } from "./mcp-route.ts";
+import { createMcpVars } from "./mcp-vars.ts";
 import type { LaunchContext } from "./model.ts";
 
 const root = mkdtempSync(join(tmpdir(), "ctxray-mcp-env-"));
@@ -73,7 +74,7 @@ describe("routeEntry with variables", () => {
       "http://127.0.0.1:1/m/s?to=http://h/${NONE}",
     ],
   ])("%s", async (_, url, expected) => {
-    const routed = await routeEntry(routing, "s", { type: "http", url }, expandFor("claude-code", SET));
+    const routed = await routeEntry(routing, "s", { type: "http", url }, createMcpVars("claude-code", SET));
     expect(routed["url"]).toBe(expected);
   });
 });

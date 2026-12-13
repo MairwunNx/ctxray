@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createRedactor, marker } from "./redact.ts";
+import { createRedactor, hideValues, marker } from "./redact.ts";
 
 // Fake secrets are glued from parts, so secret scanners never mistake this file for a leak.
 const fake = (...parts: string[]) => parts.join("");
@@ -107,5 +107,29 @@ describe("configured patterns", () => {
 
   test("run after the built-in ones", () => {
     expect(createRedactor([/a@b/]).text("a@b.io")).toBe(marker("email"));
+  });
+});
+
+// The user's variables a run passes to MCP servers: hidden as they are, whatever they look like.
+describe("known values", () => {
+  test.each<[string, string[], string, string]>([
+    ["a value anywhere in a text", ["plain-token-1"], "url ?k=plain-token-1&x", `url ?k=${marker("env")}&x`],
+    ["regex characters stay literal", ["a.b*c+(d)$1"], "x a.b*c+(d)$1 y", `x ${marker("env")} y`],
+    [
+      "several values",
+      ["first-value", "second-value"],
+      "first-value second-value",
+      `${marker("env")} ${marker("env")}`,
+    ],
+    ["one too short to be a secret stays", ["dev"], "a dev build", "a dev build"],
+    ["an empty one changes nothing", [""], "text", "text"],
+  ])("%s", (_, values, text, expected) => {
+    expect(createRedactor([], values).text(text)).toBe(expected);
+    expect(hideValues(values).text(text)).toBe(expected);
+  });
+
+  test("hideValues changes nothing else", () => {
+    const value = { authorization: "x", mail: "pavel@example.com", note: "plain-token-1" };
+    expect(hideValues(["plain-token-1"]).value(value)).toEqual({ ...value, note: marker("env") });
   });
 });

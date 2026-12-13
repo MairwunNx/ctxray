@@ -3,6 +3,8 @@ import type { Inventory } from "../inventory.ts";
 import type { RunDirs } from "./isolate.ts";
 import type { UserScope } from "./user-scope.ts";
 
+export type Shell = { env: Readonly<Record<string, string | undefined>>; project: string };
+
 // Everything a capture adapter needs to start its harness against ctxray.
 export type LaunchContext = {
   dirs: RunDirs;
@@ -17,6 +19,9 @@ export type LaunchContext = {
   // The URL that reaches an HTTP MCP server through ctxray, which logs it as `name`.
   remote: (name: string, url: string) => string;
   user: UserScope | undefined; // set with `userScope: "inherit"`: the user's own rules and skills join the run
+  // The user's own environment and project, where the variables an MCP entry names come from (TASK-43). Unset,
+  // the run gets none of them.
+  shell?: Shell | undefined;
   // `ctxray fix --ai`: instructions on top of the harness's own system prompt, where it takes them, and the
   // project's own MCP servers and hooks left out of the run.
   system?: string | undefined;
@@ -28,7 +33,14 @@ export const promptWithSystem = ({ system, prompt }: Pick<LaunchContext, "system
   system === undefined || system === "" ? prompt : `${system}\n\n${prompt}`;
 
 // `sandboxesItself`: this run's own answer, over the adapter's.
-export type Launch = { command: string[]; env: Record<string, string>; stdin?: string; sandboxesItself?: boolean };
+// `forwarded`: the user's variables the MCP entries name, under the launch's own environment.
+export type Launch = {
+  command: string[];
+  env: Record<string, string>;
+  stdin?: string;
+  sandboxesItself?: boolean;
+  forwarded?: Record<string, string>;
+};
 
 // The model's side of a turn, as a test names it: `Read` a file (`path`), load a `Skill` (`name`, and the
 // `path` of its SKILL.md for a harness that reads it), run a `Shell` command, `Write` a file (`path`, `content`),

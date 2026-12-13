@@ -1,4 +1,4 @@
-import type { Expand } from "./mcp-env.ts";
+import type { McpVars } from "./mcp-vars.ts";
 import type { LaunchContext } from "./model.ts";
 
 // One MCP server as a harness config writes it. ctxray changes only how the harness reaches it.
@@ -12,13 +12,15 @@ export type McpEntry = Record<string, unknown>;
 // server, OpenCode the whole config). Args that aren't a list can't follow the shim's own, so that server starts
 // as written, and the harness judges it too.
 // The proxy reaches the url the harness would: `expand` fills in its variables the harness's way (TASK-39). A url
-// that is still no URL after that stays as written, and the harness fails on it as it would without ctxray.
+// that is still no URL after that stays as written, and the harness fails on it as it would without ctxray. The
+// variables the entry names join the run's environment (TASK-43).
 export const routeEntry = async (
   { shim, remote }: Pick<LaunchContext, "shim" | "remote">,
   name: string,
   entry: McpEntry,
-  expand: Expand,
+  { expand, refer }: Pick<McpVars, "expand" | "refer">,
 ): Promise<McpEntry> => {
+  refer(entry);
   const routed: McpEntry = { ...entry };
   for (const key of ["url", "httpUrl"]) {
     const url = entry[key];
@@ -40,9 +42,9 @@ export const routeEntry = async (
 export const routeAll = async (
   context: Pick<LaunchContext, "shim" | "remote">,
   servers: Record<string, McpEntry>,
-  expand: Expand,
+  vars: Pick<McpVars, "expand" | "refer">,
 ): Promise<Record<string, McpEntry>> => {
   const routed: Record<string, McpEntry> = {};
-  for (const [name, entry] of Object.entries(servers)) routed[name] = await routeEntry(context, name, entry, expand);
+  for (const [name, entry] of Object.entries(servers)) routed[name] = await routeEntry(context, name, entry, vars);
   return routed;
 };

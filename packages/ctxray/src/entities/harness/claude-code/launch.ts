@@ -1,8 +1,8 @@
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
-import { expandFor } from "../capture/mcp-env.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
+import { type McpVars, mcpVarsOf } from "../capture/mcp-vars.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { claudeUserScope, copyUserScope } from "../capture/user-scope.ts";
@@ -10,30 +10,29 @@ import { readMcpConfig } from "../mcp-file.ts";
 
 // Project MCP servers run behind the shim, remote ones behind the proxy. The file belongs to the isolated
 // copy, never to the user. Claude Code reads plain JSON and drops a file with comments without a word (2.1.337).
-const wrapServers = async (context: LaunchContext) => {
+const wrapServers = async (context: LaunchContext, vars: McpVars) => {
   const path = join(context.dirs.work, ".mcp.json");
   const config = (await readMcpConfig("claude-code", path, ".mcp.json")) as
     | { mcpServers?: Record<string, McpEntry> }
     | undefined;
   if (config?.mcpServers === undefined) return;
-  config.mcpServers = await routeAll(context, config.mcpServers, expandFor("claude-code", context.env));
+  config.mcpServers = await routeAll(context, config.mcpServers, vars);
   await Bun.write(path, JSON.stringify(config, null, 2));
 };
 
 // userScope inherit: the user's MCP servers, for every project and for this one, go into the run's
 // .claude.json behind ctxray, and the hooks of their settings into the run's settings.json. Nothing else of
 // the settings comes along: it could point the harness past ctxray.
-const inheritUser = async (context: LaunchContext, configDir: string) => {
+const inheritUser = async (context: LaunchContext, configDir: string, vars: McpVars) => {
   const { user } = context;
   if (!user) return [];
   await copyUserScope(claudeUserScope(user, configDir));
   const work = await realpath(context.dirs.work);
   const mcp = await readUserMcp("claude-code", user, { from: user.project, to: work });
-  const expand = expandFor("claude-code", context.env);
   const projects: Record<string, { mcpServers: Record<string, McpEntry> }> = {};
   for (const [path, servers] of Object.entries(mcp.projects))
-    projects[path] = { mcpServers: await routeAll(context, servers, expand) };
-  const servers = await routeAll(context, mcp.servers, expand);
+    projects[path] = { mcpServers: await routeAll(context, servers, vars) };
+  const servers = await routeAll(context, mcp.servers, vars);
   await Bun.write(join(configDir, ".claude.json"), JSON.stringify({ mcpServers: servers, projects }, null, 2));
   const settings = Bun.file(join(user.env["CLAUDE_CONFIG_DIR"] || join(user.home, ".claude"), "settings.json"));
   const hooks = (await settings.exists())
@@ -59,9 +58,10 @@ export const sandboxOf = (uid: number | undefined) => (uid === 0 ? { IS_SANDBOX:
 // The isolation recipe of ADR 0005: a config dir of its own, the proxy as base URL, a dummy key, and every
 // switch that stops Claude Code from phoning home.
 export const launchClaudeCode = async (binary: string, context: LaunchContext) => {
-  if (!context.ownConfigOnly) await wrapServers(context);
+  const vars = mcpVarsOf("claude-code", context);
+  if (!context.ownConfigOnly) await wrapServers(context, vars);
   const configDir = join(context.dirs.home, ".claude-config");
-  const servers = await inheritUser(context, configDir);
+  const servers = await inheritUser(context, configDir, vars);
   return {
     command: [
       binary,
@@ -89,6 +89,7 @@ export const launchClaudeCode = async (binary: string, context: LaunchContext) =
       CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: "1",
       ...sandboxOf(process.getuid?.()),
     },
+    forwarded: vars.env(),
   };
 };
 
