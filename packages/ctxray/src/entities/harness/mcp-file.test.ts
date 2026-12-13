@@ -3,13 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { launchClaudeCode } from "../claude-code/launch.ts";
-import { launchCodex } from "../codex/launch.ts";
-import { launchCursorCli } from "../cursor/launch.ts";
-import { launchGeminiCli } from "../gemini-cli/launch.ts";
-import { launchOpencode } from "../opencode/launch.ts";
+import type { LaunchContext } from "./capture/model.ts";
+import { launchClaudeCode } from "./claude-code/launch.ts";
+import { launchCodex } from "./codex/launch.ts";
+import { launchCursorCli } from "./cursor/launch.ts";
+import { launchGeminiCli } from "./gemini-cli/launch.ts";
 import { McpConfigFailure, parseMcpConfig } from "./mcp-file.ts";
-import type { LaunchContext } from "./model.ts";
+import { launchOpencode } from "./opencode/launch.ts";
 
 const SERVERS = '{\n  "mcpServers": {\n    "s": { "command": "x", "args": ["a"] }\n  }\n}';
 const COMMENTS = '{\n  // mine\n  "mcpServers": {\n    /* off */ "s": { "command": "x", "args": ["a // b"] }\n  }\n}';

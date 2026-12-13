@@ -2,11 +2,11 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
-import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll, routeEntry } from "../capture/mcp-route.ts";
 import type { LaunchContext } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { codexUserScope, copyUserScope } from "../capture/user-scope.ts";
+import { readMcpConfig } from "../mcp-file.ts";
 import { tomlTable } from "./toml.ts";
 
 const toml = (value: unknown) => JSON.stringify(value);

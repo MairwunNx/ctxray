@@ -143,7 +143,7 @@ describe("claude code", () => {
 
   test("broken JSON is an error", async () => {
     const { problems } = await analyse("claude-code", { ".mcp.json": "{ nope" });
-    expect(problems).toEqual(["lint.badJson .mcp.json"]);
+    expect(problems).toEqual(["capture.mcpSyntax .mcp.json"]);
   });
 });
 

@@ -5,6 +5,7 @@ import { type Fixer, lineEnding, NOTHING, writeText } from "../fix/model.ts";
 import type { Command, Instruction, Inventory, McpDeclaration, Problem, Skill } from "../inventory.ts";
 import { problem } from "../inventory.ts";
 import { cursorMcpProblems } from "../mcp-config.ts";
+import { lintMcpConfig } from "../mcp-file.ts";
 import { type Project, readMatching } from "../project.ts";
 import { readSkillFiles } from "../skill-file.ts";
 import { cursorFrontmatter } from "./frontmatter.ts";
@@ -50,13 +51,8 @@ const record = (value: unknown): Record<string, unknown> =>
 
 const findMcp = async (project: Project, problems: Problem[]): Promise<McpDeclaration[]> =>
   (await readMatching(project, MCP)).flatMap(({ path, text }) => {
-    let raw: Record<string, unknown>;
-    try {
-      raw = record(JSON.parse(text));
-    } catch (error) {
-      problems.push(problem("lint.badJson", "error", path, { message: error instanceof Error ? error.message : "" }));
-      return [];
-    }
+    const raw = lintMcpConfig("cursor-cli", text, path, problems);
+    if (raw === undefined) return [];
     const servers = record(raw["mcpServers"]);
     problems.push(...cursorMcpProblems(servers, { path, text, section: "mcpServers" }));
     return Object.keys(servers).map((name) => ({ name, path, enabled: true }));

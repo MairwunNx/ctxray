@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { readMcpConfig } from "./mcp-file.ts";
+import { readMcpConfig } from "../mcp-file.ts";
 import type { McpEntry } from "./mcp-route.ts";
 import type { UserScope } from "./user-scope.ts";
 

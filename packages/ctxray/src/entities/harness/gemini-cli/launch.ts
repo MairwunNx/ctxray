@@ -2,11 +2,11 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { type Expand, expandFor } from "../capture/mcp-env.ts";
-import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp, shownPath, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
+import { readMcpConfig } from "../mcp-file.ts";
 import { joinPath } from "../project.ts";
 import { geminiDotenv } from "./dotenv.ts";
 

@@ -1,6 +1,7 @@
 import { textOf } from "#shared/markdown/index.ts";
 import type { Command, McpDeclaration, Problem } from "../inventory.ts";
 import { problem } from "../inventory.ts";
+import { lintMcpConfig } from "../mcp-file.ts";
 import { mcpMergeProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
 
@@ -19,18 +20,10 @@ export type OpencodeConfig = {
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-const parse = (text: string, path: string, problems: Problem[]): Record<string, unknown> => {
-  try {
-    return record(Bun.JSONC.parse(text));
-  } catch (error) {
-    problems.push(problem("lint.badJson", "error", path, { message: error instanceof Error ? error.message : "" }));
-    return {};
-  }
-};
-
 export const readOpencodeConfigs = async (project: Project, problems: Problem[]): Promise<OpencodeConfig[]> =>
   (await readMatching(project, CONFIG)).map(({ path, match, text }) => {
-    const raw = parse(text, path, problems);
+    // OpenCode reads its whole config the way it reads the MCP servers in it.
+    const raw = lintMcpConfig("opencode", text, path, problems) ?? {};
     const dir = match[1] ?? "";
     const instructions = (Array.isArray(raw["instructions"]) ? raw["instructions"] : [])
       .map(String)

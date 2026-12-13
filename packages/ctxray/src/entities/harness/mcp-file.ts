@@ -1,9 +1,10 @@
 import type { HarnessId } from "#shared/contract/index.ts";
 import { createTranslator, DEFAULT_LANG, type MessageKey, type Params } from "#shared/i18n/index.ts";
+import { type Problem, problem } from "./inventory.ts";
 
 const english = createTranslator(DEFAULT_LANG);
 
-// An MCP config the harness won't load. The run stops on it: without the file's servers it would test something
+// An MCP config the harness won't load. Lint reports it, a run stops on it: without the file's servers it would test something
 // the user never gets, or start a harness that stops on the file anyway.
 export class McpConfigFailure extends Error {
   readonly key: MessageKey;
@@ -81,4 +82,15 @@ export const parseMcpConfig = (harness: HarnessId, text: string, file: string): 
 export const readMcpConfig = async (harness: HarnessId, path: string, file: string) => {
   const found = Bun.file(path);
   return (await found.exists()) ? parseMcpConfig(harness, await found.text(), file) : undefined;
+};
+
+// The static reading: the finding in place of the failure, undefined for a file the harness won't load.
+export const lintMcpConfig = (harness: HarnessId, text: string, path: string, problems: Problem[]) => {
+  try {
+    return parseMcpConfig(harness, text, path);
+  } catch (error) {
+    if (!(error instanceof McpConfigFailure)) throw error;
+    problems.push(problem(error.key, "error", path, error.params));
+    return undefined;
+  }
 };

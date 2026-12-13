@@ -1,6 +1,7 @@
 import { firstLine, flagOf, listOf, splitFrontmatter, textOf } from "#shared/markdown/index.ts";
 import { type Command, type McpDeclaration, type Problem, problem, type Skill } from "../inventory.ts";
 import { claudeMcpProblems } from "../mcp-config.ts";
+import { lintMcpConfig } from "../mcp-file.ts";
 import { mcpMergeProblems, mcpUnderscoreProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
 import { readSkillFiles } from "../skill-file.ts";
@@ -74,7 +75,7 @@ export const findMcp = async (project: Project, problems: Problem[]): Promise<Mc
     const names = raw === undefined ? undefined : record(parseJson(raw, file, problems))["disabledMcpjsonServers"];
     if (Array.isArray(names)) for (const name of names) disabled.add(String(name));
   });
-  const raw = record(parseJson(text, path, problems));
+  const raw = lintMcpConfig("claude-code", text, path, problems) ?? {};
   const servers = record(raw["mcpServers"]);
   const mcp = Object.entries(servers).map(([name, server]) => {
     const { command, url } = record(server);

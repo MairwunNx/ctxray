@@ -2,11 +2,11 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
 import { expandFor } from "../capture/mcp-env.ts";
-import { readMcpConfig } from "../capture/mcp-file.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
 import { readUserMcp } from "../capture/user-mcp.ts";
 import { copyUserScope, cursorUserScope } from "../capture/user-scope.ts";
+import { readMcpConfig } from "../mcp-file.ts";
 import { chainTo, joinPath } from "../project.ts";
 
 // Project MCP servers run behind the shim, remote ones behind the proxy. Cursor finds a .cursor/mcp.json in the

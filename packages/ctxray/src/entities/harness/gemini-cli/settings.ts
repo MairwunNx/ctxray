@@ -1,4 +1,5 @@
 import { type McpDeclaration, type Problem, problem } from "../inventory.ts";
+import { lintMcpConfig } from "../mcp-file.ts";
 import { mcpMergeProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
 
@@ -14,18 +15,10 @@ const record = (value: unknown): Record<string, unknown> =>
 const strings = (value: unknown): string[] =>
   typeof value === "string" ? [value] : Array.isArray(value) ? value.map(String) : [];
 
-const parse = (text: string, path: string, problems: Problem[]): Record<string, unknown> => {
-  try {
-    return record(Bun.JSONC.parse(text));
-  } catch (error) {
-    problems.push(problem("lint.badJson", "error", path, { message: error instanceof Error ? error.message : "" }));
-    return {};
-  }
-};
-
 export const readGeminiSettings = async (project: Project, problems: Problem[]): Promise<GeminiSettings[]> =>
   (await readMatching(project, SETTINGS)).map(({ path, match, text }) => {
-    const raw = parse(text, path, problems);
+    // One loader reads the whole settings file, the MCP servers with the rest (TASK-37).
+    const raw = lintMcpConfig("gemini-cli", text, path, problems) ?? {};
     // `mcp.allowed` keeps only the servers it names, `mcp.excluded` drops the ones it names.
     const allowed = strings(record(raw["mcp"])["allowed"]);
     const excluded = strings(record(raw["mcp"])["excluded"]);
