@@ -47,8 +47,23 @@ test.each<[HarnessId, string, string, string, string]>([
   ["opencode", "opencode.json", "an empty file", "", ""],
   ["opencode", "opencode.json", "a blank file", " \n", "capture.mcpEmpty opencode.json"],
   ["gemini-cli", ".gemini/settings.json", "comments", COMMENTS, "s"],
-  ["gemini-cli", ".gemini/settings.json", "an empty file", "", "capture.mcpEmpty .gemini/settings.json"],
-  ["gemini-cli", ".gemini/settings.json", "a blank file", " \n", "capture.mcpEmpty .gemini/settings.json"],
+  ["gemini-cli", ".gemini/settings.json", "trailing commas", COMMA, "capture.geminiComma .gemini/settings.json"],
+  [
+    "gemini-cli",
+    "sub/.gemini/settings.json",
+    "a comma in a folder's settings",
+    COMMA,
+    "capture.geminiComma sub/.gemini/settings.json",
+  ],
+  ["gemini-cli", ".gemini/settings.json", "an empty file", "", "capture.geminiEmpty .gemini/settings.json"],
+  ["gemini-cli", ".gemini/settings.json", "a blank file", " \n", "capture.geminiEmpty .gemini/settings.json"],
+  [
+    "gemini-cli",
+    ".gemini/settings.json",
+    "broken JSON",
+    '{ "mcpServers": {',
+    "capture.geminiSyntax .gemini/settings.json",
+  ],
 ])("%s, %s with %s", async (harness, path, _, text, expected) => {
   expect(await discovered(harness, path, text)).toBe(expected);
 });

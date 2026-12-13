@@ -11,6 +11,7 @@ import type {
 import { mergeLimits, resolveLimits } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import type { Problem } from "../inventory.ts";
+import { MCP_FILE_KEYS } from "../mcp-file.ts";
 import type { Project } from "../project.ts";
 import { matcher, type PathsOf, projectPaths } from "./paths.ts";
 
@@ -30,11 +31,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.listingCut": "skill-listing",
   "lint.listingOmitted": "skill-listing",
   "lint.badJson": "bad-json",
-  "capture.mcpEmpty": "bad-json",
-  "capture.mcpComments": "bad-json",
-  "capture.mcpComma": "bad-json",
-  "capture.mcpSyntax": "bad-json",
-  "capture.mcpPartial": "bad-json",
+  ...Object.fromEntries(MCP_FILE_KEYS.map((key) => [key, "bad-json"])),
   "lint.badToml": "bad-toml",
   "lint.mcpTransport": "mcp-transport",
   "lint.mcpTransportFile": "mcp-transport",

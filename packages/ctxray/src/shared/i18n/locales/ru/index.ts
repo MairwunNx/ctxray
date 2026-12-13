@@ -394,6 +394,9 @@ export const ru: Catalog = {
   "capture.mcpComments": "{harness} не загрузит {file}: в нём комментарии, а {harness} читает чистый JSON",
   "capture.mcpComma": "{harness} не загрузит {file}: список или объект кончается запятой",
   "capture.mcpSyntax": "{harness} не загрузит {file}: {message}",
+  "capture.geminiEmpty": "{harness} не запустится: {file} пуст",
+  "capture.geminiComma": "{harness} не запустится: в {file} список или объект кончается запятой",
+  "capture.geminiSyntax": "{harness} не запустится: {file} — не валидный JSON: {message}",
   "capture.mcpPartial":
     "{file} — не валидный JSON: {message}. {harness} загрузит то, что сумеет из него разобрать, а что именно — ctxray не знает",
   "activate.failed": "{subject} выполнилось в доле прогонов {rate} [{low}–{high}, ДИ 95 %]",

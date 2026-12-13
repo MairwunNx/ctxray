@@ -57,7 +57,26 @@ const jsonc = (text: string) => {
 
 // Why the harness won't load a text it can't parse. Cursor CLI recovers what it can of broken JSON, and ctxray
 // can't tell what that is.
-const problemOf = (harness: HarnessId, text: string, message: string): [MessageKey, Params] => {
+// Every reason a harness won't load its MCP config: L1 reports each one under bad-json.
+export const MCP_FILE_KEYS: readonly MessageKey[] = [
+  "capture.mcpEmpty",
+  "capture.mcpComments",
+  "capture.mcpComma",
+  "capture.mcpSyntax",
+  "capture.mcpPartial",
+  "capture.geminiEmpty",
+  "capture.geminiComma",
+  "capture.geminiSyntax",
+];
+
+// Gemini CLI doesn't skip such a file: it exits with code 52 and asks you to fix it.
+const GEMINI: Partial<Record<MessageKey, MessageKey>> = {
+  "capture.mcpEmpty": "capture.geminiEmpty",
+  "capture.mcpComma": "capture.geminiComma",
+  "capture.mcpSyntax": "capture.geminiSyntax",
+};
+
+const reasonOf = (harness: HarnessId, text: string, message: string): [MessageKey, Params] => {
   if (blank(text)) return ["capture.mcpEmpty", {}];
   if (harness === "cursor-cli") return ["capture.mcpPartial", { message }];
   if ((harness === "claude-code" || harness === "gemini-cli") && jsonc(text)) {
@@ -65,6 +84,11 @@ const problemOf = (harness: HarnessId, text: string, message: string): [MessageK
     return [comments ? "capture.mcpComments" : "capture.mcpComma", {}];
   }
   return ["capture.mcpSyntax", { message }];
+};
+
+const problemOf = (harness: HarnessId, text: string, message: string): [MessageKey, Params] => {
+  const [key, params] = reasonOf(harness, text, message);
+  return [(harness === "gemini-cli" && GEMINI[key]) || key, params];
 };
 
 // The MCP config in `text` as the harness reads it, {} for a file it takes as empty. `file` names it to the user.

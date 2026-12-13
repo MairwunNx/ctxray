@@ -354,6 +354,9 @@ export const en = {
   "capture.mcpComments": "{harness} won't load {file}: it holds comments, and {harness} reads plain JSON",
   "capture.mcpComma": "{harness} won't load {file}: a comma ends a list or an object",
   "capture.mcpSyntax": "{harness} won't load {file}: {message}",
+  "capture.geminiEmpty": "{harness} won't start: {file} is empty",
+  "capture.geminiComma": "{harness} won't start: a comma ends a list or an object in {file}",
+  "capture.geminiSyntax": "{harness} won't start: {file} isn't valid JSON: {message}",
   "capture.mcpPartial":
     "{file} isn't valid JSON: {message}. {harness} loads what it can make of it, and ctxray can't tell what that is",
   "activate.failed": "{subject} held in a share of {rate} of the runs [{low}–{high}, 95% CI]",

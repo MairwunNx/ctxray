@@ -40,9 +40,10 @@ describe("each harness reads its MCP config its own way", () => {
     ["cursor-cli", "a blank file", " \n", "nothing"],
     ["cursor-cli", "broken JSON, which it reads in part", BROKEN, "capture.mcpPartial"],
     ["gemini-cli", "comments", COMMENTS, "mcpServers"],
-    ["gemini-cli", "trailing commas", COMMA, "capture.mcpComma"],
-    ["gemini-cli", "an empty file", "", "capture.mcpEmpty"],
-    ["gemini-cli", "broken JSON", BROKEN, "capture.mcpSyntax"],
+    ["gemini-cli", "trailing commas", COMMA, "capture.geminiComma"],
+    ["gemini-cli", "an empty file", "", "capture.geminiEmpty"],
+    ["gemini-cli", "a blank file", " \n", "capture.geminiEmpty"],
+    ["gemini-cli", "broken JSON", BROKEN, "capture.geminiSyntax"],
     ["opencode", "comments", COMMENTS, "mcpServers"],
     ["opencode", "trailing commas", COMMA, "mcpServers"],
     ["opencode", "an empty file", "", "nothing"],
@@ -53,6 +54,12 @@ describe("each harness reads its MCP config its own way", () => {
     ["codex", "broken TOML", '[mcp_servers.s\ncommand = "x"\n', "capture.mcpSyntax"],
   ])("%s, %s", (harness, _, text, expected) => {
     expect(outcome(harness, text)).toBe(expected);
+  });
+
+  test("Gemini CLI says it won't start", () => {
+    expect(() => parseMcpConfig("gemini-cli", COMMA, ".gemini/settings.json")).toThrow(
+      "gemini-cli won't start: a comma ends a list or an object in .gemini/settings.json",
+    );
   });
 
   test("the failure names the harness and the file", () => {
@@ -134,7 +141,7 @@ describe("launch", () => {
       (c) => launchGeminiCli("gemini", c),
       { ".gemini/settings.json": COMMA },
       undefined,
-      "capture.mcpComma",
+      "capture.geminiComma",
       ".gemini/settings.json",
     ],
     [
@@ -142,7 +149,7 @@ describe("launch", () => {
       (c) => launchGeminiCli("gemini", c),
       {},
       { ".gemini/settings.json": "" },
-      "capture.mcpEmpty",
+      "capture.geminiEmpty",
       "~/.gemini/settings.json",
     ],
     [
