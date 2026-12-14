@@ -1,3 +1,4 @@
 # The Claude Code plugin tests itself with `claude plugin test packages/claude-plugin`: its tests need Claude Code's kit.
+# Feature-Action-Architecture is a reference submodule: its examples carry their own dependencies and tests.
 [test]
-pathIgnorePatterns = ["packages/claude-plugin/**"]
+pathIgnorePatterns = ["packages/claude-plugin/**", "Feature-Action-Architecture/**"]
