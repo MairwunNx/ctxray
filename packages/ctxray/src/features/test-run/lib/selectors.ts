@@ -27,13 +27,7 @@ export type OnlySubject = { readonly [SUBJECT]: "only"; readonly of: Target };
 export type AnyOfSubject = { readonly [SUBJECT]: "anyOf"; readonly of: Target };
 export type NothingSubject = { readonly [SUBJECT]: "nothing" };
 export type Subject =
-  | RuleSubject
-  | SkillSubject
-  | McpSubject
-  | McpToolSubject
-  | OnlySubject
-  | AnyOfSubject
-  | NothingSubject;
+  RuleSubject | SkillSubject | McpSubject | McpToolSubject | OnlySubject | AnyOfSubject | NothingSubject;
 
 // What `loads()`, `lists()`, and `tokens()` take: a string (a path, a name, or a glob), a selector, a set, or a
 // list of them, every one of which counts.
