@@ -35,7 +35,7 @@
     "gpt-tokenizer": "4.1.2",
     "ignore": "7.0.17",
     "ink": "8.0.0",
-    "marked": "18.4.0",
+    "marked": "18.4.1",
     "p-map": "7.1.2",
     "react": "19.3.1",
     "typed-inject": "5.0.0",
@@ -43,6 +43,6 @@
   },
   "devDependencies": {
     "@types/braces": "3.0.5",
-    "@types/react": "19.3.3"
+    "@types/react": "19.3.4"
   }
 }
