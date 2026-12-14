@@ -1,5 +1,5 @@
 {
-  "payments › context budget › claude-code@2.1.337 claude-sonnet-5-5": {
+  "payments › context budget › claude-code@2.1.346 claude-sonnet-5-5": {
     "system": [
       "billing",
       "prompt-1",
