@@ -81,24 +81,24 @@
     },
     "cursor-cli": {
       "source": "registry",
-      "range": "latest",
-      "version": "2026.12.04-3564be9",
+      "range": "2026.12.10-bbb5732",
+      "version": "2026.12.10-bbb5732",
       "platforms": {
         "darwin-arm64": {
-          "package": "https://downloads.cursor.com/lab/2026.12.04-3564be9/darwin/arm64/agent-cli-local-package.tar.gz",
-          "integrity": "sha256-BrJUfuwWyywB9GLCJEg8I1PODBHZqRkRuy48brUd+BM="
+          "package": "https://downloads.cursor.com/lab/2026.12.10-bbb5732/darwin/arm64/agent-cli-local-package.tar.gz",
+          "integrity": "sha256-7DNWHeF87ErMHhKG2fa0A+plBzed0DcJ9paIxvrl8tY="
         },
         "darwin-x64": {
-          "package": "https://downloads.cursor.com/lab/2026.12.04-3564be9/darwin/x64/agent-cli-local-package.tar.gz",
-          "integrity": "sha256-kMAX2R2iv9DLVIIgs/M6voOjmae+aZhDlq/AaSMjMEU="
+          "package": "https://downloads.cursor.com/lab/2026.12.10-bbb5732/darwin/x64/agent-cli-local-package.tar.gz",
+          "integrity": "sha256-SqJ5+lLdaXRgc39tWBXd6LfsvuGlhYQ1m4HOvw9mc7k="
         },
         "linux-x64-glibc": {
-          "package": "https://downloads.cursor.com/lab/2026.12.04-3564be9/linux/x64/agent-cli-local-package.tar.gz",
-          "integrity": "sha256-ppluhr0B0WDbR735K258g6BKHmgaShb/qI4R/lYdW9M="
+          "package": "https://downloads.cursor.com/lab/2026.12.10-bbb5732/linux/x64/agent-cli-local-package.tar.gz",
+          "integrity": "sha256-7iHnkxZi7cwUEu1bGgG5JDahKLJDV6apgI3bMqE5rUU="
         },
         "linux-arm64-glibc": {
-          "package": "https://downloads.cursor.com/lab/2026.12.04-3564be9/linux/arm64/agent-cli-local-package.tar.gz",
-          "integrity": "sha256-Pw3EaVoJvthPuiQNUIGqHy9qK4VxYBISZfuyMUxtrJM="
+          "package": "https://downloads.cursor.com/lab/2026.12.10-bbb5732/linux/arm64/agent-cli-local-package.tar.gz",
+          "integrity": "sha256-LoToSorKdjoZsZMOCIzVDH3mRx+4RMPZY8Nyretdn3A="
         }
       }
     },
