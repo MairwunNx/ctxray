@@ -64,15 +64,24 @@ export const checkStarted = async (project: Project, started: readonly Started[]
   const files = [...new Set(started.map(({ file }) => file))];
   const texts = new Map(files.map((file, index) => [file, index]));
   const read = await project.readAll(files);
+  // Entries come in the order of their file: one with no `from` looks past the line the one before it took.
+  const taken = new Map<string, number>();
+  const placed = started.map(({ file, words, base, label, from }) => {
+    const script = scriptOf(words, base);
+    if (!script) return undefined;
+    const lines = (read[texts.get(file) ?? 0] ?? "").split("\n");
+    const name = script.path.split("/").at(-1) ?? script.path;
+    const start = from ? from - 1 : (taken.get(`${file}\0${name}`) ?? 0);
+    const index = lines.findIndex((line, at) => at >= start && line.includes(name));
+    if (index !== -1) taken.set(`${file}\0${name}`, index + 1);
+    return { file, label, script, index };
+  });
   const found = await Promise.all(
-    started.map(async ({ file, words, base, label, from = 1 }) => {
-      const script = scriptOf(words, base);
-      if (!script) return [];
+    placed.map(async (one) => {
+      if (!one) return [];
+      const { file, label, script, index } = one;
       const state = await stateOf(project, script);
       if (!state) return [];
-      const lines = (read[texts.get(file) ?? 0] ?? "").split("\n");
-      const name = script.path.split("/").at(-1) ?? script.path;
-      const index = lines.findIndex((line, at) => at >= from - 1 && line.includes(name));
       return [
         { file, script: script.path, state, ...(index === -1 ? {} : { line: index + 1 }), ...(label ? { label } : {}) },
       ];

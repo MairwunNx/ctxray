@@ -43,6 +43,24 @@ test.each(FILES)("%s: %s is fine", async (harness, file, shape) => {
   expect(await runOn(harness, { [file]: shape("npx prettier --write .") }, hookScripts)).toEqual([]);
 });
 
+test("two hooks of one missing script point at their own lines", async () => {
+  const text = JSON.stringify(
+    {
+      hooks: {
+        PreToolUse: [{ hooks: [{ type: "command", command: "./fmt.sh" }] }],
+        Stop: [{ hooks: [{ type: "command", command: "./fmt.sh" }] }],
+      },
+    },
+    null,
+    2,
+  );
+  const lines = text
+    .split("\n")
+    .flatMap((line, at) => (line.includes("fmt.sh") ? [`.claude/settings.json:${at + 1}`] : []));
+  const found = await runOn("claude-code", { ".claude/settings.json": text }, hookScripts);
+  expect(found.map((line) => line.split(" ")[2])).toEqual(lines);
+});
+
 test("OpenCode has no command hooks", async () => {
   expect(await runOn("opencode", { ".claude/settings.json": claudeShape("./missing.sh") }, hookScripts)).toEqual([]);
 });
