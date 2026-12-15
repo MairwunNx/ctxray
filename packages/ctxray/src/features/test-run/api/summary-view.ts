@@ -1,11 +1,11 @@
 import type { Layer, TestStatus } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
-import { type Span, span, type View, widthOf } from "#shared/render/index.ts";
+import { columns, type Span, span, type View, widthOf } from "#shared/render/index.ts";
 import type { BaseDiff } from "../lib/base.ts";
 import { LAYERS } from "../lib/selection.ts";
 import type { Written } from "../lib/write-reports.ts";
 import type { TestRunResult } from "../test-run.action.ts";
-import type { Words } from "./words.ts";
+import { LAYER_WORDS, type Words } from "./words.ts";
 
 const COUNTS: [TestStatus, MessageKey, Span["tone"]][] = [
   ["passed", "test.passed", "success"],
@@ -17,20 +17,35 @@ const COUNTS: [TestStatus, MessageKey, Span["tone"]][] = [
 
 const passes = (status: TestStatus) => status === "passed" || status === "flaky";
 
-// `L3 ✓ 7` when every test that ran passed, `L4 3/4` after a failure, `L6 ~ 1/2` when the rest can't tell yet,
-// `L5 ○ 2` when none ran.
-const layerSpans = (result: TestRunResult): Span[] =>
-  LAYERS.flatMap((layer: Layer) => {
+// A line per layer, in one shape: `L4 assemble  ✗ 13/17 passed · 2 failed · 2 skipped`. The totals count every cell
+// the run kept, so the layers add up to the Total line.
+const layerLines = (result: TestRunResult, { t }: Words): View => {
+  const layers = LAYERS.flatMap((layer: Layer) => {
     const cells = result.results.filter((cell) => cell.layer === layer && cell.reason !== "filtered");
     if (cells.length === 0) return [];
-    const ran = cells.filter((cell) => cell.status !== "skipped");
-    const passed = ran.filter((cell) => passes(cell.status)).length;
-    if (ran.length === 0) return [span(`${layer} ○ ${cells.length}   `, "muted")];
-    if (passed === ran.length) return [span(`${layer} `), span(`✓ ${passed}   `, "success")];
+    const count = (status: TestStatus) => cells.filter((cell) => cell.status === status).length;
+    const passed = cells.filter((cell) => passes(cell.status)).length;
+    const ran = cells.length - count("skipped");
     // Statistics that can't tell yet aren't a failure.
-    const failed = ran.some((cell) => cell.status === "failed");
-    return [span(`${layer} `), span(`${failed ? "" : "~ "}${passed}/${ran.length}   `, failed ? "failure" : "warning")];
+    const [mark, tone]: [string, Span["tone"]] =
+      ran === 0
+        ? ["○", "muted"]
+        : count("failed") > 0
+          ? ["✗", "failure"]
+          : passed < ran
+            ? ["~", "warning"]
+            : ["✓", "success"];
+    const rest = COUNTS.filter(([status]) => status !== "passed" && count(status) > 0).map(([status, key]) =>
+      t(key, { count: count(status) }),
+    );
+    const head = [
+      span(`${layer} ${LAYER_WORDS[layer]}`, "accent"),
+      span(`${mark} ${t("test.layerPassed", { passed, total: cells.length })}`, tone),
+    ];
+    return [{ head, rest: rest.map((part) => span(` · ${part}`, "muted")) }];
   });
+  return columns(layers.map((layer) => layer.head)).map((line, index) => [...line, ...(layers[index]?.rest ?? [])]);
+};
 
 const totalSpans = (result: TestRunResult, { t }: Words): Span[] => {
   const kept = result.results.filter((cell) => cell.reason !== "filtered");
@@ -38,7 +53,9 @@ const totalSpans = (result: TestRunResult, { t }: Words): Span[] => {
     const count = kept.filter((cell) => cell.status === status).length;
     return count === 0 ? [] : [span(t(key, { count }), tone)];
   });
-  const broken = result.broken.length > 0 ? [span(t("test.failed", { count: result.broken.length }), "failure")] : [];
+  // A file that didn't load has no cells: its count stands apart from the tests'.
+  const broken =
+    result.broken.length > 0 ? [span(t("test.brokenFiles", { count: result.broken.length }), "failure")] : [];
   const filtered = result.results.length - kept.length;
   const parts = [
     ...counts,
@@ -69,10 +86,15 @@ const notes = (result: TestRunResult, words: Words, version: string): string[] =
   ];
 };
 
-// Labels in one column, like “Layers” and “Total”, and what each says after them.
-const labelled = (rows: readonly [string, Span[]][]): View => {
+// Labels in one column, like “Layers” and “Total”, and the lines each says after them.
+const labelled = (rows: readonly [string, View][]): View => {
   const width = Math.max(...rows.map(([label]) => widthOf(label)));
-  return rows.map(([label, rest]) => [span(` ${label}${" ".repeat(width - widthOf(label) + 3)}`, "strong"), ...rest]);
+  return rows.flatMap(([label, lines]) =>
+    lines.map((line, index) => {
+      const shown = index === 0 ? label : "";
+      return [span(` ${shown}${" ".repeat(width - widthOf(shown) + 3)}`, "strong"), ...line];
+    }),
+  );
 };
 
 // What the real model cost: dollars for the models with a price, tokens for all of them.
@@ -108,24 +130,22 @@ export const summaryView = (result: TestRunResult, words: Words, version: string
     ...(written > 0 ? [t("test.written", { count: written })] : []),
     ...(updated > 0 ? [t("test.updated", { count: updated })] : []),
   ];
-  const layers = layerSpans(result);
-  const rows: [string, Span[]][] = [
-    ...(layers.length > 0 ? [[t("test.layers"), layers] as [string, Span[]]] : []),
-    [t("test.total"), totalSpans(result, words)],
-    ...(result.spend ? [[t("test.cost"), spendSpans(result, words)] as [string, Span[]]] : []),
-    ...(result.base ? [[t("test.base"), baseSpans(result.base, words)] as [string, Span[]]] : []),
+  const layers = layerLines(result, words);
+  const one = (label: string, spans: Span[]): [string, View][] => [[label, [spans]]];
+  const rows: [string, View][] = [
+    ...(layers.length > 0 ? [[t("test.layers"), layers] as [string, View]] : []),
+    ...one(t("test.total"), totalSpans(result, words)),
+    ...(result.spend ? one(t("test.cost"), spendSpans(result, words)) : []),
+    ...(result.base ? one(t("test.base"), baseSpans(result.base, words)) : []),
     ...(result.baseline
-      ? [
-          [
-            t("test.baseline"),
-            [span(t("test.baselineKnown", { count: result.baseline.known, file: result.baseline.file }), "muted")],
-          ] as [string, Span[]],
-        ]
+      ? one(t("test.baseline"), [
+          span(t("test.baselineKnown", { count: result.baseline.known, file: result.baseline.file }), "muted"),
+        ])
       : []),
     ...(reports && reports.files.length > 0
-      ? [[t("test.report"), [span(reports.html ?? reports.dir, "accent")]] as [string, Span[]]]
+      ? one(t("test.report"), [span(reports.html ?? reports.dir, "accent")])
       : []),
-    ...(snapshots.length > 0 ? [[t("test.snapshots"), [span(snapshots.join(" · "))]] as [string, Span[]]] : []),
+    ...(snapshots.length > 0 ? one(t("test.snapshots"), [span(snapshots.join(" · "))]) : []),
   ];
   return [...labelled(rows), ...notes(result, words, version).map((note) => [span(` ${note}`, "muted")])];
 };

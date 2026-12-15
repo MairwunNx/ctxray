@@ -16,9 +16,9 @@ const reasonOf = (cell: CellResult, { t }: Words) => {
   return t("test.unavailable", { layer: cell.layer });
 };
 
-const cellSpans = (cell: CellResult, words: Words): Span[] => {
+// The status of one cell after its harness: a mark and what follows it.
+const statusSpans = (cell: CellResult, words: Words): Span[] => {
   const { t } = words;
-  const harness = span(`${cell.harness} `);
   const [stat] = cell.stats ?? [];
   const rate = stat ? [span(` ${stat.rate.toFixed(2)} [${stat.low.toFixed(2)}–${stat.high.toFixed(2)}]`)] : [];
   const warnings = [
@@ -30,16 +30,35 @@ const cellSpans = (cell: CellResult, words: Words): Span[] => {
   ];
   switch (cell.status) {
     case "passed":
-      return [harness, span("✓", "success"), ...warnings];
+      return [span("✓", "success"), ...warnings];
     case "failed":
-      return [harness, span("✗", "failure"), ...warnings];
+      return [span("✗", "failure"), ...warnings];
     case "flaky":
-      return [harness, span(`✓ ${t("test.flaky")}`, "warning")];
+      return [span(`✓ ${t("test.flaky")}`, "warning")];
     case "inconclusive":
-      return [harness, span(`~ ${t("test.inconclusive")}`, "warning"), ...rate];
+      return [span(`~ ${t("test.inconclusive")}`, "warning"), ...rate];
     case "skipped":
-      return [harness, span(`○ ${reasonOf(cell, words)}`, "muted")];
+      return [span(`○ ${reasonOf(cell, words)}`, "muted")];
   }
+};
+
+// A line per harness. When the harnesses of a row all skip for one reason, the reason shows once.
+type Entry = { label: string; status: Span[]; wide?: boolean };
+
+const entriesOf = (row: Row, everyone: number, words: Words): Entry[] => {
+  const reasons = row.cells.map((cell) => (cell.status === "skipped" ? reasonOf(cell, words) : undefined));
+  const [reason] = reasons;
+  if (row.cells.length > 1 && reason !== undefined && reasons.every((one) => one === reason)) {
+    const all = row.cells.length === everyone;
+    return [
+      {
+        label: all ? words.t("test.everyHarness") : row.cells.map((cell) => cell.harness).join(", "),
+        status: [span(`○ ${reason}`, "muted")],
+        wide: !all,
+      },
+    ];
+  }
+  return row.cells.map((cell) => ({ label: cell.harness, status: statusSpans(cell, words) }));
 };
 
 // Rows in the order tests registered, a harness per cell: a `.each` test is one row per item.
@@ -61,16 +80,17 @@ const rowsOf = (results: readonly CellResult[], words: Words): Row[] => {
   return [...rows.values()].filter((row) => row.cells.some((cell) => cell.reason !== "filtered"));
 };
 
-const join = (groups: readonly Span[][], gap: string): Line =>
-  groups.flatMap((group, index) => (index === 0 ? group : [span(gap), ...group]));
-
 export const matrixView = (results: readonly CellResult[], words: Words): View => {
   const rows = rowsOf(results, words);
+  const everyone = new Set(results.map((cell) => cell.harness)).size;
+  const entries = rows.map((row) => entriesOf(row, everyone, words));
   const badgeWidth = Math.max(0, ...rows.map((row) => widthOf(row.badge)));
+  // A list of a few harnesses may run past the column, it doesn't widen it.
+  const labelWidth = Math.max(0, ...entries.flat().map((entry) => (entry.wide ? 0 : widthOf(entry.label))));
   const pad = " ".repeat(3 + badgeWidth + 2);
   const view: Line[] = [];
   let heading: string | undefined;
-  for (const row of rows) {
+  rows.forEach((row, index) => {
     if (row.heading !== heading) {
       if (heading !== undefined) view.push([]);
       heading = row.heading;
@@ -78,13 +98,10 @@ export const matrixView = (results: readonly CellResult[], words: Words): View =
     }
     const badge = row.badge + " ".repeat(badgeWidth - widthOf(row.badge));
     view.push([span(`   ${badge}  `, "accent"), span(row.name)]);
-    view.push([
-      span(pad),
-      ...join(
-        row.cells.map((cell) => cellSpans(cell, words)),
-        "   ",
-      ),
-    ]);
-  }
+    for (const { label, status } of entries[index] ?? []) {
+      const gap = " ".repeat(Math.max(0, labelWidth - widthOf(label)) + 2);
+      view.push([span(pad), span(`${label}${gap}`), ...status]);
+    }
+  });
   return view.length > 0 ? [...view, []] : [];
 };

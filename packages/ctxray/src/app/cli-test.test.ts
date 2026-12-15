@@ -52,17 +52,22 @@ describe.each([
     expect(code).toBe(0);
     for (const word of words) expect(stdout).toContain(word);
     expect(stdout).toContain(".claude/rules/payments.md attaches to matching files");
-    expect(stdout).toMatch(/L3 ✓ 6/);
+    expect(stdout).toMatch(/L3 resolve +✓ (6\/8 passed · 2 skipped|пройдено: 6\/8 · пропущено: 2)/);
   });
 });
 
 test.each<[string, string[], Record<string, string>, RegExp]>([
-  ["a layer and a filter", ["--layer", "L3", "--filter", "always"], {}, /L3 ✓ 2\n.*2 passed · 10 filtered/],
+  [
+    "a layer and a filter",
+    ["--layer", "L3", "--filter", "always"],
+    {},
+    /L3 resolve +✓ 2\/2 passed\n.*2 passed · 10 filtered/,
+  ],
   [
     "a harness from the environment",
     ["--layer", "L1-L3"],
     { CTXRAY_HARNESS: "codex" },
-    /1 harness.*codex ○ needs pathRules.*L3 ✓ 2/s,
+    /1 harness.*codex +○ needs pathRules.*L3 resolve +✓ 2\/\d+ passed/s,
   ],
 ])("%s", async (_, args, env, pattern) => {
   const { code, stdout } = await run(["--plain", ...args], shared, env);
