@@ -140,8 +140,21 @@ jobs:
             push "$github/homebrew-tap.git" packages/packaging/homebrew-tap ""
             push "$github/scoop-bucket.git" packages/packaging/scoop-bucket ""
             push "$github/ctxray-action.git" packages/packaging/action "v$VERSION"
-            # The major tag users pin, v0 until 1.0.
-            [ "$DRY_RUN" = true ] || push "$github/ctxray-action.git" packages/packaging/action "v${VERSION%%.*}"
+            # The major tag users pin, like v1. A pre-release such as 1.1.0-rc.1 leaves it where it is.
+            case "$VERSION" in
+              *-*) ;;
+              *) [ "$DRY_RUN" = true ] || push "$github/ctxray-action.git" packages/packaging/action "v${VERSION%%.*}" ;;
+            esac
+            # The release the Marketplace listing shows: its owner ticks “Publish this Action to the GitHub
+            # Marketplace” on it, no API can.
+            action_release=(gh release create "v$VERSION" -R MairwunNx/ctxray-action --verify-tag --title "ctxray action $VERSION"
+              --notes "Installs ctxray $VERSION: https://github.com/MairwunNx/ctxray/releases/tag/v$VERSION")
+            case "$VERSION" in *-*) action_release+=(--prerelease) ;; esac
+            if [ "$DRY_RUN" = true ]; then
+              echo "Dry run: ${action_release[*]}"
+            elif ! GH_TOKEN="$PACKAGING_TOKEN" gh release view "v$VERSION" -R MairwunNx/ctxray-action >/dev/null 2>&1; then
+              GH_TOKEN="$PACKAGING_TOKEN" "${action_release[@]}"
+            fi
           else
             echo "::warning::No FAMILY_ACTIONS_TOKEN: the tap, the bucket, and the action stay as they were"
           fi
