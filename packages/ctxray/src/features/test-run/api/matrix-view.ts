@@ -42,27 +42,25 @@ const statusSpans = (cell: CellResult, words: Words): Span[] => {
   }
 };
 
-// A line per harness. When the harnesses of a row all pass with nothing to add, or all skip for one reason, one
-// line says it for them.
-type Entry = { label: string; status: Span[]; wide?: boolean };
+// A line per harness, and one line for the harnesses of a row that end the same: a bare pass, or a skip for one
+// reason. All of them read “every harness”, some of them are listed by name.
+type Entry = { label: string; status: Span[] };
 
 const entriesOf = (row: Row, everyone: number, words: Words): Entry[] => {
-  const statuses = row.cells.map((cell) => statusSpans(cell, words));
-  const texts = statuses.map((spans) => spans.map((part) => part.text).join(""));
-  const [first] = row.cells;
-  const same = texts.every((text) => text === texts[0]);
-  const plain = first?.status === "skipped" || (first?.status === "passed" && texts[0] === "✓");
-  if (row.cells.length > 1 && same && plain) {
-    const all = row.cells.length === everyone;
-    return [
-      {
-        label: all ? words.t("test.everyHarness") : row.cells.map((cell) => cell.harness).join(", "),
-        status: statuses[0] ?? [],
-        wide: !all,
-      },
-    ];
-  }
-  return row.cells.map((cell, index) => ({ label: cell.harness, status: statuses[index] ?? [] }));
+  const groups = new Map<string, { harnesses: string[]; status: Span[] }>();
+  row.cells.forEach((cell, index) => {
+    const status = statusSpans(cell, words);
+    const text = status.map((part) => part.text).join("");
+    const shared = cell.status === "skipped" || (cell.status === "passed" && text === "✓");
+    const key = shared ? text : `${index}\0${text}`;
+    const group = groups.get(key) ?? { harnesses: [], status };
+    group.harnesses.push(cell.harness);
+    groups.set(key, group);
+  });
+  return [...groups.values()].map(({ harnesses, status }) => ({
+    label: harnesses.length > 1 && harnesses.length === everyone ? words.t("test.everyHarness") : harnesses.join(", "),
+    status,
+  }));
 };
 
 // Rows in the order tests registered, a harness per cell: a `.each` test is one row per item.
@@ -93,8 +91,9 @@ export const matrixView = (results: readonly CellResult[], words: Words): View =
   const everyone = new Set(results.map((cell) => cell.harness)).size;
   const entries = rows.map((row) => entriesOf(row, everyone, words));
   const badgeWidth = Math.max(0, ...rows.map((row) => widthOf(row.badge)));
-  // A list of a few harnesses may run past the column, it doesn't widen it.
-  const labelWidth = Math.max(0, ...entries.flat().map((entry) => (entry.wide ? 0 : widthOf(entry.label))));
+  // The marks line up across the matrix. A list of names runs past the column and doesn't widen it.
+  const single = entries.flat().filter((entry) => !entry.label.includes(", "));
+  const nameWidth = Math.max(0, ...single.map((entry) => widthOf(entry.label)));
   const view: Line[] = [];
   rows.forEach((row, index) => {
     const first = index === 0 || rows[index - 1]?.heading !== row.heading;
@@ -108,7 +107,7 @@ export const matrixView = (results: readonly CellResult[], words: Words): View =
     const stem = last ? "    " : " │  ";
     const lines = entries[index] ?? [];
     lines.forEach(({ label, status }, at) => {
-      const gap = " ".repeat(Math.max(0, labelWidth - widthOf(label)) + 2);
+      const gap = " ".repeat(Math.max(0, nameWidth - widthOf(label)) + 2);
       const branch = at === lines.length - 1 ? "└─ " : "├─ ";
       view.push([span(`${stem}${branch}`, "muted"), span(`${label}${gap}`), ...status]);
     });

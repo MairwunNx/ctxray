@@ -57,7 +57,7 @@ describe("the matrix", () => {
       ["    └─ every harness  ○ needs --backend replay or real"],
     ],
     [
-      "a reason some harnesses share names them, past the column",
+      "a reason some harnesses share names them once",
       [
         cell("claude-code", "passed", { name: "a" }),
         cell("codex", "passed", { name: "a" }),
@@ -65,12 +65,27 @@ describe("the matrix", () => {
         cell("codex", "skipped", { name: "b", reason: "unsupported" }),
         cell("gemini-cli", "skipped", { name: "b", reason: "unsupported" }),
       ],
-      ["    └─ codex, gemini-cli  ○ needs pathRules"],
+      ["    └─ codex, gemini-cli  ○ needs pathRules", " │  └─ every harness  ✓"],
     ],
     [
       "different reasons keep a line each",
       [cell("claude-code", "skipped", { reason: "backend" }), cell("codex", "skipped", { reason: "unsupported" })],
       ["    ├─ claude-code  ○ needs --backend replay or real", "    └─ codex        ○ needs pathRules"],
+    ],
+    [
+      "harnesses that end the same share a line, the others keep theirs",
+      [
+        cell("claude-code", "passed"),
+        cell("codex", "skipped", { reason: "unsupported" }),
+        cell("gemini-cli", "skipped", { reason: "unsupported" }),
+        { ...cell("opencode", "passed"), warnings: 1 },
+        cell("cursor-cli", "passed"),
+      ],
+      [
+        "    ├─ claude-code, cursor-cli  ✓",
+        "    ├─ codex, gemini-cli  ○ needs pathRules",
+        "    └─ opencode  ✓ 1 warning",
+      ],
     ],
     [
       "tests hang off their group, harnesses off their test, the names past the widest badge",
