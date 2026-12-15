@@ -31,6 +31,8 @@ export type Session = {
 export type SessionRequest = { cwd?: string; prompt?: string };
 
 const DEFAULT_PROMPT = "Wait for instructions.";
+// Pages of a probe before ctxray settles for what it has: at about 12k tokens a page, far past any setup.
+const MAX_PROBE_ROUNDS = 20;
 
 // Opens the harness on first use, so a test that never touches its session launches nothing. `probe`: L4 asks a
 // harness that holds MCP schemas back to send them after its first request. The answer moves the conversation
@@ -75,12 +77,17 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
     position++;
   };
 
+  // A probe can take several answers, like Codex's pages of `ALL_TOOLS`: each looks at the latest request.
   const reveal = async (session: OpenSession, first: Exchange): Promise<Segment[]> => {
-    const step = session.adapter.probe?.step(first);
-    if (!step) return [];
-    await answer(step);
-    const shown = await session.harness.request(position).catch((error) => exited(session, error));
-    return session.adapter.probe?.found(shown, session.harness.dirs.work) ?? [];
+    const { probe } = session.adapter;
+    let shown = first;
+    for (let round = 0; round < MAX_PROBE_ROUNDS; round++) {
+      const step = probe?.step(shown);
+      if (!step) break;
+      await answer(step);
+      shown = await session.harness.request(position).catch((error) => exited(session, error));
+    }
+    return shown === first ? [] : (probe?.found(shown, session.harness.dirs.work) ?? []);
   };
 
   const calls = async (tool: string, input: Record<string, unknown> = {}) => {

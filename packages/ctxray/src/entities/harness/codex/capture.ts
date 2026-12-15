@@ -1,18 +1,13 @@
 import { join } from "node:path";
-import type { Exchange, Json, ToolCall } from "#shared/contract/index.ts";
+import type { Exchange, ToolCall } from "#shared/contract/index.ts";
 import { codexName } from "../capture/mcp-name.ts";
 import type { CaptureAdapter } from "../capture/model.ts";
+import { hasCodeMode } from "./code-mode.ts";
 import { codexVersion, launchCodex } from "./launch.ts";
-import { toolSearchFound, toolSearchStep } from "./probe.ts";
+import { probeFound, probeStep } from "./probe.ts";
 import { segmentCodex } from "./segment.ts";
 
 const quoted = (path: string) => `'${path.replaceAll("'", `'\\''`)}'`;
-
-// Classic models get `exec_command`, code-mode models only a freeform `exec` that runs JavaScript (ADR 0006).
-const hasCodeMode = (request: Exchange) => {
-  const items = Array.isArray(request.body["input"]) ? (request.body["input"] as Json[]) : [];
-  return !Array.isArray(request.body["tools"]) && items.some((item) => item["type"] === "additional_tools");
-};
 
 const shell = (cmd: string, request: Exchange): ToolCall =>
   hasCodeMode(request)
@@ -45,5 +40,5 @@ export const CODEX_CAPTURE: CaptureAdapter = {
   },
   mcpName: codexName,
   segment: segmentCodex,
-  probe: { step: toolSearchStep, found: toolSearchFound },
+  probe: { step: probeStep, found: probeFound },
 };

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import type { Exchange, Json } from "#shared/contract/index.ts";
-import { toolSearchFound, toolSearchStep } from "./probe.ts";
+import { probeFound, probeStep } from "./probe.ts";
 
 const PAYLOADS = join(import.meta.dir, "../../../../fixtures/payloads");
 
@@ -37,12 +37,12 @@ test.each<[string, Json, string | undefined]>([
   ["no MCP server deferred", { tools: [SEARCH], input: [namespaces("- multi_agent_v1: Sub-agents.")] }, undefined],
   ["no tool_search tool", { tools: [], input: [namespaces("- mcp__jira: Tickets.")] }, undefined],
   [
-    "code mode, no tools array",
-    { input: [{ type: "additional_tools", tools: [] }, namespaces("- mcp__jira")] },
+    "a search already answered",
+    { tools: [SEARCH], input: [namespaces("- mcp__jira"), { type: "tool_search_output", call_id: "c1", tools: [] }] },
     undefined,
   ],
 ])("%s", (_, body, query) => {
-  const step = toolSearchStep(request(body));
+  const step = probeStep(request(body));
   if (query === undefined) return expect(step).toBeUndefined();
   expect(step).toEqual({
     item: { type: "tool_search_call", execution: "client", arguments: { query, limit: 10_000 } },
@@ -51,7 +51,7 @@ test.each<[string, Json, string | undefined]>([
 
 test("the recorded first request of Codex asks for both servers of the fixture", async () => {
   const first = (await Bun.file(join(PAYLOADS, "codex-0.json")).json()) as Exchange;
-  expect(toolSearchStep(first)).toMatchObject({ item: { arguments: { query: "github jira" } } });
+  expect(probeStep(first)).toMatchObject({ item: { arguments: { query: "github jira" } } });
 });
 
 const schema = (name: string, description: string) => ({
@@ -87,7 +87,7 @@ const answered = request({
 });
 
 test("the schemas a search answered with are the deferred MCP tools, as Codex sent them", () => {
-  const found = toolSearchFound(answered, "/run/work");
+  const found = probeFound(answered, "/run/work");
   expect(found.map((segment) => [segment.id, segment.deferred])).toEqual([
     ["jira/search_issues", true],
     ["github/create_issue", true],
@@ -100,5 +100,5 @@ test.each<[string, Json[]]>([
   ["no search in the request", [developer("You are Codex.")]],
   ["a search that found nothing", [{ type: "tool_search_output", call_id: "c1", tools: [] }]],
 ])("%s finds nothing", (_, input) => {
-  expect(toolSearchFound(request({ input }), "/run/work")).toEqual([]);
+  expect(probeFound(request({ input }), "/run/work")).toEqual([]);
 });
