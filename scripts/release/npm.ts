@@ -9,6 +9,14 @@ const SCOPE = "@mairwunnx";
 const OS_NAMES = { linux: "Linux", darwin: "macOS", win32: "Windows" } as const;
 
 type Manifest = Record<string, unknown>;
+
+// npm shows it on the platform package's page: point people at the package they should install.
+const platformReadme = (name: string, platform: string) => `# ${name}
+
+The ctxray binary for ${platform}. You don't install it yourself: \`npm install -g @mairwunnx/ctxray\` picks the binary for your system.
+
+ctxray is an X-ray for agent harnesses: it shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode load into the model. Start with [@mairwunnx/ctxray](https://www.npmjs.com/package/@mairwunnx/ctxray) and the [manual](https://github.com/MairwunNx/ctxray/wiki).
+`;
 const writeJson = (path: string, value: unknown) => Bun.write(path, `${JSON.stringify(value, null, 2)}\n`);
 
 const bundle = async (entry: string, outfile: string, banner = "") => {
@@ -21,14 +29,16 @@ const bundle = async (entry: string, outfile: string, banner = "") => {
 const platformPackage = async (base: Manifest, target: Target, binary: string, out: string) => {
   const name = `${SCOPE}/ctxray-${target.name}`;
   const dir = join(out, `ctxray-${target.name}`);
+  const platform = `${OS_NAMES[target.os]} ${target.cpu}${target.libc === "musl" ? " (musl)" : ""}`;
   await mkdir(dir, { recursive: true });
   await copyFile(binary, join(dir, exe(target)));
   await chmod(join(dir, exe(target)), 0o755);
   await copyFile("LICENSE", join(dir, "LICENSE"));
+  await Bun.write(join(dir, "README.md"), platformReadme(name, platform));
   await writeJson(join(dir, "package.json"), {
     name,
     version: base["version"],
-    description: `The ctxray binary for ${OS_NAMES[target.os]} ${target.cpu}${target.libc === "musl" ? " (musl)" : ""}`,
+    description: `The ctxray binary for ${platform}`,
     license: base["license"],
     repository: base["repository"],
     homepage: base["homepage"],
