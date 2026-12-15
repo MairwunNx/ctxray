@@ -39,6 +39,16 @@ describe("the matrix", () => {
       ["                claude-code  ✓", "                codex        ✗"],
     ],
     [
+      "every harness passing with nothing to add takes one line",
+      [cell("claude-code", "passed"), cell("codex", "passed")],
+      ["                every harness  ✓"],
+    ],
+    [
+      "a pass with warnings keeps a line per harness",
+      [{ ...cell("claude-code", "passed"), warnings: 2 }, cell("codex", "passed")],
+      ["                claude-code  ✓ 2 warnings", "                codex        ✓"],
+    ],
+    [
       "one reason every harness shares shows once",
       [
         cell("claude-code", "skipped", { layer: "L6", reason: "backend" }),

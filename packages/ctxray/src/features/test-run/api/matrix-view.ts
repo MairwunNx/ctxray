@@ -42,23 +42,27 @@ const statusSpans = (cell: CellResult, words: Words): Span[] => {
   }
 };
 
-// A line per harness. When the harnesses of a row all skip for one reason, the reason shows once.
+// A line per harness. When the harnesses of a row all pass with nothing to add, or all skip for one reason, one
+// line says it for them.
 type Entry = { label: string; status: Span[]; wide?: boolean };
 
 const entriesOf = (row: Row, everyone: number, words: Words): Entry[] => {
-  const reasons = row.cells.map((cell) => (cell.status === "skipped" ? reasonOf(cell, words) : undefined));
-  const [reason] = reasons;
-  if (row.cells.length > 1 && reason !== undefined && reasons.every((one) => one === reason)) {
+  const statuses = row.cells.map((cell) => statusSpans(cell, words));
+  const texts = statuses.map((spans) => spans.map((part) => part.text).join(""));
+  const [first] = row.cells;
+  const same = texts.every((text) => text === texts[0]);
+  const plain = first?.status === "skipped" || (first?.status === "passed" && texts[0] === "✓");
+  if (row.cells.length > 1 && same && plain) {
     const all = row.cells.length === everyone;
     return [
       {
         label: all ? words.t("test.everyHarness") : row.cells.map((cell) => cell.harness).join(", "),
-        status: [span(`○ ${reason}`, "muted")],
+        status: statuses[0] ?? [],
         wide: !all,
       },
     ];
   }
-  return row.cells.map((cell) => ({ label: cell.harness, status: statusSpans(cell, words) }));
+  return row.cells.map((cell, index) => ({ label: cell.harness, status: statuses[index] ?? [] }));
 };
 
 // Rows in the order tests registered, a harness per cell: a `.each` test is one row per item.
