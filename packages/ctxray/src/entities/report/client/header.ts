@@ -66,12 +66,7 @@ export const header = (app: App, tab: Tab) => {
     h(
       "div",
       { class: "top-row" },
-      h(
-        "div",
-        { class: "brand" },
-        h("span", { class: "logo", "aria-hidden": "true" }, "◎"),
-        h("h1", {}, report.project.name),
-      ),
+      h("div", { class: "brand" }, h("h1", {}, report.project.name)),
       h(
         "div",
         { class: "controls" },

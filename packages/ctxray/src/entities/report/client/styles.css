@@ -131,11 +131,6 @@ input {
   align-items: center;
   gap: 12px;
 }
-.logo {
-  color: var(--accent);
-  font-size: 22px;
-  line-height: 1;
-}
 .meta {
   color: var(--text-2);
   margin: 10px 0 0;
