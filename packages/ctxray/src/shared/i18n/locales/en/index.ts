@@ -232,6 +232,13 @@ export const en = {
     "Claude Code doesn't know type “{type}” of MCP server “{name}” and doesn't start it: use stdio, http, sse, or ws",
   "lint.mcpConfigUrl":
     "MCP server “{name}” has a url but no type, so Claude Code takes it for a stdio server and doesn't start it: set type to http or sse",
+  "lint.mcpTransportOpencode":
+    "In MCP server “{name}”, {field} isn't {expected}, so OpenCode won't start with this config",
+  "lint.mcpEntryOpencode": "MCP server “{name}” isn't an object, so OpenCode won't start with this config",
+  "lint.mcpConfigOpencode":
+    "In MCP server “{name}”, {field} isn't {expected}, so OpenCode won't start with this config",
+  "lint.mcpDroppedOpencode":
+    "In MCP server “{name}”, {field} isn't {expected}, so OpenCode takes the entry for a bare enabled switch and starts no server from it",
   "lint.mcpConfigKey": "Claude Code reads MCP servers only from mcpServers and loads none of those under servers",
   "lint.utf16":
     "The file is in UTF-16, so {harness} gives the model letters with zero bytes between them: save it as UTF-8",

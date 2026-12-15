@@ -5,7 +5,7 @@ describe("OpenCode on its fixture", () => {
   test("L1 findings", async () => {
     expect(await findingsOf("opencode", "opencode")).toEqual([
       "error lint.mcpMissing opencode.jsonc:5",
-      "error lint.mcpTransport opencode.jsonc",
+      "error lint.mcpTransportOpencode opencode.jsonc:8",
       "error lint.skillField .agents/skills/noname/SKILL.md",
       "warning lint.shortDescription .opencode/skills/deploy/SKILL.md",
       "warning lint.shortDescription app/.agents/skills/build/SKILL.md",

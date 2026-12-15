@@ -264,6 +264,13 @@ export const ru: Catalog = {
     "Claude Code не знает тип «{type}» MCP-сервера «{name}» и не запускает его: укажите stdio, http, sse или ws",
   "lint.mcpConfigUrl":
     "У MCP-сервера «{name}» есть url, но нет type, поэтому Claude Code считает его stdio-сервером и не запускает: укажите type http или sse",
+  "lint.mcpTransportOpencode":
+    "У MCP-сервера «{name}» поле {field} не {expected}, поэтому OpenCode не запустится с этим конфигом",
+  "lint.mcpEntryOpencode": "MCP-сервер «{name}» не объект, поэтому OpenCode не запустится с этим конфигом",
+  "lint.mcpConfigOpencode":
+    "У MCP-сервера «{name}» поле {field} не {expected}, поэтому OpenCode не запустится с этим конфигом",
+  "lint.mcpDroppedOpencode":
+    "У MCP-сервера «{name}» поле {field} не {expected}, поэтому OpenCode читает запись как один переключатель enabled и не запускает из неё сервер",
   "lint.mcpConfigKey": "Claude Code читает MCP-серверы только из mcpServers и не загрузит ни одного из servers",
   "lint.utf16": "Файл в UTF-16, и {harness} отдаёт модели буквы с нулевыми байтами между ними: сохраните его в UTF-8",
   "lint.notUtf8": "Здесь файл не в UTF-8, и {harness} отдаёт модели символ-замену: сохраните его в UTF-8",

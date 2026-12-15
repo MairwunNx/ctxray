@@ -1,9 +1,9 @@
 import { textOf } from "#shared/markdown/index.ts";
 import type { Command, McpDeclaration, Problem } from "../inventory.ts";
-import { problem } from "../inventory.ts";
 import { lintMcpConfig } from "../mcp-file.ts";
 import { mcpMergeProblems } from "../mcp-names.ts";
 import { type Project, readMatching } from "../project.ts";
+import { opencodeMcpProblems } from "./mcp-schema.ts";
 
 const CONFIG = /^(?:(.*)\/)?(?:\.opencode\/)?opencode\.jsonc?$/;
 
@@ -28,14 +28,14 @@ export const readOpencodeConfigs = async (project: Project, problems: Problem[])
     const instructions = (Array.isArray(raw["instructions"]) ? raw["instructions"] : [])
       .map(String)
       .filter((entry) => !/^https?:\/\//.test(entry) && !entry.startsWith("~/") && !entry.startsWith("/"));
-    const mcp = Object.entries(record(raw["mcp"])).map(([name, value]) => {
-      const server = record(value);
-      const local = Array.isArray(server["command"]) || typeof server["command"] === "string";
-      if (!local && typeof server["url"] !== "string")
-        problems.push(problem("lint.mcpTransport", "error", path, { name }));
-      return { name, path, enabled: server["enabled"] !== false };
-    });
-    problems.push(...mcpMergeProblems("opencode", "OpenCode", mcp, { path, text, section: "mcp" }));
+    const servers = record(raw["mcp"]);
+    const mcp = Object.entries(servers).map(([name, value]) => ({
+      name,
+      path,
+      enabled: record(value)["enabled"] !== false,
+    }));
+    const file = { path, text, section: "mcp" };
+    problems.push(...opencodeMcpProblems(servers, file), ...mcpMergeProblems("opencode", "OpenCode", mcp, file));
     const commands = Object.entries(record(raw["command"])).map(([name, value]) => {
       const command = record(value);
       const body = textOf(command["template"]) ?? "";

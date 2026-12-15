@@ -1,13 +1,13 @@
 import { type Problem, problem } from "./inventory.ts";
 import { lineOf, type McpFile } from "./mcp-names.ts";
 
-type Check = readonly [ok: (value: unknown) => boolean, expected: string];
+export type Check = readonly [ok: (value: unknown) => boolean, expected: string];
 
-const text = (value: unknown) => typeof value === "string";
-const texts = (value: unknown) => Array.isArray(value) && value.every(text);
-const object = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
-const textMap = (value: unknown) => object(value) && Object.values(value as object).every(text);
-const oneOf = (...values: readonly string[]): Check => [
+export const text = (value: unknown) => typeof value === "string";
+export const texts = (value: unknown) => Array.isArray(value) && value.every(text);
+export const object = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+export const textMap = (value: unknown) => object(value) && Object.values(value as object).every(text);
+export const oneOf = (...values: readonly string[]): Check => [
   (value) => values.includes(value as string),
   values.map((one) => JSON.stringify(one)).join(" | "),
 ];
@@ -39,7 +39,7 @@ const CURSOR_TYPE = oneOf("stdio", "http", "sse");
 
 // The first field of a server that breaks the schema, with what Cursor expects there. `command` and `url`
 // are required, the other fields optional.
-const brokenField = (server: Record<string, unknown>, schema: Record<string, Check>, required: string) => {
+export const brokenField = (server: Record<string, unknown>, schema: Record<string, Check>, required: string) => {
   const broken = Object.entries(schema).find(
     ([field, [ok]]) => (field === required || server[field] !== undefined) && !ok(server[field]),
   );
