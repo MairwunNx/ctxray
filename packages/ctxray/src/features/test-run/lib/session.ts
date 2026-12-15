@@ -82,7 +82,7 @@ export const createSession = (capture: Capture, scope: CellScope, request: Sessi
     const { probe } = session.adapter;
     let shown = first;
     for (let round = 0; round < MAX_PROBE_ROUNDS; round++) {
-      const step = probe?.step(shown);
+      const step = probe?.step(shown, await session.harness.servers());
       if (!step) break;
       await answer(step);
       shown = await session.harness.request(position).catch((error) => exited(session, error));

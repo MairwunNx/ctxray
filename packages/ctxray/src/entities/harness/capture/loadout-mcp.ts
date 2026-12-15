@@ -15,15 +15,22 @@ type Named = ReadonlyMap<string, readonly { id: string; description: string | un
 type Lost = { server: string; tool: string };
 const describes = (text: string, description: string | undefined) =>
   description !== undefined && (text.includes(description) || text.includes(JSON.stringify(description).slice(1, -1)));
-const ownerOf = (segment: Segment, named: Named) => {
-  const candidates = segment.wire === undefined ? [] : (named.get(segment.wire) ?? []);
-  const told = candidates.filter((one) => describes(segment.text, one.description));
-  return (told.length === 1 ? told[0] : candidates[0])?.id;
+// Every segment that carries a wire name counts: a bare name in Claude Code's deferred list goes to whoever's
+// schema a probe brought for it.
+const ownersOf = (segments: readonly Segment[], named: Named) => {
+  const owners = new Map<string, string>();
+  for (const [wire, candidates] of named) {
+    const texts = segments.filter((segment) => segment.wire === wire).map((segment) => segment.text);
+    const told = candidates.filter((one) => texts.some((text) => describes(text, one.description)));
+    const owner = told.length === 1 ? told[0] : candidates[0];
+    if (owner) owners.set(wire, owner.id);
+  }
+  return owners;
 };
 
 // A tool whose wire name only the harness can split goes to the server and tool the shim heard under it.
-const toShim = (segment: Segment, known: readonly string[], named: Named): Segment => {
-  const exact = ownerOf(segment, named);
+const toShim = (segment: Segment, known: readonly string[], owners: ReadonlyMap<string, string>): Segment => {
+  const exact = segment.wire === undefined ? undefined : owners.get(segment.wire);
   if (exact !== undefined) return { ...segment, id: exact };
   const wire = serverOf(segment.id);
   const own = known.includes(wire) ? wire : known.find((name) => callable(name) === wire);
@@ -57,8 +64,10 @@ export const mcpOf = (input: LoadoutInput, count: Count) => {
       named.set(wire, [...(named.get(wire) ?? []), { id: `${server}/${tool.name}`, description: tool.description }]);
     }
   }
+  const all = [...input.segments, ...(input.revealed ?? [])].filter((segment) => segment.component === "mcp");
+  const owners = ownersOf(all, named);
   const mcp = (segments: readonly Segment[]) =>
-    segments.filter((segment) => segment.component === "mcp").map((segment) => toShim(segment, known, named));
+    segments.filter((segment) => segment.component === "mcp").map((segment) => toShim(segment, known, owners));
   const wire = mcp(input.segments);
   const revealed = mcp(input.revealed ?? []);
   const sent = [...wire, ...revealed];

@@ -1,4 +1,5 @@
 import type { Exchange, Step, ToolCall } from "#shared/contract/index.ts";
+import type { ServerRecord } from "#shared/mcp-shim/index.ts";
 import type { Inventory } from "../inventory.ts";
 import type { RunDirs } from "./isolate.ts";
 import type { UserScope } from "./user-scope.ts";
@@ -77,10 +78,10 @@ export type CaptureAdapter = {
   mcpOf?: (call: { name: string; input: unknown }) => { server: string; tool: string } | undefined;
   segment: (request: Exchange, work: string) => Segment[];
   // A harness that holds MCP schemas back until the model asks, like Codex behind `tool_search` or `exec`: the
-  // next answer that makes it send more of them, undefined once the latest request holds them all, and the
-  // schemas that request carries.
+  // next answer that makes it send more of them, undefined once the latest request holds all it needs, and the
+  // schemas that request carries. `servers`: what each MCP server told the harness so far.
   probe?: {
-    step: (request: Exchange) => Step | undefined;
+    step: (request: Exchange, servers: Readonly<Record<string, ServerRecord>>) => Step | undefined;
     found: (request: Exchange, work: string) => Segment[];
   };
 };
