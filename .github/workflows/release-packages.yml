@@ -30,16 +30,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+      # Trusted publishing: npm trades the run's OIDC token for a publish token, no secret involved. npm checks the
+      # calling workflow, so every package lists release.yml and next.yml as trusted publishers on npmjs.com. A
+      # package npm doesn't know yet has no settings page to list them on: publish a new platform package once by
+      # hand with a token, then add the two publishers.
       - uses: actions/setup-node@v7
         with:
-          registry-url: https://registry.npmjs.org
+          node-version: 24
+      - name: Check npm
+        run: |
+          npm --version
+          npx --yes semver@7 --range '>=11.5.1' "$(npm --version)" >/dev/null || {
+            echo "::error::Trusted publishing needs npm 11.5.1 or newer"
+            exit 1
+          }
       - uses: actions/download-artifact@v8
         with:
           name: release-packages
           path: dist/release
       - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           CHANNEL: ${{ inputs.channel }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
