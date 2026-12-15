@@ -4,20 +4,10 @@
   <a href="https://github.com/MairwunNx/ctxray/actions/workflows/ci.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/MairwunNx/ctxray/ci.yml?branch=master&label=build"></a>
   <a href="https://www.npmjs.com/package/@mairwunnx/ctxray"><img alt="npm" src="https://img.shields.io/npm/v/@mairwunnx/ctxray"></a>
   <a href="https://github.com/MairwunNx/ctxray/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/MairwunNx/ctxray"></a>
-  <img alt="Bun 1.4" src="https://img.shields.io/badge/Bun-1.4-000000?logo=bun&logoColor=white">
-  <img alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white">
-  <img alt="Languages: English, Russian" src="https://img.shields.io/badge/languages-en%20%7C%20ru-blue">
-  <img alt="Telemetry: none" src="https://img.shields.io/badge/telemetry-none-brightgreen">
   <a href="https://github.com/MairwunNx/ctxray/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/MairwunNx/ctxray"></a>
-  <br>
-  <img alt="Claude Code" src="https://img.shields.io/badge/Claude%20Code-D97757?logo=claude&logoColor=white">
-  <img alt="Codex" src="https://img.shields.io/badge/Codex-412991">
-  <img alt="Cursor" src="https://img.shields.io/badge/Cursor-000000?logo=cursor&logoColor=white">
-  <img alt="Gemini CLI" src="https://img.shields.io/badge/Gemini%20CLI-1A73E8?logo=googlegemini&logoColor=white">
-  <img alt="OpenCode" src="https://img.shields.io/badge/OpenCode-4B5563">
 </p>
 
-🩻 **ctxray** is an X-ray for agent harnesses. It shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode loaded into the model: rules, skills, MCP tools, the system prompt, and the tokens each one costs. Then it checks that in CI, from white box to black box: it reads your agent files, runs the real harness against a scripted model, and lets a real model work. A broken rule never reaches your team.
+**ctxray** is an X-ray for agent harnesses. It shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode load into the model: rules, skills, MCP tools, the system prompt, and the tokens each one costs. The same checks run in CI, so a broken rule never reaches your team.
 
 [Русская версия](https://github.com/MairwunNx/ctxray/blob/master/README.RU.md)
 
@@ -26,25 +16,25 @@
 > [!NOTE]
 > Until 1.0, a minor version may change the config and the test API. [CHANGELOG.md](https://github.com/MairwunNx/ctxray/blob/master/CHANGELOG.md) names every such change.
 
-## What you get
+## What it does
 
-- 🔍 **See what the agent loaded.** `ctxray inspect` lists the rules, skills, MCP servers and their tools, commands, and the system prompt your agent works with in this repository.
-- 🪙 **Tokens for every piece.** Each rule, skill, and MCP server shows its token count, so you know what fills the context. Estimates are marked ≈, and counts are exact when the model provider counts them.
-- ❓ **Why it's there.** Every piece says why it loaded: it's always on, a file path matched, or the model asked for it.
-- ✅ **Tests for your agent setup.** `*.ctxray.ts` files read like Bun or Vitest tests: “payment rules load for payment code”, “the context stays under 25k tokens”, “this prompt picks the refunds skill”.
-- 🧪 **One test, every agent.** The same test runs against each agent you use. You don't copy it per tool.
-- 🎯 **Does the model pick the right skill?** A prompt runs a few dozen times against a real model, and ctxray reports how often the skill loaded, with a confidence interval. Record the answers once, and every merge request replays them for free.
-- 📉 **What a merge request changes.** `ctxray diff` compares with the main branch: a new MCP server with 14 tools, a rule that grew by 6k tokens.
-- 🧩 **Right inside Claude Code.** The plugin's `/ctxray` shows what the current session loaded, `/ctxray-test` runs the tests, and Claude checks its own change for context bloat through ctxray's MCP server.
-- 📋 **Your organisation's rules.** Token limits, banned MCP servers, a required AGENTS.md: checked on every merge request, without calling a model.
-- 🏢 **Works in a closed network.** Corporate LLM gateways, proxies, your own CA certificates, and internal npm registries all work.
-- 🔒 **Secrets stay out.** API keys, tokens, emails, phone and card numbers are hidden before anything is written to disk.
-- 📊 **Reports for people and for CI.** A live view in the terminal, an HTML report, JUnit, Allure, JSON, and a short Markdown summary for the merge request.
-- 🌍 **English and Russian.** ctxray picks your system's language, or the one you pass with `--lang`.
+- **Shows what the agent loaded.** `ctxray inspect` lists the rules, skills, MCP servers and their tools, commands, and the system prompt that the agent uses in this repository.
+- **Counts the tokens of each piece.** Estimates are marked ≈. Counts are exact when the model provider counts them.
+- **Explains why each piece loaded.** It was always on, a file path matched, or the model asked for it.
+- **Tests the setup.** `*.ctxray.ts` files read like Bun or Vitest tests: “payment rules load for payment code”, “the context stays under 25k tokens”, “this prompt picks the refunds skill”.
+- **Runs one test on every agent.** The same test runs against each harness you use, so you don't copy it per tool.
+- **Measures skill selection.** A prompt runs a few dozen times against a real model, and ctxray reports how often the skill loaded, with a confidence interval. Record the answers once, and every merge request replays them without a model call.
+- **Compares merge requests.** `ctxray diff` compares with the main branch, for example: a new MCP server with 14 tools, or a rule that grew by 6k tokens.
+- **Works inside Claude Code.** The plugin's `/ctxray` shows what the current session loaded, and `/ctxray-test` runs the tests. Claude can also check its own change for context bloat through ctxray's MCP server.
+- **Enforces your organisation's policies.** Token limits, banned MCP servers, and a required AGENTS.md are checked on every merge request, without a model call.
+- **Works behind a corporate network.** LLM gateways, proxies, your own CA certificates, and internal npm registries are supported.
+- **Hides secrets.** API keys, tokens, emails, phone and card numbers are redacted before anything is written to disk.
+- **Writes reports for people and for CI.** A live terminal view, an HTML report, JUnit, Allure, JSON, and a Markdown summary for the merge request.
+- **Speaks English and Russian.** It picks your system's language, or the one you pass with `--lang`.
 
 ## The Loadout Stack
 
-ctxray checks your agent setup in seven layers, from cheap to expensive. The first three only read files and run on every commit in milliseconds. L4 and L5 launch the agent against a mock model, so they cost nothing either. Only L6 and L7 ask a real model, or replay its answers you recorded once.
+ctxray checks your agent setup in seven layers, from cheap to expensive. L1 to L3 only read files, so they finish in milliseconds on every commit. L4 and L5 launch the agent against a mock model and spend no tokens. Only L6 and L7 call a real model, or replay answers you recorded once.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/ctxray/master/docs/images/loadout-stack-dark.svg">
@@ -55,7 +45,7 @@ The [Loadout Stack](https://github.com/MairwunNx/ctxray/wiki/The-Loadout-Stack) 
 
 ## Supported agents
 
-ctxray reads each agent's files without launching it. Where the agent allows it, ctxray also launches the agent and records its requests to the model, or records a session you run yourself. Here's which layer works for which agent:
+ctxray reads each agent's files without launching it. Where the agent allows it, ctxray also launches the agent and records its requests to the model, or records a session you run yourself. The picture below shows which layers work for which agent.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/ctxray/master/docs/images/harness-support-dark.svg">
@@ -189,10 +179,10 @@ The [wiki](https://github.com/MairwunNx/ctxray/wiki) holds the manual:
 - **[Feature-Action Architecture](https://github.com/MairwunNx/Feature-Action-Architecture)** – the architecture ctxray's code follows.
 - **[Allay AI](https://allay.chat)** – an AI helper for Minecraft servers that answers players from their real game.
 
-## Content disclosures
+## Notes
 
-- 🤖 **AI-generated code.** AI agents wrote much of the code.
-- 📡 **No telemetry.** ctxray sends nothing about you anywhere. It talks only to the model provider or gateway you set up, and only in tests that launch an agent.
-- Free under the MIT license.
+- **AI-generated code.** AI agents wrote much of the code.
+- **No telemetry.** ctxray sends nothing about you. It talks only to the model provider or gateway you configure, and only in tests that launch an agent.
+- **License.** MIT.
 
-> 🫡 Made by Pavel Erokhin (Павел Ерохин), aka mairwunnx.
+Made by Pavel Erokhin (Павел Ерохин), aka mairwunnx.
