@@ -28,8 +28,8 @@ if [ "$EVENT" = pull_request ] && [ "$FIX_COMMIT" != true ]; then
 fi
 
 # One run: the fixes go into the working tree, and the JSON says what they are, as suggestions too. A model runs
-# once, however the result goes out.
-ctxray fix --json "${base[@]}" "${ai[@]}" "${extra[@]}" >"$out/fix.json"
+# once, however the result goes out. ${a[@]+"${a[@]}"} keeps an empty array from failing set -u in macOS's bash 3.2.
+ctxray fix --json ${base[@]+"${base[@]}"} ${ai[@]+"${ai[@]}"} ${extra[@]+"${extra[@]}"} >"$out/fix.json"
 
 if [ ${#base[@]} -gt 0 ]; then
   if [ "$(jq '(.suggestions | length) + (.changed | length)' "$out/fix.json")" -gt 0 ]; then
