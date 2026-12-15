@@ -60,7 +60,8 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: echo "dir=$("$RUNNER_TEMP/ctxray/ctxray" cache dir)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v6
+    - uses: actions/cache/restore@v6
+      id: cache
       if: inputs.cache == 'true'
       with:
         path: ${{ steps.cache-dir.outputs.dir }}
@@ -70,8 +71,14 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         CTXRAY_ARGS: ${{ inputs.args }}
-      # Unquoted on purpose: the arguments split on spaces.
-      run: ctxray $CTXRAY_ARGS
+      # Unquoted on purpose: the arguments split on spaces. set -f keeps a glob like *auth* as it is.
+      run: set -f; ctxray $CTXRAY_ARGS
+    # Saved after a failed run too: the next run needs the harnesses just the same.
+    - uses: actions/cache/save@v6
+      if: inputs.cache == 'true' && steps.cache.outputs.cache-hit != 'true' && !cancelled()
+      with:
+        path: ${{ steps.cache-dir.outputs.dir }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
     - name: Fix
       id: fix
       if: inputs.fix == 'true' && !cancelled()
@@ -90,8 +97,9 @@ runs:
         REF_NAME: ${{ github.ref_name }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: bash "$GITHUB_ACTION_PATH/fix.sh"
+    # After a failed run too, when the fixes matter most. A matrix job adds its name and index, so the names don't clash.
     - uses: actions/upload-artifact@v7
-      if: steps.fix.outputs.patch != ''
+      if: steps.fix.outputs.patch != '' && !cancelled()
       with:
-        name: ctxray-fix
+        name: ctxray-fix${{ strategy.job-total > 1 && format('-{0}-{1}', github.job, strategy.job-index) || '' }}
         path: ${{ steps.fix.outputs.patch }}/ctxray-fix.patch
