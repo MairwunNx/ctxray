@@ -51,6 +51,12 @@ export const McpTool = z.object({
   server: z.string(),
   name: z.string(),
   deferred: z.boolean().optional().describe("Listed by name only: the schema loads when the model asks for it"),
+  shadowedBy: z
+    .object({ server: z.string(), tool: z.string() })
+    .optional()
+    .describe(
+      "Never reaches the model: the harness gives this tool the name of another server's, and sends that one instead. Its tokens are 0",
+    ),
   own: z.boolean().optional().describe("Part of ctxray's own plugin: listed, but left out of every total"),
   tokens: tokens.describe("Tokens of its name, description, and schema, as they load"),
 });

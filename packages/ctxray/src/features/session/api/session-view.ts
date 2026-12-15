@@ -62,9 +62,15 @@ const rowsOf = (loadout: LoadoutSnapshot, t: Translate): Row[] => {
       t("inspect.mcp"),
       tokens(byComponent.mcp),
       loadout.mcp.servers.filter(notOwn).map(({ name }) => {
-        const mine = tools.filter((tool) => tool.server === name);
+        const mine = tools.filter((tool) => tool.server === name && !tool.shadowedBy);
         const deferred = mine.filter((tool) => tool.deferred).length;
-        return entry(name, tokens(byMcpServer[name]), t("session.mcpTools", { count: mine.length, deferred }));
+        const lost = tools.filter((tool) => tool.server === name && tool.shadowedBy).length;
+        const detail = t("session.mcpTools", { count: mine.length, deferred });
+        return entry(
+          name,
+          tokens(byMcpServer[name]),
+          lost > 0 ? `${detail}, ${t("session.mcpLost", { count: lost })}` : detail,
+        );
       }),
     ),
     [span(`  ${t("session.conversation")}`, "strong"), tokens(total - counted), ""],

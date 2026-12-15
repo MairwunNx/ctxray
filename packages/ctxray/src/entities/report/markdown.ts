@@ -1,6 +1,7 @@
 import type { Component, Report } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
 import { cellsOf, failureText, titleOf } from "./cells.ts";
+import { lostToolsOf } from "./digest/pieces.ts";
 
 const COMPONENTS: Component[] = ["system", "tools", "rules", "skills", "mcp", "commands"];
 const MARK = { passed: "✓", flaky: "✓", failed: "✗", skipped: "○", inconclusive: "~" } as const;
@@ -45,6 +46,16 @@ const contextTable = (report: Report, t: Translate) => {
     ...rows,
     "",
   ];
+};
+
+// MCP tools the harness sent another server's tool in place of, under one name: the model never gets them.
+const lostSection = (report: Report, t: Translate) => {
+  const lines = report.harnesses.flatMap(({ id, start }) =>
+    (start ? lostToolsOf(start) : []).map(
+      ({ tool, by }) => `- ${id}: ${t("mcp.lost", { tool: `\`${tool}\``, by: `\`${by}\`` })}`,
+    ),
+  );
+  return lines.length > 0 ? [`### ${t("report.lostTools")}`, "", ...lines, ""] : [];
 };
 
 const baseSection = (report: Report, t: Translate) => {
@@ -99,6 +110,7 @@ export const toMarkdown = (report: Report, t: Translate, htmlPath: string | unde
         ]
       : []),
     ...contextTable(report, t),
+    ...lostSection(report, t),
     ...baseSection(report, t),
     ...(htmlPath ? [t("report.full", { path: htmlPath }), ""] : []),
   ].join("\n");

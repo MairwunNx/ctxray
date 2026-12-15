@@ -288,6 +288,7 @@ section.card,
   border-color: transparent;
 }
 .pill.inconclusive,
+.pill.lost,
 .pill.untested,
 .pill.noPrompts {
   color: var(--ink-warning);

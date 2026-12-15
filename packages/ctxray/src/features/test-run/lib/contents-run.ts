@@ -10,7 +10,9 @@ const mcpCalls = (run: Run, scope: CellScope) => {
   if (!adapter) return [];
   const naming = adapter.mcpName;
   const listed = new Map(
-    (run.snapshot?.mcp.tools ?? []).map((tool) => [naming(tool.server, tool.name), `${tool.server}/${tool.name}`]),
+    (run.snapshot?.mcp.tools ?? [])
+      .filter((tool) => !tool.shadowedBy)
+      .map((tool) => [naming(tool.server, tool.name), `${tool.server}/${tool.name}`]),
   );
   const servers = [
     ...new Set([

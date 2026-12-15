@@ -1,3 +1,4 @@
+import { lostToolsOf } from "#entities/report/index.ts";
 import type { Layer, TestStatus } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { columns, type Span, span, type View, widthOf } from "#shared/render/index.ts";
@@ -86,6 +87,19 @@ const notes = (result: TestRunResult, words: Words, version: string): string[] =
   ];
 };
 
+// MCP tools a harness sent another server's tool in place of: the model never gets them.
+const lostLines = (result: TestRunResult, { t }: Words): string[] => {
+  const starts = new Map(
+    result.results.flatMap((cell) => {
+      const start = cell.check === "context" ? cell.sessions?.[0]?.start : undefined;
+      return start ? [[cell.harness, start] as const] : [];
+    }),
+  );
+  return [...starts].flatMap(([harness, start]) =>
+    lostToolsOf(start).map(({ tool, by }) => `${harness}: ${t("mcp.lost", { tool, by })}`),
+  );
+};
+
 // Labels in one column, like “Layers” and “Total”, and the lines each says after them.
 const labelled = (rows: readonly [string, View][]): View => {
   const width = Math.max(...rows.map(([label]) => widthOf(label)));
@@ -147,5 +161,9 @@ export const summaryView = (result: TestRunResult, words: Words, version: string
       : []),
     ...(snapshots.length > 0 ? one(t("test.snapshots"), [span(snapshots.join(" · "))]) : []),
   ];
-  return [...labelled(rows), ...notes(result, words, version).map((note) => [span(` ${note}`, "muted")])];
+  return [
+    ...labelled(rows),
+    ...lostLines(result, words).map((line) => [span(` ${line}`, "warning")]),
+    ...notes(result, words, version).map((note) => [span(` ${note}`, "muted")]),
+  ];
 };

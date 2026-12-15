@@ -7,26 +7,29 @@ export type TableView = { mark: Mark | undefined; toggled: Set<string> };
 // The reader changes rules, skills, MCP, and commands. The harness's own prompt and tools start folded.
 const FOLDED = new Set(["system", "tools", "framing", "messages"]);
 
-const marks = (app: App, list: readonly Mark[], builtin?: boolean) =>
+const marks = (app: App, list: readonly Mark[], row?: Pick<Row, "builtin" | "lostTo">) =>
   h(
     "span",
     { class: "marks" },
-    builtin && h("span", { class: "pill" }, app.t("html.mark.builtin")),
+    row?.builtin && h("span", { class: "pill" }, app.t("html.mark.builtin")),
+    row?.lostTo && h("span", { class: "pill lost" }, app.t("html.mark.lost")),
     list.map((mark) => h("span", { class: `pill ${mark}` }, app.t(`html.mark.${mark}`))),
   );
 
-const why = (row: Row) =>
-  row.provenance
-    ? [h("code", {}, row.provenance.source), h("span", {}, `${row.provenance.reason} · ${row.provenance.evidence}`)]
-    : [];
+const why = (app: App, row: Row) =>
+  row.lostTo
+    ? [h("span", {}, app.t("mcp.lostTo", { by: row.lostTo }))]
+    : row.provenance
+      ? [h("code", {}, row.provenance.source), h("span", {}, `${row.provenance.reason} · ${row.provenance.evidence}`)]
+      : [];
 
 const pieceRow = (app: App, row: Row) =>
   h(
     "div",
     { class: "piece-row" },
-    h("span", { class: "piece-name" }, h("code", {}, row.label), marks(app, row.marks, row.builtin)),
+    h("span", { class: "piece-name" }, h("code", {}, row.label), marks(app, row.marks, row)),
     h("span", { class: "num" }, app.num(row.tokens)),
-    h("span", { class: "piece-why" }, why(row)),
+    h("span", { class: "piece-why" }, why(app, row)),
   );
 
 // A group the reader opened or closed stays so across renders: `toggled` holds the ones off their default.

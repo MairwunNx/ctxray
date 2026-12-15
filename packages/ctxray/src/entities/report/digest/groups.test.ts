@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { START } from "../report.fixture.ts";
 import { groupsOf, withMark } from "./groups.ts";
-import { piecesOf } from "./pieces.ts";
+import { lostToolsOf, piecesOf } from "./pieces.ts";
 
 const coverage = {
   harness: "claude-code" as const,
@@ -21,6 +21,27 @@ test("groups: what the reader changes first, the harness's own prompt and tools 
     ["tools", 500],
     ["messages", 50],
   ]);
+});
+
+test("an MCP tool the model never gets names the one it gets", () => {
+  const start = {
+    ...START,
+    mcp: {
+      servers: [{ name: "jira" }, { name: "my docs" }, { name: "my_docs" }],
+      tools: [
+        { server: "jira", name: "search", tokens: 400 },
+        { server: "my docs", name: "find", shadowedBy: { server: "my_docs", tool: "find" }, tokens: 0 },
+        { server: "my_docs", name: "find", tokens: 0 },
+      ],
+    },
+  };
+  const mcp = piecesOf(start).filter((piece) => piece.component === "mcp");
+  expect(mcp.map((piece) => [piece.label, piece.lostTo])).toEqual([
+    ["jira/search", undefined],
+    ["my docs/find", "my_docs/find"],
+    ["my_docs/find", undefined],
+  ]);
+  expect(lostToolsOf(start)).toEqual([{ tool: "my docs/find", by: "my_docs/find" }]);
 });
 
 test("coverage marks a piece by the end of its path, and keeps the files the loadout lacks apart", () => {

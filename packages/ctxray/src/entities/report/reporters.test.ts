@@ -4,7 +4,7 @@ import { createTranslator } from "#shared/i18n/index.ts";
 import { toAllure } from "./allure.ts";
 import { toJunit } from "./junit.ts";
 import { toMarkdown } from "./markdown.ts";
-import { REPORT } from "./report.fixture.ts";
+import { REPORT, START } from "./report.fixture.ts";
 
 const t = createTranslator("en");
 const label = (key: string) => t(key as never);
@@ -42,6 +42,36 @@ test("Allure: a result per cell with stable history ids, and the categories", ()
   expect(again).toEqual(results.map((one) => one.historyId));
   expect(results[1]?.labels).toContainEqual({ name: "story", value: "codex" });
   expect(Object.keys(files)).toContain("categories.json");
+});
+
+// An MCP tool the harness sent another server's tool in place of gets a line of its own under the context.
+test.each([
+  [
+    "en",
+    "### MCP tools the model never gets",
+    "- claude-code: `my docs/find` never reaches the model: it gets `my_docs/find` under that name",
+  ],
+  [
+    "ru",
+    "### MCP-инструменты, которых модель не получит",
+    "- claude-code: `my docs/find` не дойдёт до модели: под этим именем она получит `my_docs/find`",
+  ],
+])("Markdown in %s: a lost MCP tool", (lang, title, line) => {
+  const start = {
+    ...START,
+    mcp: {
+      servers: [{ name: "jira" }, { name: "my docs" }, { name: "my_docs" }],
+      tools: [
+        { server: "jira", name: "search", tokens: 400 },
+        { server: "my docs", name: "find", shadowedBy: { server: "my_docs", tool: "find" }, tokens: 0 },
+        { server: "my_docs", name: "find", tokens: 0 },
+      ],
+    },
+  };
+  const report = { ...REPORT, harnesses: [{ id: "claude-code" as const, title: "Claude Code", modes: [], start }] };
+  const text = toMarkdown(report, createTranslator(lang), undefined);
+  expect(text).toContain(`${title}\n\n${line}\n`);
+  expect(toMarkdown(REPORT, t, undefined)).not.toContain(title);
 });
 
 test("Markdown: counts, layers, failures, the starting context, and the diff against the base", () => {

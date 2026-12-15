@@ -12,6 +12,7 @@ export type Piece = {
   tokens: number;
   path?: string | undefined; // the project file it came from
   builtin?: boolean | undefined;
+  lostTo?: string | undefined; // an MCP tool the model never gets: the one it gets under the same name
   provenance?: Provenance | undefined;
 };
 
@@ -64,6 +65,7 @@ export const piecesOf = (loadout: LoadoutSnapshot): Piece[] => {
         key: `mcp:${tool.server}/${tool.name}`,
         label: `${tool.server}/${tool.name}`,
         tokens: tool.tokens,
+        ...(tool.shadowedBy && { lostTo: `${tool.shadowedBy.server}/${tool.shadowedBy.tool}` }),
         provenance: provenance[`mcp:${tool.server}`],
       })),
   ];
@@ -79,6 +81,12 @@ export const piecesOf = (loadout: LoadoutSnapshot): Piece[] => {
     pieces.push({ component: "messages", key: "messages", label: "messages", tokens: tokens.total - owned });
   return pieces;
 };
+
+// The MCP tools the harness sent another server's tool in place of: the model never gets them.
+export const lostToolsOf = (loadout: LoadoutSnapshot) =>
+  loadout.mcp.tools.flatMap(({ server, name, own, shadowedBy }) =>
+    shadowedBy && !own ? [{ tool: `${server}/${name}`, by: `${shadowedBy.server}/${shadowedBy.tool}` }] : [],
+  );
 
 // What L3 predicts from the files alone, when no harness ran.
 export const predictedPieces = (loadout: NonNullable<ReportHarness["loadout"]>): Piece[] =>

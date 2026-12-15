@@ -17,7 +17,10 @@ type Source = {
     listed: readonly { name: string; path?: string | undefined }[];
     loaded: readonly { name: string; path?: string | undefined }[];
   };
-  mcp: { servers: readonly { name: string }[]; tools?: readonly { server: string; name: string }[] };
+  mcp: {
+    servers: readonly { name: string }[];
+    tools?: readonly { server: string; name: string; shadowedBy?: unknown }[];
+  };
 };
 
 export const contentsOfLoadout = (loadout: Source): Contents => ({
@@ -25,7 +28,7 @@ export const contentsOfLoadout = (loadout: Source): Contents => ({
   loaded: loadout.skills.loaded.map(({ name, path }) => ({ name, path })),
   listed: loadout.skills.listed.map(({ name, path }) => ({ name, path })),
   servers: loadout.mcp.servers.map(({ name }) => name),
-  tools: (loadout.mcp.tools ?? []).map(({ server, name }) => `${server}/${name}`),
+  tools: (loadout.mcp.tools ?? []).filter((tool) => !tool.shadowedBy).map(({ server, name }) => `${server}/${name}`),
   diff: false,
 });
 

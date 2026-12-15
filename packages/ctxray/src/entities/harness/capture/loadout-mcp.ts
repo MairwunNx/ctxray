@@ -12,6 +12,7 @@ const callable = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_");
 // Servers whose names differ only in characters the harness replaces, like `my docs` and `my_docs`, give their
 // tools one wire name. The harness sends one of the two, and its description tells whose it is.
 type Named = ReadonlyMap<string, readonly { id: string; description: string | undefined }[]>;
+type Lost = { server: string; tool: string };
 const describes = (text: string, description: string | undefined) =>
   description !== undefined && (text.includes(description) || text.includes(JSON.stringify(description).slice(1, -1)));
 const ownerOf = (segment: Segment, named: Named) => {
@@ -32,6 +33,18 @@ const toShim = (segment: Segment, known: readonly string[], named: Named): Segme
 // A deferred server's two texts: the lines of the request that name its tools, and what loads once the model asks.
 export type DeferredMcp = { listed: string; loaded: string };
 
+// Of tools that share a wire name, the model gets the one the harness sent. Each of the others, by its id, to that one.
+const shadowsOf = (named: Named, sent: readonly Segment[]) => {
+  const lost = new Map<string, Lost>();
+  for (const candidates of named.values()) {
+    const winner = candidates.find((one) => sent.some((segment) => segment.id === one.id))?.id;
+    if (candidates.length < 2 || winner === undefined) continue;
+    const server = serverOf(winner);
+    for (const { id } of candidates) if (id !== winner) lost.set(id, { server, tool: winner.slice(server.length + 1) });
+  }
+  return lost;
+};
+
 // The MCP servers of a request and their tools: the names the wire shows, the schemas the shim heard. A schema
 // the harness itself sent, inline or on a probe, counts as the harness sent it.
 export const mcpOf = (input: LoadoutInput, count: Count) => {
@@ -49,6 +62,7 @@ export const mcpOf = (input: LoadoutInput, count: Count) => {
   const wire = mcp(input.segments);
   const revealed = mcp(input.revealed ?? []);
   const sent = [...wire, ...revealed];
+  const shadows = shadowsOf(named, sent);
   const names = new Set([...sent.map((segment) => serverOf(segment.id)), ...Object.keys(input.servers)]);
   const servers: McpServer[] = [...names].sort().map((name) => {
     const version = input.servers[name]?.info?.version;
@@ -64,6 +78,12 @@ export const mcpOf = (input: LoadoutInput, count: Count) => {
     const schemas = record?.tools ?? [];
     const loaded: string[] = [];
     for (const schema of schemas) {
+      // A tool another server's took the name of never reaches the model: it costs nothing and loads never.
+      const shadowedBy = shadows.get(`${name}/${schema.name}`);
+      if (shadowedBy) {
+        tools.push({ server: name, name: schema.name, shadowedBy, ...(own && { own }), tokens: 0 });
+        continue;
+      }
       const probed = shown(schema.name);
       const text = probed ? withoutCanaries(probed.text) : JSON.stringify(schema);
       loaded.push(text);
@@ -91,7 +111,7 @@ export const mcpOf = (input: LoadoutInput, count: Count) => {
     // ctxray's own server is listed, but not counted: totals leave ctxray out.
     if (own) continue;
     const instructions = record?.instructions ? count(record.instructions) : 0;
-    const mine = tools.filter((tool) => tool.server === name);
+    const mine = tools.filter((tool) => tool.server === name && !tool.shadowedBy);
     byMcpServer[name] = mine.reduce((sum, tool) => sum + tool.tokens, instructions);
     if (mine.length > 0 && mine.every((tool) => tool.deferred)) {
       const listed = wire.filter((segment) => segment.deferred && serverOf(segment.id) === name);

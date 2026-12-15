@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { McpTool } from "#shared/contract/index.ts";
 import type { ServerRecord } from "#shared/mcp-shim/index.ts";
 import type { LoadoutInput } from "./loadout.ts";
 import { mcpOf } from "./loadout-mcp.ts";
@@ -60,7 +61,8 @@ test.each<[string, string, string, boolean, string]>([
 });
 
 // Two servers whose names the harness turns into one, like `my docs` and `my_docs`: each keeps its tools, and
-// the one tool name they share goes to the server whose description the harness sent.
+// the one tool name they share goes to the server whose description the harness sent. The other server's tool
+// never reaches the model: it is lost to that one, neither deferred nor counted.
 const NAMINGS = { "Claude Code": doubleUnderscore, "Gemini CLI": geminiName, OpenCode: opencodeName };
 test.each(
   Object.entries(NAMINGS).flatMap(([harness, naming]) =>
@@ -89,11 +91,45 @@ test.each(
   });
   const segments = [sent(one, "only_one"), sent(other, "only_other"), sent(other, "find")];
   const input = { segments, servers: shim, mcpName: naming } as unknown as LoadoutInput;
-  const { servers: found, tools } = mcpOf(input, count);
+  const { servers: found, tools, byMcpServer, deferred } = mcpOf(input, count);
   expect(found.map((server) => server.name)).toEqual([one, other].sort());
-  expect(tools.map((tool) => `${tool.server}/${tool.name}${tool.deferred ? " deferred" : ""}`).sort()).toEqual(
-    [`${one}/find deferred`, `${one}/only_one`, `${other}/find`, `${other}/only_other`].sort(),
+  const shown = (tool: McpTool) =>
+    `${tool.server}/${tool.name}${tool.deferred ? " deferred" : ""}${tool.shadowedBy ? ` lost to ${tool.shadowedBy.server}/${tool.shadowedBy.tool}` : ""}`;
+  expect(tools.map(shown).sort()).toEqual(
+    [`${one}/find lost to ${other}/find`, `${one}/only_one`, `${other}/find`, `${other}/only_other`].sort(),
   );
+  const cost = (server: string, tool: string) =>
+    JSON.stringify(shim[server]?.tools.find((one) => one.name === tool)).length;
+  expect(byMcpServer).toEqual({
+    [one]: cost(one, "only_one"),
+    [other]: cost(other, "find") + cost(other, "only_other"),
+  });
+  expect(deferred).toEqual({});
+});
+
+// Claude Code with tool search lists both shared tools by one name: the model can ask for one of them, and the
+// other server's tool isn't deferred, it is lost.
+test("a shared name in the deferred list", () => {
+  const shim = {
+    "my docs": { tools: [{ name: "find", description: "a", inputSchema: {} }] },
+    my_docs: { tools: [{ name: "find", description: "b", inputSchema: {} }] },
+  } as unknown as Record<string, ServerRecord>;
+  const listed: Segment = {
+    component: "mcp",
+    id: "my_docs/find",
+    text: "mcp__my_docs__find",
+    deferred: true,
+    wire: "mcp__my_docs__find",
+  };
+  const input = { segments: [listed], servers: shim, mcpName: doubleUnderscore } as unknown as LoadoutInput;
+  const { tools, deferred, byMcpServer } = mcpOf(input, count);
+  const winner = tools.find((tool) => !tool.shadowedBy);
+  const loser = tools.find((tool) => tool.shadowedBy);
+  expect(winner?.deferred).toBe(true);
+  expect(loser?.deferred).toBeUndefined();
+  expect(loser).toMatchObject({ tokens: 0, shadowedBy: { server: winner?.server, tool: "find" } });
+  expect(Object.keys(deferred)).toEqual([winner?.server ?? ""]);
+  expect(byMcpServer[loser?.server ?? ""]).toBe(0);
 });
 
 // A server whose every tool waits for the model gives the provider two texts to count: the lines that name it,
