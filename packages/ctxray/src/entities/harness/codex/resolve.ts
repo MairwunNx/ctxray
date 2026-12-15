@@ -1,14 +1,7 @@
 import type { Instruction, Inventory, Skill } from "../inventory.ts";
 import { codexStaticListing, type Listing, listedEntry } from "../listing.ts";
 import { chainTo } from "../project.ts";
-import {
-  createRules,
-  listingLine,
-  type Scope,
-  type StaticLoadout,
-  tokenCounterOf,
-  withTokens,
-} from "../static-loadout.ts";
+import { createRules, type Scope, type StaticLoadout, tokenCounterOf, withTokens } from "../static-loadout.ts";
 
 // What fits into the byte budget: the file that crosses it gets cut, the ones after it stay out.
 export const withinBudget = (chain: readonly Instruction[], budget: number) => {
