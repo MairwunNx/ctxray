@@ -1,4 +1,4 @@
-name: ctxray
+name: ctxray action
 description: Test what your agent harness loads – rules, skills, MCP servers, context budgets – with ctxray.
 author: Pavel Erokhin
 branding:
