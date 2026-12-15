@@ -75,7 +75,7 @@ const textOf = (content: unknown): string =>
 const toolOf = (name: string, text: string): Segment => {
   const mcp = /^([^_]+)_(.+)$/.exec(name);
   return mcp && name !== "apply_patch"
-    ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text }
+    ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text, wire: name }
     : { component: "tools", id: name, text };
 };
 

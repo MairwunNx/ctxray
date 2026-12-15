@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ServerRecord } from "#shared/mcp-shim/index.ts";
 import type { LoadoutInput } from "./loadout.ts";
 import { mcpOf } from "./loadout-mcp.ts";
-import { geminiName } from "./mcp-name.ts";
+import { doubleUnderscore, geminiName, opencodeName } from "./mcp-name.ts";
 import type { Segment } from "./model.ts";
 
 const count = (text: string) => text.length;
@@ -57,6 +57,43 @@ test.each<[string, string, string, boolean, string]>([
   const { servers: found, tools } = mcpOf(input, count);
   expect(found.map((one) => one.name).join(",")).toBe(expected);
   if (naming) expect(tools.map((tool) => [tool.server, tool.name, tool.deferred])).toEqual([[server, "find", false]]);
+});
+
+// Two servers whose names the harness turns into one, like `my docs` and `my_docs`: each keeps its tools, and
+// the one tool name they share goes to the server whose description the harness sent.
+const NAMINGS = { "Claude Code": doubleUnderscore, "Gemini CLI": geminiName, OpenCode: opencodeName };
+test.each(
+  Object.entries(NAMINGS).flatMap(([harness, naming]) =>
+    [
+      ["my docs", "my_docs"],
+      ["my@docs", "my_docs"],
+      ["dök", "d_k"],
+    ].map(([one = "", other = ""]) => [harness, one, other, naming] as const),
+  ),
+)("%s keeps %s and %s apart", (_, one, other, naming) => {
+  const record = (server: string, tool: string) => ({
+    tools: [
+      { name: "find", description: `find in ${server}`, inputSchema: {} },
+      { name: tool, description: `only ${server}`, inputSchema: {} },
+    ],
+  });
+  const shim = { [one]: record(one, "only_one"), [other]: record(other, "only_other") };
+  const sent = (server: string, tool: string): Segment => ({
+    component: "mcp",
+    id: `guess/${tool}`,
+    text: JSON.stringify({
+      name: naming(server, tool),
+      description: `${tool === "find" ? "find in" : "only"} ${server}`,
+    }),
+    wire: naming(server, tool),
+  });
+  const segments = [sent(one, "only_one"), sent(other, "only_other"), sent(other, "find")];
+  const input = { segments, servers: shim, mcpName: naming } as unknown as LoadoutInput;
+  const { servers: found, tools } = mcpOf(input, count);
+  expect(found.map((server) => server.name)).toEqual([one, other].sort());
+  expect(tools.map((tool) => `${tool.server}/${tool.name}${tool.deferred ? " deferred" : ""}`).sort()).toEqual(
+    [`${one}/find deferred`, `${one}/only_one`, `${other}/find`, `${other}/only_other`].sort(),
+  );
 });
 
 test("a server costs its probed schemas and its instructions", () => {

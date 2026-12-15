@@ -79,7 +79,7 @@ const fromSection = (section: Section<Kind>, work: string, fallback: Segment["co
 const deferred = (name: string, line: string): Segment => {
   const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
   return mcp
-    ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text: line, deferred: true }
+    ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text: line, deferred: true, wire: name }
     : { component: "tools", id: name, text: line, deferred: true };
 };
 
@@ -145,7 +145,7 @@ export const segmentClaudeCode = (request: Exchange, work: string): Segment[] =>
     const isDeferred = tool["defer_loading"] === true;
     segments.push(
       mcp
-        ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text, deferred: isDeferred }
+        ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text, deferred: isDeferred, wire: name }
         : { component: "tools", id: name, text, deferred: isDeferred },
     );
   }

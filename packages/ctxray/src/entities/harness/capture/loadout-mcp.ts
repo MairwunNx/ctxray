@@ -9,9 +9,20 @@ const serverOf = (id: string) => id.split("/")[0] as string;
 // The wire names a server the way the model calls it: Codex sends `my-docs` as `mcp__my_docs`. Such a name
 // belongs to the server the shim heard under its own.
 const callable = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_");
+// Servers whose names differ only in characters the harness replaces, like `my docs` and `my_docs`, give their
+// tools one wire name. The harness sends one of the two, and its description tells whose it is.
+type Named = ReadonlyMap<string, readonly { id: string; description: string | undefined }[]>;
+const describes = (text: string, description: string | undefined) =>
+  description !== undefined && (text.includes(description) || text.includes(JSON.stringify(description).slice(1, -1)));
+const ownerOf = (segment: Segment, named: Named) => {
+  const candidates = segment.wire === undefined ? [] : (named.get(segment.wire) ?? []);
+  const told = candidates.filter((one) => describes(segment.text, one.description));
+  return (told.length === 1 ? told[0] : candidates[0])?.id;
+};
+
 // A tool whose wire name only the harness can split goes to the server and tool the shim heard under it.
-const toShim = (segment: Segment, known: readonly string[], named: ReadonlyMap<string, string>): Segment => {
-  const exact = segment.wire === undefined ? undefined : named.get(segment.wire);
+const toShim = (segment: Segment, known: readonly string[], named: Named): Segment => {
+  const exact = ownerOf(segment, named);
   if (exact !== undefined) return { ...segment, id: exact };
   const wire = serverOf(segment.id);
   const own = known.includes(wire) ? wire : known.find((name) => callable(name) === wire);
@@ -23,13 +34,13 @@ const toShim = (segment: Segment, known: readonly string[], named: ReadonlyMap<s
 export const mcpOf = (input: LoadoutInput, count: Count) => {
   const known = Object.keys(input.servers);
   const { mcpName } = input;
-  const named = new Map(
-    mcpName
-      ? Object.entries(input.servers).flatMap(([server, record]) =>
-          record.tools.map((tool) => [mcpName(server, tool.name), `${server}/${tool.name}`] as const),
-        )
-      : [],
-  );
+  const named = new Map<string, { id: string; description: string | undefined }[]>();
+  for (const [server, record] of mcpName ? Object.entries(input.servers) : []) {
+    for (const tool of record.tools) {
+      const wire = mcpName?.(server, tool.name) ?? "";
+      named.set(wire, [...(named.get(wire) ?? []), { id: `${server}/${tool.name}`, description: tool.description }]);
+    }
+  }
   const mcp = (segments: readonly Segment[]) =>
     segments.filter((segment) => segment.component === "mcp").map((segment) => toShim(segment, known, named));
   const wire = mcp(input.segments);
