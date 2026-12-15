@@ -128,6 +128,56 @@ jobs:
       - if: matrix.mode == 'action'
         shell: bash
         run: ctxray --version | grep -qxF "ctxray $VERSION"
+      # Three projects of their own: ctxray takes the repository's root for a folder inside it. -L copies what the
+      # fixtures' symlinks point to, Git Bash on Windows can't make symlinks.
+      - if: matrix.mode == 'action'
+        shell: bash
+        run: |
+          projects="$RUNNER_TEMP/projects"
+          mkdir -p "$projects/fix"
+          cp -RL packages/ctxray/fixtures/static/payments "$projects/clean"
+          cp -RL packages/ctxray/fixtures/static/broken "$projects/findings"
+          printf '# Rules\n\nUse strict TypeScript everywhere in this project.\n' > "$projects/fix/CLAUDE.md"
+          for project in clean findings fix; do
+            git -C "$projects/$project" init -q
+            git -C "$projects/$project" add -A
+            git -C "$projects/$project" -c user.name=ctxray -c user.email=ctxray@localhost commit -qm fixture
+          done
+          echo "PROJECTS=$projects" >> "$GITHUB_ENV"
+      # Without findings the step passes, with the harness cache on: it saves even when nothing got installed.
+      - if: matrix.mode == 'action'
+        uses: ./packaging/action
+        with:
+          version: ${{ env.VERSION }}
+          download-base: ${{ env.MIRROR }}
+          args: test --layer L1-L3
+          working-directory: ${{ env.PROJECTS }}/clean
+      - if: matrix.mode == 'action'
+        id: findings
+        continue-on-error: true
+        uses: ./packaging/action
+        with:
+          version: ${{ env.VERSION }}
+          download-base: ${{ env.MIRROR }}
+          args: test --layer L1-L3
+          working-directory: ${{ env.PROJECTS }}/findings
+          cache: "false"
+      - if: matrix.mode == 'action' && steps.findings.outcome != 'failure'
+        run: echo "::error::The action passed on a project with findings" && exit 1
+      # The project has no remote, so the fixes can only go to the patch artifact.
+      - if: matrix.mode == 'action'
+        uses: ./packaging/action
+        with:
+          version: ${{ env.VERSION }}
+          download-base: ${{ env.MIRROR }}
+          args: test --layer L1
+          working-directory: ${{ env.PROJECTS }}/fix
+          cache: "false"
+          fix: "true"
+          token: ""
+      - if: matrix.mode == 'action'
+        shell: bash
+        run: grep -qF AGENTS.md "$RUNNER_TEMP/ctxray-fix/ctxray-fix.patch"
       # Alpine leaves out the two libraries Bun's musl build needs: install.sh says so, the image adds them.
       - if: matrix.mode == 'alpine'
         run: |
