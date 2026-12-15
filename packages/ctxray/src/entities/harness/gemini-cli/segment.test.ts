@@ -72,6 +72,7 @@ test("context files, imports, server instructions, read results, skills, and MCP
     "tools read_file",
     "mcp jira/search_issues",
   ]);
+  expect(segments.at(-1)?.wire).toBe("mcp_jira_search_issues");
   const root = segments.find((segment) => segment.id === "GEMINI.md");
   expect(root?.text).not.toContain("Style.");
 });

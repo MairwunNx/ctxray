@@ -9,7 +9,10 @@ const serverOf = (id: string) => id.split("/")[0] as string;
 // The wire names a server the way the model calls it: Codex sends `my-docs` as `mcp__my_docs`. Such a name
 // belongs to the server the shim heard under its own.
 const callable = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_");
-const toShim = (segment: Segment, known: readonly string[]): Segment => {
+// A tool whose wire name only the harness can split goes to the server and tool the shim heard under it.
+const toShim = (segment: Segment, known: readonly string[], named: ReadonlyMap<string, string>): Segment => {
+  const exact = segment.wire === undefined ? undefined : named.get(segment.wire);
+  if (exact !== undefined) return { ...segment, id: exact };
   const wire = serverOf(segment.id);
   const own = known.includes(wire) ? wire : known.find((name) => callable(name) === wire);
   return own === undefined || own === wire ? segment : { ...segment, id: own + segment.id.slice(wire.length) };
@@ -19,8 +22,16 @@ const toShim = (segment: Segment, known: readonly string[]): Segment => {
 // the harness itself sent, inline or on a probe, counts as the harness sent it.
 export const mcpOf = (input: LoadoutInput, count: Count) => {
   const known = Object.keys(input.servers);
+  const { mcpName } = input;
+  const named = new Map(
+    mcpName
+      ? Object.entries(input.servers).flatMap(([server, record]) =>
+          record.tools.map((tool) => [mcpName(server, tool.name), `${server}/${tool.name}`] as const),
+        )
+      : [],
+  );
   const mcp = (segments: readonly Segment[]) =>
-    segments.filter((segment) => segment.component === "mcp").map((segment) => toShim(segment, known));
+    segments.filter((segment) => segment.component === "mcp").map((segment) => toShim(segment, known, named));
   const wire = mcp(input.segments);
   const revealed = mcp(input.revealed ?? []);
   const sent = [...wire, ...revealed];

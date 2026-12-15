@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { ServerRecord } from "#shared/mcp-shim/index.ts";
 import type { LoadoutInput } from "./loadout.ts";
 import { mcpOf } from "./loadout-mcp.ts";
+import { geminiName } from "./mcp-name.ts";
 import type { Segment } from "./model.ts";
 
 const count = (text: string) => text.length;
@@ -40,6 +41,22 @@ test.each<[string, string]>([
   const { servers: found, tools } = mcpOf({ segments, servers: shim, revealed } as unknown as LoadoutInput, count);
   expect(found.map((server) => server.name)).toEqual(["my-docs"]);
   expect(tools.map((tool) => [tool.server, tool.name, tool.tokens])).toEqual([["my-docs", "find", 50]]);
+});
+
+// Gemini CLI's `mcp_docs_find` and `mcp_MCP_zz_find` split at the first `_` guess `docs` and `MCP`: the wire
+// name goes to the server the shim heard, and without the naming the guess stays.
+test.each<[string, string, string, boolean, string]>([
+  ["mcp_docs", "docs/find", "mcp_docs_find", true, "mcp_docs"],
+  ["MCP_zz", "MCP/zz_find", "mcp_MCP_zz_find", true, "MCP_zz"],
+  ["my_docs", "my/docs_find", "mcp_my_docs_find", true, "my_docs"],
+  ["mcp_docs", "docs/find", "mcp_docs_find", false, "docs,mcp_docs"],
+])("Gemini CLI's %s as %s", (server, id, wire, naming, expected) => {
+  const shim = { [server]: { tools: [{ name: "find", inputSchema: {} }] } } as unknown as Record<string, ServerRecord>;
+  const segments: Segment[] = [{ component: "mcp", id, text: "z".repeat(50), wire }];
+  const input = { segments, servers: shim, ...(naming && { mcpName: geminiName }) } as unknown as LoadoutInput;
+  const { servers: found, tools } = mcpOf(input, count);
+  expect(found.map((one) => one.name).join(",")).toBe(expected);
+  if (naming) expect(tools.map((tool) => [tool.server, tool.name, tool.deferred])).toEqual([[server, "find", false]]);
 });
 
 test("a server costs its probed schemas and its instructions", () => {

@@ -77,12 +77,14 @@ const partOf = (part: Json, work: string, first: boolean, inputs: Map<string, un
   return [{ component: "messages", id: Object.keys(part)[0] ?? "part", text: JSON.stringify(part) }];
 };
 
-// MCP tools are `mcp_<server>_<tool>`, their schemas inline like every other tool's.
+// MCP tools are `mcp_<server>_<tool>`, their schemas inline like every other tool's. A server's name may hold `_`
+// or start with `mcp_`, so the id guesses, and the wire name settles it against the servers the shim heard.
 const toolOf = (declaration: Json): Segment => {
   const name = String(declaration["name"]);
   const mcp = /^mcp_([^_]+)_(.+)$/.exec(name);
   const text = JSON.stringify(declaration);
-  return mcp ? { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text } : { component: "tools", id: name, text };
+  if (!mcp) return { component: "tools", id: name, text };
+  return { component: "mcp", id: `${mcp[1]}/${mcp[2]}`, text, wire: name };
 };
 
 const list = (value: unknown) => (Array.isArray(value) ? (value as Json[]) : []);

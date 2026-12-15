@@ -30,6 +30,7 @@ export type LoadoutInput = {
   // The deferred MCP schemas a probe made the harness send: what each tool costs once the model asks for it,
   // outside the request's own count.
   revealed?: readonly Segment[];
+  mcpName?: (server: string, tool: string) => string; // the name the harness gives an MCP tool, for `wire`
 };
 
 // A canary names one path of a symlinked file. The harness loaded it under the path L3 expects, if any.

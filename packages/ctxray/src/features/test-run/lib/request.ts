@@ -59,6 +59,7 @@ export const requestOf = async (
     work: session.harness.dirs.work,
     first: raw.position === 0,
     aliases: session.harness.aliases,
+    mcpName: session.adapter.mcpName,
     ...(revealed && { revealed }),
   });
   const loadout = session.exact ? await withExact(built, session, raw, segments) : built;

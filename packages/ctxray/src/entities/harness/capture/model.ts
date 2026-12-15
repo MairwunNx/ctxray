@@ -55,6 +55,7 @@ export type Segment = {
   evidence?: "marker" | "fingerprint" | "canary";
   deferred?: boolean; // an MCP tool listed by name only, its schema held back until the model asks
   source?: string; // the file the harness itself names for it, like a skill's SKILL.md
+  wire?: string; // the name the model calls an MCP tool by, when the id only guesses its server
 };
 
 export type CaptureAdapter = {
