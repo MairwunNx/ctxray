@@ -1,5 +1,12 @@
 import { join } from "node:path";
-import { buildLoadout, type Segment, STATIC_ADAPTERS, sandboxRefusal } from "#entities/harness/index.ts";
+import {
+  buildLoadout,
+  type DeferredMcp,
+  deferredMcpOf,
+  type Segment,
+  STATIC_ADAPTERS,
+  sandboxRefusal,
+} from "#entities/harness/index.ts";
 import { exactSummary, type Piece } from "#entities/proxy/index.ts";
 import type { Exchange, LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { OpenSession } from "./capture.ts";
@@ -20,17 +27,22 @@ const withExact = async (
   session: OpenSession,
   raw: Exchange,
   pieces: readonly Piece[],
+  deferred: Readonly<Record<string, DeferredMcp>>,
 ): Promise<LoadoutSnapshot> => {
   const model = typeof raw.body["model"] === "string" ? raw.body["model"] : (session.model.split("/").at(-1) ?? "");
   const counter = session.exact;
   if (!counter) return loadout;
-  const exact = await exactSummary(counter, raw.protocol, model, raw.body, pieces, loadout.tokens).catch(
-    (error: unknown) => fail("tokens.exactFailed", { protocol: raw.protocol, message: (error as Error).message }),
+  const exact = await exactSummary(counter, raw.protocol, model, raw.body, pieces, {
+    ...loadout.tokens,
+    deferred,
+  }).catch((error: unknown) =>
+    fail("tokens.exactFailed", { protocol: raw.protocol, message: (error as Error).message }),
   );
   // Chat Completions has no count endpoint: its loadout keeps the local estimate, marked as one.
   if (!exact) return loadout;
-  const { total, byComponent, byMcpServer, framing, method } = exact;
-  return { ...loadout, tokens: { total, byComponent, byMcpServer, exact: true, method, framing } };
+  const { total, byComponent, byMcpServer, byMcpServerListed, framing, method } = exact;
+  const listed = byMcpServerListed && { byMcpServerListed };
+  return { ...loadout, tokens: { total, byComponent, byMcpServer, ...listed, exact: true, method, framing } };
 };
 
 // One request the harness sent, as a test sees it: what reached the model, what it added, what L3 predicts.
@@ -50,7 +62,7 @@ export const requestOf = async (
     ? resolve(scope.inventory, { cwd, files: [...files] })
     : fail("resolve.noAdapter", { harness: scope.harness });
   const segments = session.adapter.segment(raw, session.harness.dirs.work);
-  const built = buildLoadout({
+  const input = {
     harness: { name: scope.harness, version: session.harness.version, model: session.model },
     segments,
     inventory: scope.inventory,
@@ -61,8 +73,9 @@ export const requestOf = async (
     aliases: session.harness.aliases,
     mcpName: session.adapter.mcpName,
     ...(revealed && { revealed }),
-  });
-  const loadout = session.exact ? await withExact(built, session, raw, segments) : built;
+  };
+  const built = buildLoadout(input);
+  const loadout = session.exact ? await withExact(built, session, raw, segments, deferredMcpOf(input)) : built;
   const hadRules = new Set(before?.rules.map((rule) => rule.path));
   const hadSkills = new Set(before?.skills.loaded.map((skill) => skill.name));
   const rules = loadout.rules.filter((rule) => !hadRules.has(rule.path));

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exactSummary } from "./attribute.ts";
+import { exactSummary, type LocalSummary } from "./attribute.ts";
 import { memoryCountCache, openCountCache } from "./cache.ts";
 import { createExactCounter } from "./counter.ts";
 
@@ -80,6 +80,45 @@ describe("exact counts", () => {
       "/v1beta/models/gemini-2.5-flash:countTokens",
     ]);
     cache.close();
+  });
+
+  // decision-13: a deferred server costs its listed names in the request and its schemas once they load. Its
+  // local weight stays out of the tools' split, which only inline servers and the harness share.
+  const DOCS = {
+    listed: "- mcp__docs: Pages.",
+    loaded: `{"name":"find","description":"${"Find a page. ".repeat(20)}"}`,
+  };
+  test.each<[string, LocalSummary, string[]]>([
+    ["no deferred server", LOCAL, []],
+    ["a deferred server", { ...LOCAL, byMcpServer: { jira: 10, docs: 400 }, deferred: { docs: DOCS } }, ["docs"]],
+    [
+      "a deferred server it never listed",
+      { ...LOCAL, deferred: { jira: { listed: "", loaded: DOCS.loaded } } },
+      ["jira"],
+    ],
+  ])("%s", async (_, local, deferred) => {
+    const counter = createExactCounter({
+      upstream: provider.url.origin,
+      egress: NO_EGRESS,
+      env: {},
+      cache: memoryCountCache(),
+    });
+    const summary = await exactSummary(counter, "anthropic", "claude-sonnet-5-5", BODY, PIECES, local);
+    const plain = await exactSummary(counter, "anthropic", "claude-sonnet-5-5", BODY, PIECES, LOCAL);
+    if (!summary || !plain) throw new Error("no summary");
+    const rows = Object.values(summary.byComponent).reduce((sum, tokens) => sum + tokens, 0);
+    expect(rows + summary.framing).toBe(summary.total);
+    expect(Object.keys(summary.byMcpServerListed ?? {})).toEqual(deferred);
+    const listed = Object.values(summary.byMcpServerListed ?? {}).reduce((sum, tokens) => sum + tokens, 0);
+    const inline = Object.keys(local.byMcpServer).filter((server) => !deferred.includes(server));
+    const shares = inline.reduce((sum, server) => sum + (summary.byMcpServer[server] ?? 0), 0);
+    expect(summary.byComponent["mcp"] ?? 0).toBe(shares + listed);
+    for (const server of inline) expect(summary.byMcpServer[server]).toBe(plain.byMcpServer[server] ?? 0);
+    for (const server of deferred) {
+      expect(summary.byMcpServer[server]).toBeGreaterThan(summary.byMcpServerListed?.[server] ?? 0);
+    }
+    if (deferred.includes("docs")) expect(summary.byMcpServerListed?.["docs"]).toBeGreaterThan(0);
+    if (deferred.includes("jira")) expect(summary.byMcpServerListed?.["jira"]).toBe(0);
   });
 
   test("Chat Completions has nothing to count with", async () => {

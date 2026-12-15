@@ -96,6 +96,22 @@ test.each(
   );
 });
 
+// A server whose every tool waits for the model gives the provider two texts to count: the lines that name it,
+// and what loads once the model asks. A server with a tool inline has neither.
+test.each<[string, Segment[], Segment[] | undefined, Record<string, { listed: string; loaded: string }>]>([
+  [
+    "no probe",
+    [deferredJira],
+    undefined,
+    { jira: { listed: deferredJira.text, loaded: `${JSON.stringify(servers["jira"]?.tools?.[0])}\nTickets.` } },
+  ],
+  ["a probe", [deferredJira], [probed], { jira: { listed: deferredJira.text, loaded: `${probed.text}\nTickets.` } }],
+  ["an inline tool", [{ component: "mcp", id: "jira/search_issues", text: "{}" }], undefined, {}],
+])("deferred texts: %s", (_, segments, revealed, expected) => {
+  const input = { segments, servers, ...(revealed && { revealed }) } as unknown as LoadoutInput;
+  expect(mcpOf(input, count).deferred).toEqual(expected);
+});
+
 test("a server costs its probed schemas and its instructions", () => {
   expect(mcp([probed]).byMcpServer).toEqual({ jira: 300 + "Tickets.".length });
 });

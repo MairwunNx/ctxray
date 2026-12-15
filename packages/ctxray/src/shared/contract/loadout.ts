@@ -69,6 +69,12 @@ export const TokenSummary = z.object({
   byMcpServer: z
     .record(z.string(), tokens)
     .describe("What each MCP server costs once its tools load: schemas and instructions, deferred or not"),
+  byMcpServerListed: z
+    .record(z.string(), tokens)
+    .optional()
+    .describe(
+      "Exact counts only: what each deferred MCP server costs in the request itself, where its tools show by name",
+    ),
   exact: z.boolean().describe("True only when a provider counted the tokens; false for any local estimate"),
   method: z.string().describe("`provider:<api>` or `local:<tokenizer>`"),
   framing: tokens
