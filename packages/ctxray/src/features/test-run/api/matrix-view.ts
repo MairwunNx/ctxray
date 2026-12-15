@@ -84,6 +84,10 @@ const rowsOf = (results: readonly CellResult[], words: Words): Row[] => {
   return [...rows.values()].filter((row) => row.cells.some((cell) => cell.reason !== "filtered"));
 };
 
+// A tree: the group, its tests, and the harnesses under each test. The branches are muted, so the eye
+// lands on the names and the marks.
+const BADGE_GAP = 3;
+
 export const matrixView = (results: readonly CellResult[], words: Words): View => {
   const rows = rowsOf(results, words);
   const everyone = new Set(results.map((cell) => cell.harness)).size;
@@ -91,21 +95,23 @@ export const matrixView = (results: readonly CellResult[], words: Words): View =
   const badgeWidth = Math.max(0, ...rows.map((row) => widthOf(row.badge)));
   // A list of a few harnesses may run past the column, it doesn't widen it.
   const labelWidth = Math.max(0, ...entries.flat().map((entry) => (entry.wide ? 0 : widthOf(entry.label))));
-  const pad = " ".repeat(3 + badgeWidth + 2);
   const view: Line[] = [];
-  let heading: string | undefined;
   rows.forEach((row, index) => {
-    if (row.heading !== heading) {
-      if (heading !== undefined) view.push([]);
-      heading = row.heading;
+    const first = index === 0 || rows[index - 1]?.heading !== row.heading;
+    const last = rows[index + 1]?.heading !== row.heading;
+    if (first) {
+      if (index > 0) view.push([]);
       view.push([span(` ${row.heading}`, "strong"), ...(row.fixture ? [span(`  ${row.fixture}`, "muted")] : [])]);
     }
-    const badge = row.badge + " ".repeat(badgeWidth - widthOf(row.badge));
-    view.push([span(`   ${badge}  `, "accent"), span(row.name)]);
-    for (const { label, status } of entries[index] ?? []) {
+    const badge = row.badge + " ".repeat(badgeWidth - widthOf(row.badge) + BADGE_GAP);
+    view.push([span(last ? " └─ " : " ├─ ", "muted"), span(badge, "accent"), span(row.name)]);
+    const stem = last ? "    " : " │  ";
+    const lines = entries[index] ?? [];
+    lines.forEach(({ label, status }, at) => {
       const gap = " ".repeat(Math.max(0, labelWidth - widthOf(label)) + 2);
-      view.push([span(pad), span(`${label}${gap}`), ...status]);
-    }
+      const branch = at === lines.length - 1 ? "└─ " : "├─ ";
+      view.push([span(`${stem}${branch}`, "muted"), span(`${label}${gap}`), ...status]);
+    });
   });
   return view.length > 0 ? [...view, []] : [];
 };

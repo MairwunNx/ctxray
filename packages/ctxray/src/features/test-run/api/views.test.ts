@@ -36,17 +36,17 @@ describe("the matrix", () => {
     [
       "a line per harness, the marks in one column",
       [cell("claude-code", "passed"), cell("codex", "failed")],
-      ["                claude-code  ✓", "                codex        ✗"],
+      ["    ├─ claude-code  ✓", "    └─ codex        ✗"],
     ],
     [
       "every harness passing with nothing to add takes one line",
       [cell("claude-code", "passed"), cell("codex", "passed")],
-      ["                every harness  ✓"],
+      ["    └─ every harness  ✓"],
     ],
     [
       "a pass with warnings keeps a line per harness",
       [{ ...cell("claude-code", "passed"), warnings: 2 }, cell("codex", "passed")],
-      ["                claude-code  ✓ 2 warnings", "                codex        ✓"],
+      ["    ├─ claude-code  ✓ 2 warnings", "    └─ codex        ✓"],
     ],
     [
       "one reason every harness shares shows once",
@@ -54,7 +54,7 @@ describe("the matrix", () => {
         cell("claude-code", "skipped", { layer: "L6", reason: "backend" }),
         cell("codex", "skipped", { layer: "L6", reason: "backend" }),
       ],
-      ["                every harness  ○ needs --backend replay or real"],
+      ["    └─ every harness  ○ needs --backend replay or real"],
     ],
     [
       "a reason some harnesses share names them, past the column",
@@ -65,14 +65,27 @@ describe("the matrix", () => {
         cell("codex", "skipped", { name: "b", reason: "unsupported" }),
         cell("gemini-cli", "skipped", { name: "b", reason: "unsupported" }),
       ],
-      ["                codex, gemini-cli  ○ needs pathRules"],
+      ["    └─ codex, gemini-cli  ○ needs pathRules"],
     ],
     [
       "different reasons keep a line each",
       [cell("claude-code", "skipped", { reason: "backend" }), cell("codex", "skipped", { reason: "unsupported" })],
+      ["    ├─ claude-code  ○ needs --backend replay or real", "    └─ codex        ○ needs pathRules"],
+    ],
+    [
+      "tests hang off their group, harnesses off their test, the names past the widest badge",
       [
-        "                claude-code  ○ needs --backend replay or real",
-        "                codex        ○ needs pathRules",
+        cell("claude-code", "passed", { name: "a", layer: "L5" }),
+        cell("codex", "failed", { name: "a", layer: "L5" }),
+        cell("claude-code", "passed", { name: "b" }),
+      ],
+      [
+        " payments",
+        " ├─ L5 wire       a",
+        " │  ├─ claude-code  ✓",
+        " │  └─ codex        ✗",
+        " └─ L4 assemble   b",
+        "    └─ claude-code  ✓",
       ],
     ],
   ])("%s", (_, results, expected) => {
@@ -83,7 +96,7 @@ describe("the matrix", () => {
   test("Russian says “every harness” in Russian", () => {
     const skipped = (harness: HarnessId) => cell(harness, "skipped", { reason: "backend" });
     expect(lines([skipped("claude-code"), skipped("codex")], "ru")).toContain(
-      "                все харнессы  ○ нужен --backend replay или real",
+      "    └─ все харнессы  ○ нужен --backend replay или real",
     );
   });
 });
