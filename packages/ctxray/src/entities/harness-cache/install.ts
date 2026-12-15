@@ -125,7 +125,13 @@ export const createHarnessCache = (dirs: CacheDirs) => {
         };
         await Bun.write(join(unpacked, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
         await rename(unpacked, final).catch(async (error) => {
-          if (!(await readManifest(final).catch(() => undefined))) throw error;
+          if (await readManifest(final).catch(() => undefined)) return;
+          // A folder without the manifest is what a cut-short copy left, like a CI cache restored halfway.
+          // The lock keeps other installs out, so it goes.
+          const { code } = error as NodeJS.ErrnoException;
+          if (code !== "ENOTEMPTY" && code !== "EEXIST") throw error;
+          await rm(final, { recursive: true, force: true });
+          await rename(unpacked, final);
         });
       } finally {
         await rm(tmp, { recursive: true, force: true });

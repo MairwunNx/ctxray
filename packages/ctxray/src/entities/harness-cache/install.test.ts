@@ -53,6 +53,16 @@ describe("the harness cache", () => {
     expect(fake.downloads.length - before).toBe(1);
   });
 
+  test("replaces a build folder a cut-short copy left without its manifest", async () => {
+    const dirs = cacheIn("leftover");
+    const cache = createHarnessCache(dirs);
+    const first = await cache.install("claude-code", claude, LINUX, source);
+    rmSync(join(first.dir, "ctxray-install.json"));
+    expect(await cache.find("claude-code", claude, LINUX)).toBeUndefined();
+    const again = await cache.install("claude-code", claude, LINUX, source);
+    expect(again).toMatchObject({ dir: first.dir, fresh: true });
+  });
+
   test("finds the Codex executable where its package says", async () => {
     const installed = await createHarnessCache(cacheIn("codex")).install("codex", codex, LINUX, source);
     expect(installed.bin).toBe("vendor/triple/bin/codex");
