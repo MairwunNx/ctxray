@@ -11,7 +11,7 @@ const callable = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_");
 const hashed = (name: string) =>
   `mcp__${callable(name)}_${new Bun.CryptoHasher("sha1").update(`${name}\0${name}\0`).digest("hex").slice(0, 12)}`;
 
-const lineOf = (lines: readonly string[], name: string) => {
+export const lineOf = (lines: readonly string[], name: string) => {
   const index = lines.findIndex((line) => {
     const header = /^\s*\[mcp_servers\.(.+)\]\s*(?:#.*)?$/.exec(line)?.[1]?.trim();
     return header === name || header === JSON.stringify(name) || header === `'${name}'`;

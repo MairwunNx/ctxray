@@ -3,7 +3,8 @@ import { join } from "node:path";
 import type { Project } from "../project.ts";
 import { type Script, scriptOf, shellWords } from "./scripts.ts";
 
-export type Started = { file: string; words: string[]; base: string; label?: string };
+// `from`: the 1-based line the entry starts on, so a script two entries share is found in each one's own text.
+export type Started = { file: string; words: string[]; base: string; label?: string; from?: number };
 export type ScriptState = "missing" | "notExecutable";
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -64,14 +65,14 @@ export const checkStarted = async (project: Project, started: readonly Started[]
   const texts = new Map(files.map((file, index) => [file, index]));
   const read = await project.readAll(files);
   const found = await Promise.all(
-    started.map(async ({ file, words, base, label }) => {
+    started.map(async ({ file, words, base, label, from = 1 }) => {
       const script = scriptOf(words, base);
       if (!script) return [];
       const state = await stateOf(project, script);
       if (!state) return [];
       const lines = (read[texts.get(file) ?? 0] ?? "").split("\n");
       const name = script.path.split("/").at(-1) ?? script.path;
-      const index = lines.findIndex((line) => line.includes(name));
+      const index = lines.findIndex((line, at) => at >= from - 1 && line.includes(name));
       return [
         { file, script: script.path, state, ...(index === -1 ? {} : { line: index + 1 }), ...(label ? { label } : {}) },
       ];

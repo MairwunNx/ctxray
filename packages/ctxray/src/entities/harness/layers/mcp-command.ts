@@ -1,6 +1,8 @@
 import type { HarnessId } from "#shared/contract/index.ts";
+import { lineOf as tomlLineOf } from "../codex/mcp-names.ts";
 import type { Fixer } from "../fix/model.ts";
 import { type Inventory, type Problem, problem } from "../inventory.ts";
+import { lineOf } from "../mcp-names.ts";
 import type { Project } from "../project.ts";
 import { checkStarted, ownerOf, parseConfig, type Started, wordsOf } from "./script-files.ts";
 
@@ -23,6 +25,10 @@ const baseOf = (owner: string, cwd: unknown) => {
   return [owner, cwd.replace(/^\.\//, "")].filter((part) => part !== "").join("/");
 };
 
+// The line a server's entry starts on: its key in JSON, its `[mcp_servers.<name>]` table in TOML.
+const entryLine = (path: string, text: string, section: string, name: string) =>
+  path.endsWith(".toml") ? tomlLineOf(text.split("\n"), name) : lineOf({ path, text, section }, name);
+
 // `mcp-command`: a local MCP server whose script in the project is missing or not executable.
 export const mcpCommands = async (project: Project, inventory: Inventory): Promise<Problem[]> => {
   const { pattern, key } = MCP_FILES[inventory.harness];
@@ -33,7 +39,8 @@ export const mcpCommands = async (project: Project, inventory: Inventory): Promi
       const entry = record(value);
       const words = wordsOf(entry);
       const base = baseOf(ownerOf(file), entry["cwd"]);
-      return words && base !== undefined ? [{ file, words, base, label: name }] : [];
+      const from = entryLine(file, texts[index] ?? "", key, name);
+      return words && base !== undefined ? [{ file, words, base, label: name, ...(from ? { from } : {}) }] : [];
     }),
   );
   return (await checkStarted(project, started)).map(({ file, line, script, state, label }) =>
