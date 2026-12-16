@@ -83,7 +83,17 @@ else
   version="$("$dir/ctxray" --version)"
   say "Installed $version into $dir" "$version установлен в $dir"
 fi
+# ~/.local/bin is on PATH on most Linux desktops, but not in macOS's zsh: the line to add is the one for your shell.
 case ":$PATH:" in
   *":$dir:"*) ;;
-  *) say "Add $dir to PATH to run ctxray by name." "Добавьте $dir в PATH, чтобы запускать ctxray по имени." ;;
+  *)
+    case "${SHELL:-}" in
+      */fish) line="fish_add_path '$dir'" ;;
+      */zsh) line="echo 'export PATH=\"$dir:\$PATH\"' >> ~/.zshrc" ;;
+      */bash) if [ "$os" = darwin ]; then rc=~/.bash_profile; else rc=~/.bashrc; fi && line="echo 'export PATH=\"$dir:\$PATH\"' >> $rc" ;;
+      *) line="echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile" ;;
+    esac
+    say "Add $dir to PATH to run ctxray by name, then open a new terminal:" "Добавьте $dir в PATH, чтобы запускать ctxray по имени, и откройте новый терминал:"
+    printf '  %s\n' "$line"
+    ;;
 esac
