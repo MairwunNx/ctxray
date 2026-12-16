@@ -1,6 +1,7 @@
-import { cp, lstat, readlink, rm, stat, symlink } from "node:fs/promises";
+import { cp, lstat, readlink, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { $ } from "bun";
+import { linkLike } from "./paths.ts";
 
 // clonefile(2) copies a whole folder tree on APFS in one call: about a second for 90,000 files, where cp -c
 // clones them one by one in 20. The tree shares its blocks with the original until either side writes.
@@ -29,13 +30,7 @@ const copyOnWindows = async (from: string, to: string) => {
     return false;
   };
   await cp(from, to, { recursive: true, preserveTimestamps: true, filter });
-  for (const source of links) {
-    const folder = await stat(source).then(
-      (found) => found.isDirectory(),
-      () => false,
-    );
-    await symlink(await readlink(source), join(to, relative(from, source)), folder ? "dir" : "file");
-  }
+  for (const source of links) await linkLike(source, await readlink(source), join(to, relative(from, source)));
 };
 
 // Copies a folder tree to a path that doesn't exist yet, as fast as the file system allows: a clone on APFS,

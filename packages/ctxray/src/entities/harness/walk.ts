@@ -1,7 +1,7 @@
-import { readdir, readFile, readlink, realpath } from "node:fs/promises";
+import { readdir, readFile, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { gitignoreRules } from "#shared/glob/index.ts";
-import { inside } from "#shared/infra/index.ts";
+import { inside, linkTarget } from "#shared/infra/index.ts";
 
 // ctxray's own folders: reports, and the harness cache CI keeps inside the project (the GitLab template does).
 // No harness reads them, and a cached build is thousands of files.
@@ -60,7 +60,7 @@ export const walkFiles = async (root: string) => {
       const isDir = entry.isDirectory() || linked !== undefined;
       if (ignored(rules, path, isDir)) continue;
       if (linked !== undefined) links.push(path);
-      if (linked === "outside") outside.push({ path, target: await readlink(join(root, path)) });
+      if (linked === "outside") outside.push({ path, target: await linkTarget(join(root, path)) });
       else if (linked === "seen") continue;
       else if (isDir) folders.push(path);
       else if (entry.isFile() || (link && (await Bun.file(join(root, path)).exists()))) files.push(path);

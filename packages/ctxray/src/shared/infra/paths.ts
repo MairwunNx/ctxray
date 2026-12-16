@@ -1,3 +1,4 @@
+import { readlink, stat, symlink } from "node:fs/promises";
 import nodePath from "node:path";
 
 type PlatformPath = typeof nodePath.posix;
@@ -13,6 +14,22 @@ export const insideWith =
   };
 
 export const inside = insideWith(nodePath);
+
+// Where a symlink points, with `/` on Windows too: Windows hands it back with its own separator.
+export const linkTarget = async (path: string) => {
+  const target = await readlink(path);
+  return nodePath.sep === "\\" ? target.replaceAll("\\", "/") : target;
+};
+
+// A link of the kind its target is: Windows keeps links to folders and to files apart, and a link of the wrong
+// kind reads as nothing. Elsewhere the type is ignored.
+export const linkLike = async (source: string, target: string, path: string) => {
+  const folder = await stat(source).then(
+    (found) => found.isDirectory(),
+    () => false,
+  );
+  await symlink(target, path, folder ? "dir" : "file");
+};
 
 // A path as a message shows it: relative to `near` inside it, `~/…` under the home folder, `/` between folders on
 // every system. Anywhere else it stays as it is.

@@ -1,20 +1,9 @@
 import { constants } from "node:fs";
-import {
-  chmod,
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readlink,
-  realpath,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { $ } from "bun";
-import { cloneTree, inParallel, inside } from "#shared/infra/index.ts";
+import { cloneTree, inParallel, inside, linkLike } from "#shared/infra/index.ts";
 import type { Project } from "../project.ts";
 import { withCanary } from "./canary.ts";
 
@@ -44,7 +33,7 @@ const copyFiles = (from: string, to: string, paths: readonly string[]) =>
   inParallel(paths, async (path) => {
     await mkdir(dirname(join(to, path)), { recursive: true });
     const link = await readlink(join(from, path)).catch(() => undefined);
-    if (link !== undefined) return symlink(link, join(to, path)).catch(() => {});
+    if (link !== undefined) return linkLike(join(from, path), link, join(to, path)).catch(() => {});
     // git still lists a tracked file the user deleted: there's nothing to copy then.
     await copyFile(join(from, path), join(to, path), constants.COPYFILE_FICLONE).catch(() => {});
   });

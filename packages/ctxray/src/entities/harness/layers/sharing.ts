@@ -1,8 +1,8 @@
-import { lstat, readlink, realpath, stat } from "node:fs/promises";
+import { lstat, realpath, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { $ } from "bun";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { inParallel } from "#shared/infra/index.ts";
+import { inParallel, linkTarget } from "#shared/infra/index.ts";
 import { type Problem, problem } from "../inventory.ts";
 import { configReadersOf, readersOf } from "../locations.ts";
 import { PROFILES } from "../profiles.ts";
@@ -64,7 +64,7 @@ type Finding = {
 const linkProblem = async (root: string, path: string): Promise<Finding | undefined> => {
   const stats = await lstat(join(root, path)).catch(() => undefined);
   if (!stats?.isSymbolicLink()) return undefined;
-  const target = await readlink(join(root, path)).catch(() => "?");
+  const target = await linkTarget(join(root, path)).catch(() => "?");
   const real = await realpath(join(root, path)).catch(() => undefined);
   if (real === undefined) return { path, key: "lint.brokenSymlink", target };
   const inside = relative(root, real).split(sep).join("/");

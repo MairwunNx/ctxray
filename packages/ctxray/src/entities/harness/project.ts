@@ -1,8 +1,8 @@
-import { lstat, readdir, readlink, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { $ } from "bun";
 import { matchesGitignore } from "#shared/glob/index.ts";
-import { inParallel, inside } from "#shared/infra/index.ts";
+import { inParallel, inside, linkTarget } from "#shared/infra/index.ts";
 import { OWN, walkFiles } from "./walk.ts";
 
 // The repository under test, read-only. Paths are relative to the root, with `/`, and "" is the root itself.
@@ -37,7 +37,7 @@ const behindLinks = async (root: string, links: readonly string[]) => {
     // The link is a folder, not a file, whether the files behind it count or not.
     folders.add(link);
     if (inside(root, target) === undefined) {
-      outside.push({ path: link, target: await readlink(join(root, link)) });
+      outside.push({ path: link, target: await linkTarget(join(root, link)) });
       continue;
     }
     for await (const path of new Bun.Glob("**").scan({ cwd: target, dot: true, onlyFiles: true })) {
