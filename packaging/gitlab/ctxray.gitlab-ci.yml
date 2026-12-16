@@ -113,8 +113,10 @@ variables:
         if [ "$CTXRAY_FIX_COMMIT" = true ]; then
           git $bot commit -qm "fix: what ctxray fix found" &&
             git push -q "$remote" "HEAD:$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" || keep_patch "the token can't push"
-        else
+        elif [ "$(jq '.unsuggested // [] | length' ctxray-fix.json)" -gt 0 ]; then
           keep_patch "suggestions cover the text, the rest needs the patch"
+        else
+          echo "ctxray fix: the merge request has every fix as a suggestion"
         fi
       elif [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
         git switch -qC ctxray/fix
