@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { TaggedEdit } from "#entities/harness/index.ts";
-import { suggest, suggestionOf } from "./suggestions.ts";
+import { suggest, suggestionsOf } from "./suggestions.ts";
 
 const encodeText = (text: string) => new TextEncoder().encode(text);
 
@@ -17,11 +17,18 @@ test.each([
   ["a line comes in on top", "b\n", "a\nb\n", { startLine: 1, line: 1, replacement: "a\nb\n" }],
   ["a line comes in below", "a\n", "a\nb\n", { startLine: 1, line: 1, replacement: "a\nb\n" }],
 ])("%s", (_, before, after, expected) => {
-  expect(suggestionOf("f.md", before, after)).toEqual({ path: "f.md", ...expected });
+  expect(suggestionsOf("f.md", before, after)).toEqual([{ path: "f.md", ...expected }]);
+});
+
+test("fixes apart in one file give a suggestion each, without the lines between them", () => {
+  expect(suggestionsOf("f.md", "a\nb\nc\nd\ne\n", "A\nb\nC\nD\ne\n")).toEqual([
+    { path: "f.md", startLine: 1, line: 1, replacement: "A\n" },
+    { path: "f.md", startLine: 3, line: 4, replacement: "C\nD\n" },
+  ]);
 });
 
 test("no newline at the end leaves it to the patch", () => {
-  expect(suggestionOf("f.md", "a", "b")).toBeUndefined();
+  expect(suggestionsOf("f.md", "a", "b")).toEqual([]);
 });
 
 const write = (path: string, text: string): TaggedEdit => ({
@@ -54,4 +61,22 @@ test.each([
 ])("a suggestion %s", (_, ranges, count) => {
   const reviewable = new Map([["a.md", ranges as [number, number][]]]);
   expect(suggest([write("a.md", "x\nhidden\n")], before, reviewable).suggestions).toHaveLength(count);
+});
+
+test.each([
+  [
+    "both added lines",
+    [
+      [1, 1],
+      [3, 3],
+    ],
+    2,
+    [],
+  ],
+  ["one of them", [[1, 1]], 0, ["d.md"]],
+])("two fixes apart, the review's diff holds %s", (_, ranges, count, unsuggested) => {
+  const edits = [write("d.md", "A\nb\nC\n")];
+  const reviewable = new Map([["d.md", ranges as [number, number][]]]);
+  const result = suggest(edits, new Map([["d.md", encodeText("a\nb\nc\n")]]), reviewable);
+  expect([result.suggestions.length, result.unsuggested]).toEqual([count, unsuggested]);
 });
