@@ -17,21 +17,29 @@ const listed = (specs: string[]) => {
     mcp: [],
     problems: [],
   };
-  return resolveCursor(inventory, { cwd: "", files: [] })
-    .skills.listed.map((one) => one.path)
-    .sort();
+  const loadout = resolveCursor(inventory, { cwd: "", files: [] });
+  return {
+    paths: loadout.skills.listed.map((one) => `${one.path}${one.oneOf ? " *" : ""}`).sort(),
+    tokens: loadout.tokens.byComponent.skills,
+  };
 };
 
-// What Cursor CLI 2026.12.04 listed on real runs: one skill per folder under `skills/`, by this order of roots.
+// Cursor CLI 2026.12.10 takes the skills of one folder under `skills/` for one skill and lists the copy its walk
+// of the disk meets first: `.claude` on APFS and tmpfs, `.agents` on ext4. Each copy shows, marked `*`.
 test.each([
-  [[".agents/skills/dup/SKILL.md", ".claude/skills/dup/SKILL.md"], [".claude/skills/dup/SKILL.md"]],
-  [[".agents/skills/dup/SKILL.md", ".codex/skills/dup/SKILL.md"], [".codex/skills/dup/SKILL.md"]],
-  [[".codex/skills/dup/SKILL.md", ".claude/skills/dup/SKILL.md"], [".claude/skills/dup/SKILL.md"]],
-  [[".agents/skills/dup/SKILL.md", ".grok/skills/dup/SKILL.md"], [".grok/skills/dup/SKILL.md"]],
-  [[".grok/skills/dup/SKILL.md", ".codex/skills/dup/SKILL.md"], [".codex/skills/dup/SKILL.md"]],
-  [[".claude/skills/dup/SKILL.md", ".cursor/skills/dup/SKILL.md"], [".cursor/skills/dup/SKILL.md"]],
+  [
+    [".agents/skills/dup/SKILL.md", ".claude/skills/dup/SKILL.md"],
+    [".agents/skills/dup/SKILL.md *", ".claude/skills/dup/SKILL.md *"],
+  ],
+  [
+    [".codex/skills/dup/SKILL.md", ".cursor/skills/dup/SKILL.md", ".grok/skills/dup/SKILL.md"],
+    [".codex/skills/dup/SKILL.md *", ".cursor/skills/dup/SKILL.md *", ".grok/skills/dup/SKILL.md *"],
+  ],
   // One folder, two names: still one skill.
-  [[".claude/skills/fold/SKILL.md one", ".cursor/skills/fold/SKILL.md two"], [".cursor/skills/fold/SKILL.md"]],
+  [
+    [".claude/skills/fold/SKILL.md one", ".cursor/skills/fold/SKILL.md two"],
+    [".claude/skills/fold/SKILL.md *", ".cursor/skills/fold/SKILL.md *"],
+  ],
   // One name, two folders: two skills.
   [
     [".claude/skills/a/SKILL.md same", ".cursor/skills/b/SKILL.md same"],
@@ -43,5 +51,13 @@ test.each([
     [".agents/skills/sub/q/SKILL.md", ".claude/skills/q/SKILL.md"],
   ],
 ])("%p lists %p", (specs, expected) => {
-  expect(listed(specs)).toEqual(expected);
+  expect(listed(specs).paths).toEqual(expected);
+});
+
+// The copies of one folder reach the model once, the dearest of them counts.
+test("copies of one folder count once", () => {
+  const one = listed([".claude/skills/k/SKILL.md"]).tokens ?? 0;
+  const copies = listed([".claude/skills/k/SKILL.md", ".agents/skills/k/SKILL.md"]).tokens ?? 0;
+  expect(one).toBeGreaterThan(0);
+  expect(copies).toBe(one);
 });

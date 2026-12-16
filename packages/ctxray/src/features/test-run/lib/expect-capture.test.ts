@@ -1,6 +1,6 @@
 import { expect as bunExpect, describe, test } from "bun:test";
 import { join } from "node:path";
-import { buildLoadout, CAPTURE_ADAPTERS, openProject, STATIC_ADAPTERS } from "#entities/harness/index.ts";
+import { buildLoadout, CAPTURE_ADAPTERS, copiesKeyOf, openProject, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import type { Exchange } from "#shared/contract/index.ts";
 import { type CapturedRequest, toCaptured, toStep } from "./captured.ts";
 import { expect } from "./expect.ts";
@@ -133,10 +133,33 @@ test.each([
   ["one of them, the second", ["a y"], ["a x *", "a y *"], [], []],
   ["one of them, none taken", ["a z"], ["a x *", "a y *"], ["a (z)"], ["a (x)", "a (y)"]],
   ["one of them, both taken", ["a x", "a y"], ["a x *", "a y *"], ["a (y)"], []],
-])("skill drift: %s", (_, harness, resolver, onlyHarness, onlyResolver) => {
+])("skill drift by name: %s", (_, harness, resolver, onlyHarness, onlyResolver) => {
   const named = (spec: string) => {
     const [name = "", path, mark] = spec.split(" ");
     return { name, path, ...(mark && { oneOf: true }) };
   };
-  bunExpect(skillDrift(harness.map(named), resolver.map(named))).toEqual({ onlyHarness, onlyResolver });
+  bunExpect(skillDrift(harness.map(named), resolver.map(named), copiesKeyOf("opencode"))).toEqual({
+    onlyHarness,
+    onlyResolver,
+  });
+});
+
+// Cursor CLI takes the copies of one folder for one skill, whatever names they give.
+const A = ".agents/skills/k/SKILL.md";
+const C = ".claude/skills/k/SKILL.md";
+const S = "sub/.agents/skills/k/SKILL.md";
+test.each([
+  ["the first copy", [`one ${C}`], [`one ${C} *`, `two ${A} *`], [], []],
+  ["the copy under another name", [`two ${A}`], [`one ${C} *`, `two ${A} *`], [], []],
+  ["a folder elsewhere", [`two ${S}`], [`one ${C} *`, `two ${A} *`], [`two (${S})`], [`one (${C})`, `two (${A})`]],
+  ["both copies", [`one ${C}`, `two ${A}`], [`one ${C} *`, `two ${A} *`], [`two (${A})`], []],
+])("Cursor CLI skill drift: %s", (_, harness, resolver, onlyHarness, onlyResolver) => {
+  const named = (spec: string) => {
+    const [name = "", path, mark] = spec.split(" ");
+    return { name, path, ...(mark && { oneOf: true }) };
+  };
+  bunExpect(skillDrift(harness.map(named), resolver.map(named), copiesKeyOf("cursor-cli"))).toEqual({
+    onlyHarness,
+    onlyResolver,
+  });
 });

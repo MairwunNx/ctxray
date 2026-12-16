@@ -36,7 +36,9 @@ export const SkillEntry = z.object({
   oneOf: z
     .boolean()
     .optional()
-    .describe("One of several skills of this name: the harness lists only one of them, and chance picks which"),
+    .describe(
+      "One of several copies the harness takes for one skill, by name or, in Cursor CLI, by folder: it lists only one of them, and chance picks which",
+    ),
   tokens,
 });
 export type SkillEntry = z.infer<typeof SkillEntry>;

@@ -1,7 +1,7 @@
 import type { HarnessId } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
-import { placeOf } from "../cursor/resolve.ts";
 import { isWithin } from "../project.ts";
+import { folderOf as folderOfPath } from "../skill-copies.ts";
 
 // A skill as the duplicate check sees it: its file on disk and its text decide whether a twin matters.
 export type Entry = { name: string; path: string; dir: string; real: string; text: string };
@@ -19,16 +19,17 @@ type Way = {
 const onWay = (a: Entry, b: Entry) => isWithin(a.dir, b.dir) || isWithin(b.dir, a.dir);
 const sameName = (a: Entry, b: Entry) => a.name === b.name;
 const earlier: Way["ahead"] = (a, b, order) => order(a) < order(b);
-const folderOf = (entry: Entry) => placeOf(entry.path).key;
+const folderOf = (entry: Entry) => folderOfPath(entry.path);
 const AGENTS = /(^|\/)\.agents\/skills\//;
 
 const HIDDEN = "lint.duplicateSkillHidden" as const;
 const HIDDEN_IN = "lint.duplicateSkillHiddenIn" as const;
 const TWICE = "lint.duplicateSkillTwice" as const;
+const RANDOM = "lint.duplicateSkillRandom" as const;
 
 // What real runs showed: Claude Code lets the folder nearer the cwd win once the agent starts there, Gemini CLI takes `.agents` over
-// `.gemini` and the first by path, Cursor CLI keeps one skill per folder by its order of roots and lists two
-// folders of one name both, Codex lists both, and OpenCode keeps whichever read ends last.
+// `.gemini` and the first by path, Cursor CLI keeps one skill per folder, the first its walk of the disk meets,
+// and lists two folders of one name both, Codex lists both, and OpenCode keeps whichever read ends last.
 const WAYS: Record<HarnessId, Way[]> = {
   "claude-code": [
     { key: HIDDEN_IN, together: (a, b) => sameName(a, b) && onWay(a, b), ahead: (a, b) => a.dir.length > b.dir.length },
@@ -41,11 +42,7 @@ const WAYS: Record<HarnessId, Way[]> = {
     },
   ],
   "cursor-cli": [
-    {
-      key: HIDDEN,
-      together: (a, b) => folderOf(a) === folderOf(b),
-      ahead: (a, b) => placeOf(a.path).rank < placeOf(b.path).rank,
-    },
+    { key: "lint.duplicateSkillFolderRandom", together: (a, b) => folderOf(a) === folderOf(b), ahead: earlier },
     {
       key: TWICE,
       together: (a, b) => sameName(a, b) && a.dir === b.dir && folderOf(a) !== folderOf(b),
@@ -53,7 +50,7 @@ const WAYS: Record<HarnessId, Way[]> = {
     },
   ],
   codex: [{ key: TWICE, together: (a, b) => sameName(a, b) && onWay(a, b), ahead: earlier }],
-  opencode: [{ key: "lint.duplicateSkillRandom", together: (a, b) => sameName(a, b) && onWay(a, b), ahead: earlier }],
+  opencode: [{ key: RANDOM, together: (a, b) => sameName(a, b) && onWay(a, b), ahead: earlier }],
 };
 
 // One finding per skill that a twin with other text hides, doubles, or makes a matter of chance. A symlink or

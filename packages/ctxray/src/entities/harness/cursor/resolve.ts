@@ -1,5 +1,6 @@
 import type { Instruction, Inventory } from "../inventory.ts";
 import { anchored, chainTo, isInside, isWithin, matchingGlob, parentDirs } from "../project.ts";
+import { folderOf } from "../skill-copies.ts";
 import {
   createRules,
   listingLine,
@@ -8,15 +9,6 @@ import {
   tokenCounterOf,
   withTokens,
 } from "../static-loadout.ts";
-
-// Cursor lists one skill per folder under `skills/`, whatever its `name` says, from the first root in this
-// order: `.claude/skills/x` and `.agents/skills/x` are one skill, `sub/x` is another (its build 2026.12.04).
-const SKILL_ROOTS = [".cursor", ".claude", ".codex", ".grok", ".agents"];
-const SKILL_PATH = /^(?:(.*)\/)?(\.[^/]+)\/skills\/(.+)\/SKILL\.md$/;
-export const placeOf = (path: string) => {
-  const match = SKILL_PATH.exec(path);
-  return { rank: SKILL_ROOTS.indexOf(match?.[2] ?? ""), key: match ? `${match[1] ?? ""}:${match[3]}` : path };
-};
 
 const always = (file: Instruction) =>
   file.kind !== "rule" || file.activation === "always" || file.activation === undefined;
@@ -52,15 +44,10 @@ export const resolveCursor = (inventory: Inventory, { cwd, files }: Scope): Stat
     );
     if (hit !== undefined) add(rule.path, "path", `glob:${hit}`, rule.text);
   }
-  // Skills of the cwd show at launch, the ones of a folder below it once the agent reads a file there.
-  const found = inventory.skills.filter((skill) => skill.listed && (skill.dir === cwd || below.has(skill.dir)));
-  const winner = new Map<string, (typeof found)[number]>();
-  for (const skill of found) {
-    const { key, rank } = placeOf(skill.path);
-    const held = winner.get(key);
-    if (held === undefined || rank < placeOf(held.path).rank) winner.set(key, skill);
-  }
-  const skills = found.filter((skill) => winner.get(placeOf(skill.path).key) === skill);
+  // Skills of the cwd show at launch, the ones of a folder below it once the agent reads a file there. Of the
+  // copies of one folder Cursor lists one, by the order of the disk: each shows, marked as one of them.
+  const skills = inventory.skills.filter((skill) => skill.listed && (skill.dir === cwd || below.has(skill.dir)));
+  const copies = Map.groupBy(skills, (skill) => folderOf(skill.path));
   return withTokens(
     {
       harness: "cursor-cli",
@@ -70,6 +57,7 @@ export const resolveCursor = (inventory: Inventory, { cwd, files }: Scope): Stat
         listed: skills.map((skill) => ({
           name: skill.name,
           path: skill.path,
+          ...((copies.get(folderOf(skill.path))?.length ?? 0) > 1 && { oneOf: true }),
           tokens: counter.count(listingLine(skill.name, skill.description)),
         })),
         loaded: [],

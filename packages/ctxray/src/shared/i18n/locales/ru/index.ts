@@ -221,6 +221,8 @@ export const ru: Catalog = {
     "У скилла {other} то же имя «{name}», но другой текст. {harness} покажет оба под одним именем, и модель их не различит",
   "lint.duplicateSkillRandom":
     "У скилла {other} то же имя «{name}», но другой текст. {harness} покажет один из них, какой — дело случая",
+  "lint.duplicateSkillFolderRandom":
+    "Скилл {other} лежит в папке с тем же именем, но с другим текстом. {harness} считает их одним скиллом и покажет один из них, какой — дело случая",
   "lint.duplicateText": "Тот же текст, что в {other}, модель прочитает его дважды",
   "lint.duplicateLink": "Ссылка на {other}: {harness} загружает оба файла, и модель прочитает текст дважды",
   "lint.brokenLink": "Ссылка на {target} никуда не ведёт",

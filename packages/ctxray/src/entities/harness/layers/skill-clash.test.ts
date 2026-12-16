@@ -31,7 +31,7 @@ test.each<[HarnessId, string[], string[]]>([
   [
     "cursor-cli",
     [".claude/skills/k/SKILL.md one", ".cursor/skills/k/SKILL.md two"],
-    ["hidden .claude/skills/k/SKILL.md > .cursor/skills/k/SKILL.md"],
+    ["random folder .cursor/skills/k/SKILL.md > .claude/skills/k/SKILL.md"],
   ],
   [
     "cursor-cli",
@@ -54,6 +54,7 @@ test.each<[HarnessId, string[], string[]]>([
     "lint.duplicateSkillHiddenIn": "hidden in",
     "lint.duplicateSkillTwice": "twice",
     "lint.duplicateSkillRandom": "random",
+    "lint.duplicateSkillFolderRandom": "random folder",
   } as Record<string, string>;
   const found = clashesOf(harness, specs.map(entry)).map(
     ({ key, path, other, dir }) => `${[words[key], dir].filter(Boolean).join(" ")} ${path} > ${other}`,

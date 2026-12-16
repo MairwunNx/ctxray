@@ -42,8 +42,8 @@ const duplicates = async (harness: HarnessId, first: string, second: string, mod
 
 // The roots each harness reads together, so one name in both is one name to it.
 const ROOTS: [HarnessId, string, string, string][] = [
-  ["cursor-cli", ".agents/skills", ".claude/skills", "lint.duplicateSkillHidden .agents/skills/deploy/SKILL.md"],
-  ["cursor-cli", ".cursor/skills", ".agents/skills", "lint.duplicateSkillHidden .agents/skills/deploy/SKILL.md"],
+  ["cursor-cli", ".agents/skills", ".claude/skills", "lint.duplicateSkillFolderRandom"],
+  ["cursor-cli", ".cursor/skills", ".agents/skills", "lint.duplicateSkillFolderRandom"],
   ["opencode", ".agents/skills", ".claude/skills", "lint.duplicateSkillRandom"],
   ["opencode", ".agents/skills", ".opencode/skills", "lint.duplicateSkillRandom"],
   ["codex", ".agents/skills", ".codex/skills", "lint.duplicateSkillTwice"],

@@ -1,4 +1,4 @@
-import type { StaticLoadout } from "#entities/harness/index.ts";
+import { copiesKeyOf, type StaticLoadout } from "#entities/harness/index.ts";
 import type {
   CommandEntry,
   Exchange,
@@ -44,21 +44,26 @@ export type CapturedRequest = CapturedLoadout & {
 };
 export type Step = CapturedRequest;
 
-// Of the skills L3 marks `oneOf`, the harness lists one, and chance picks which. The snapshot keeps every copy,
-// so another pick matches it, and a path outside the copies still differs.
-export const skillPathOf = ({ name, path, builtin }: SkillEntry, predicted: StaticLoadout | undefined) => {
-  if (builtin) return "builtin";
-  const copies = (predicted?.skills.listed ?? [])
-    .filter((one) => one.oneOf && one.name === name)
-    .map((one) => one.path);
-  return copies.includes(path) ? copies.toSorted() : path;
+// Of the copies L3 marks `oneOf`, the harness lists one, and chance picks which. The snapshot keeps every copy
+// under the names they give, so another pick matches it, and a path outside the copies still differs.
+export const snapshotSkillOf = (
+  skill: SkillEntry,
+  predicted: StaticLoadout | undefined,
+): [name: string, path: string | string[]] => {
+  if (skill.builtin) return [skill.name, "builtin"];
+  if (predicted === undefined) return [skill.name, skill.path];
+  const keyOf = copiesKeyOf(predicted.harness);
+  const copies = predicted.skills.listed.filter((one) => one.oneOf && keyOf(one) === keyOf(skill));
+  if (!copies.some((one) => one.path === skill.path)) return [skill.name, skill.path];
+  const names = [...new Set(copies.map((one) => one.name))].toSorted();
+  return [names.join(" | "), copies.map((one) => one.path).toSorted()];
 };
 
 // Names only: tokens move with the date, the paths, and git status in the payload, the names don't.
 const snapshotOfCapture = (loadout: LoadoutSnapshot, predicted?: StaticLoadout) => ({
   system: loadout.system.map((section) => section.id),
   rules: Object.fromEntries(loadout.rules.map(({ path, activation, reason }) => [path, { activation, reason }])),
-  skills: Object.fromEntries(loadout.skills.listed.map((skill) => [skill.name, skillPathOf(skill, predicted)])),
+  skills: Object.fromEntries(loadout.skills.listed.map((skill) => snapshotSkillOf(skill, predicted))),
   loaded: loadout.skills.loaded.map(({ name }) => name),
   mcp: Object.fromEntries(
     loadout.mcp.servers.map(({ name }) => [

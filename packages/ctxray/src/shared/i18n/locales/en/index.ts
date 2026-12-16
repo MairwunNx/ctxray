@@ -186,6 +186,8 @@ export const en = {
     "Another skill has the name “{name}” and other text: {other}. {harness} lists both under one name, and the model can't tell which is which",
   "lint.duplicateSkillRandom":
     "Another skill has the name “{name}” and other text: {other}. {harness} lists one of them, and chance picks which",
+  "lint.duplicateSkillFolderRandom":
+    "{other} sits in a folder of the same name, with other text. {harness} takes the two for one skill, lists one of them, and chance picks which",
   "lint.duplicateText": "Same text as {other}, so the model reads it twice",
   "lint.duplicateLink": "A link to {other}: {harness} loads both, so the model reads the text twice",
   "lint.brokenLink": "The link to {target} leads nowhere",

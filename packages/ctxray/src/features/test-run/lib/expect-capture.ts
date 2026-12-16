@@ -1,4 +1,4 @@
-import { PROFILES } from "#entities/harness/index.ts";
+import { copiesKeyOf, PROFILES } from "#entities/harness/index.ts";
 import { type CapturedRequest, isRequest } from "./captured.ts";
 import { CheckFailure, fail, show } from "./failure.ts";
 
@@ -15,20 +15,21 @@ const beyond = (some: readonly string[], other: readonly string[]) => {
 type Named = { name: string; path?: string | undefined; oneOf?: boolean | undefined };
 const skillKey = ({ name, path }: Named) => `${name} (${path ?? ""})`;
 
-// Of the skills L3 marks `oneOf`, the harness lists any one: the one it took stands for them all. When it
+type CopiesKey = (skill: Named) => string;
+
+// Of the copies L3 marks `oneOf`, the harness lists any one: the one it took stands for them all. When it
 // took none of them, all of them stay expected.
-const chosen = (harness: readonly Named[], resolver: readonly Named[]) =>
+const chosen = (harness: readonly Named[], resolver: readonly Named[], keyOf: CopiesKey) =>
   resolver.filter((skill) => {
     if (!skill.oneOf) return true;
-    const took = harness.find(
-      (one) => one.name === skill.name && resolver.some((other) => other.oneOf && skillKey(other) === skillKey(one)),
-    );
+    const copies = resolver.filter((one) => one.oneOf && keyOf(one) === keyOf(skill)).map(skillKey);
+    const took = harness.find((one) => copies.includes(skillKey(one)));
     return took === undefined || skillKey(took) === skillKey(skill);
   });
 
 // Skills by name and path: a skill listed twice, or the copy of another folder, is a difference too.
-export const skillDrift = (harness: readonly Named[], resolver: readonly Named[]) => {
-  const [listed, predicted] = [harness.map(skillKey), chosen(harness, resolver).map(skillKey)];
+export const skillDrift = (harness: readonly Named[], resolver: readonly Named[], keyOf: CopiesKey) => {
+  const [listed, predicted] = [harness.map(skillKey), chosen(harness, resolver, keyOf).map(skillKey)];
   return { onlyHarness: beyond(listed, predicted), onlyResolver: beyond(predicted, listed) };
 };
 
@@ -47,6 +48,7 @@ export const captureMatchers = (actual: unknown, negated: boolean) => ({
     const skills = skillDrift(
       step.skills.listed.filter((skill) => !skill.builtin),
       predicted.skills.listed,
+      copiesKeyOf(predicted.harness),
     );
     const onlyHarness = [...loaded.difference(expected), ...skills.onlyHarness];
     const onlyResolver = [...expected.difference(loaded), ...skills.onlyResolver];

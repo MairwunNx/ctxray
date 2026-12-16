@@ -41,4 +41,5 @@ export { openProject, type Project } from "./project.ts";
 export { checkoutRevision, type Revision, staticPieces, UnknownRevision } from "./revision.ts";
 export { findRoot } from "./root.ts";
 export { rootPieces } from "./root-pieces.ts";
+export { copiesKeyOf } from "./skill-copies.ts";
 export type { Scope, StaticLoadout } from "./static-loadout.ts";

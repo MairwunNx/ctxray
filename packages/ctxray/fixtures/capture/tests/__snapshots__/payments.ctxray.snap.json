@@ -142,7 +142,10 @@
       }
     },
     "skills": {
-      "android-build": "app/.claude/skills/android-build/SKILL.md"
+      "android-build": [
+        "app/.agents/skills/android-build/SKILL.md",
+        "app/.claude/skills/android-build/SKILL.md"
+      ]
     },
     "loaded": [],
     "mcp": {

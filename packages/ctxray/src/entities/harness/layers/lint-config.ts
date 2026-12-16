@@ -49,6 +49,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "lint.duplicateSkillTwice": "duplicate-skill",
   "lint.duplicateSkillHiddenIn": "duplicate-skill",
   "lint.duplicateSkillRandom": "duplicate-skill",
+  "lint.duplicateSkillFolderRandom": "duplicate-skill",
   "lint.duplicateText": "duplicate-text",
   "lint.duplicateLink": "duplicate-text",
   "lint.brokenLink": "broken-link",
@@ -177,11 +178,7 @@ export const applyLintConfig = async (
     const silenced = await suppressed(path);
     if (silenced === "all" || silenced?.has(rule)) return undefined;
     const levels = [lint.rules?.[rule], ...overridesFor(lint, path, harness, pathsOf).map((one) => one.rules?.[rule])];
-    const level =
-      levels
-        .map(levelOf)
-        .filter((one) => one !== undefined)
-        .at(-1) ?? found.severity;
+    const level = levels.map(levelOf).findLast((one) => one !== undefined) ?? found.severity;
     return level === "off" ? undefined : level;
   };
   const kept: Problem[] = [];
