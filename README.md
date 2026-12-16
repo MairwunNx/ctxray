@@ -7,7 +7,7 @@
   <a href="https://github.com/MairwunNx/ctxray/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/MairwunNx/ctxray"></a>
 </p>
 
-**ctxray** is an X-ray for agent harnesses. It shows what Claude Code, Codex, Cursor, Gemini CLI, or OpenCode load into the model: rules, skills, MCP tools, the system prompt, and the tokens each one costs. The same checks run in CI, so a broken rule never reaches your team.
+**ctxray** shows what Claude Code, Codex, Cursor CLI, Gemini CLI, and OpenCode load into the model's context, and tests it in CI. You see each rule, skill, MCP tool, and the system prompt, with the tokens it costs.
 
 [Русская версия](https://github.com/MairwunNx/ctxray/blob/master/README.RU.md)
 
@@ -18,19 +18,16 @@
 
 ## What it does
 
-- **Shows what the agent loaded.** `ctxray inspect` lists the rules, skills, MCP servers and their tools, commands, and the system prompt that the agent uses in this repository.
-- **Counts the tokens of each piece.** Estimates are marked ≈. Counts are exact when the model provider counts them.
-- **Explains why each piece loaded.** It was always on, a file path matched, or the model asked for it.
-- **Tests the setup.** `*.ctxray.ts` files read like Bun or Vitest tests: “payment rules load for payment code”, “the context stays under 25k tokens”, “this prompt picks the refunds skill”.
-- **Runs one test on every agent.** The same test runs against each harness you use, so you don't copy it per tool.
+- **Shows what the agent loaded.** `ctxray inspect` lists the rules, skills, MCP servers and their tools, commands, and the system prompt, with the tokens of each (≈ marks an estimate). It also says why each piece loaded: always on, a matching file path, or the model asked for it.
+- **Tests the setup.** `*.ctxray.ts` files read like Bun or Vitest tests: “payment rules load for payment code”, “the context stays under 25k tokens”, “this prompt picks the refunds skill”. One test runs against every harness you use.
 - **Measures skill selection.** A prompt runs a few dozen times against a real model, and ctxray reports how often the skill loaded, with a confidence interval. Record the answers once, and every merge request replays them without a model call.
-- **Compares merge requests.** `ctxray diff` compares with the main branch, for example: a new MCP server with 14 tools, or a rule that grew by 6k tokens.
-- **Works inside Claude Code.** The plugin's `/ctxray` shows what the current session loaded, and `/ctxray-test` runs the tests. Claude can also check its own change for context bloat through ctxray's MCP server.
+- **Compares merge requests.** `ctxray diff` shows what changed against the main branch, for example a new MCP server with 14 tools, or a rule that grew by 6k tokens.
 - **Enforces your organisation's policies.** Token limits, banned MCP servers, and a required AGENTS.md are checked on every merge request, without a model call.
-- **Works behind a corporate network.** LLM gateways, proxies, your own CA certificates, and internal npm registries are supported.
+- **Works inside Claude Code.** The plugin shows what the current session loaded, and Claude can check its own change for context bloat.
+- **Works behind a corporate network.** It supports LLM gateways, proxies, your own CA certificates, and internal npm registries.
 - **Hides secrets.** API keys, tokens, emails, phone and card numbers are redacted before anything is written to disk.
-- **Writes reports for people and for CI.** A live terminal view, an HTML report, JUnit, Allure, JSON, and a Markdown summary for the merge request.
-- **Speaks English and Russian.** It picks your system's language, or the one you pass with `--lang`.
+- **Writes reports.** A live terminal view, HTML, JUnit, Allure, JSON, and a Markdown summary for the merge request.
+- **Speaks English and Russian.** It follows your system's language, or `--lang`.
 
 ## The Loadout Stack
 
@@ -45,7 +42,7 @@ The [Loadout Stack](https://github.com/MairwunNx/ctxray/wiki/The-Loadout-Stack) 
 
 ## Supported agents
 
-ctxray reads each agent's files without launching it. Where the agent allows it, ctxray also launches the agent and records its requests to the model, or records a session you run yourself. The picture below shows which layers work for which agent.
+ctxray reads each agent's files without launching it. Where the agent allows it, ctxray also launches the agent and records its requests to the model, or records a session you run yourself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MairwunNx/ctxray/master/docs/images/harness-support-dark.svg">
@@ -54,7 +51,7 @@ ctxray reads each agent's files without launching it. Where the agent allows it,
 
 ## Install
 
-ctxray is one executable with nothing else to install. Copy the line for your system.
+ctxray is a single executable.
 
 macOS and Linux:
 
@@ -103,11 +100,11 @@ docker run --rm -v "$PWD:/work" ghcr.io/mairwunnx/ctxray inspect
 docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" ghcr.io/mairwunnx/ctxray test
 ```
 
-Codex runs its commands in a sandbox of its own, and Docker's default seccomp profile doesn't let it start: `--security-opt seccomp=unconfined` lets Codex run its sandbox. `ctxray doctor` checks this inside the container.
+Tests that launch Codex need `--security-opt seccomp=unconfined`: Docker's default seccomp profile blocks Codex's sandbox. `ctxray doctor` checks this inside the container.
 
 </details>
 
-[Getting Started](https://github.com/MairwunNx/ctxray/wiki/Getting-Started) covers mirrors, Alpine, and offline machines. 1 GB of memory runs every layer on every harness, one session at a time. The [system requirements](https://github.com/MairwunNx/ctxray/wiki/Getting-Started#system-requirements) list each harness, and what running sessions side by side adds.
+[Getting Started](https://github.com/MairwunNx/ctxray/wiki/Getting-Started) covers mirrors, Alpine, and offline machines. 1 GB of memory runs every layer on every harness, one session at a time. The [system requirements](https://github.com/MairwunNx/ctxray/wiki/Getting-Started#system-requirements) give the numbers per harness and for parallel sessions.
 
 ## Get started
 

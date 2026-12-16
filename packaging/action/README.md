@@ -33,8 +33,8 @@ On a pull request, `ctxray diff` shows what the change adds to the agent's conte
 
 ## Versions
 
-The action installs the ctxray of its own version: `@v__VERSION__` installs ctxray __VERSION__. A major tag like `@v1` follows the newest release of that major version. Pin an exact tag when you want CI to change only on your say, or set `version` to install another ctxray than the action's own.
+The action installs the ctxray of its own version: `@v__VERSION__` installs ctxray __VERSION__. A major tag like `@v1` follows the newest release of that major version. Pin an exact tag to change CI only when you choose, or set `version` to install another ctxray.
 
 These stay the same within a major version: the inputs and their defaults, `ctxray` on `PATH` for the steps after the action, the step failing when ctxray fails, the `ctxray-fix` artifact (`ctxray-fix-<job>-<index>` in a matrix), and the `ctxray/fix` branch. A minor version may add an input.
 
-This repository holds the action only. Issues and changes go to [MairwunNx/ctxray](https://github.com/MairwunNx/ctxray), and the [CI Integration](https://github.com/MairwunNx/ctxray/wiki/CI-Integration) page of the manual covers the rest.
+Issues and changes go to [MairwunNx/ctxray](https://github.com/MairwunNx/ctxray). The [CI Integration](https://github.com/MairwunNx/ctxray/wiki/CI-Integration) page covers the rest.
