@@ -1,7 +1,7 @@
-import { relative } from "node:path";
 import { PROFILES } from "#entities/harness/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { shownPath } from "#shared/infra/index.ts";
 import { columns, span, type View } from "#shared/render/index.ts";
 import type { McpAddOutcome } from "../add.action.ts";
 
@@ -19,12 +19,7 @@ export const setupView = (t: Translate): View => [
 ];
 
 // `~/.cursor/mcp.json` and `.mcp.json`: the home and the project read shorter than full paths.
-const shown = (file: string, home: string, cwd: string) => {
-  const near = relative(cwd, file);
-  if (!near.startsWith("..")) return near;
-  const fromHome = relative(home, file);
-  return fromHome.startsWith("..") ? file : `~/${fromHome}`;
-};
+const shown = (file: string, home: string, cwd: string) => shownPath(file, { near: cwd, home });
 
 export const addView = (agent: HarnessId, outcome: McpAddOutcome, t: Translate, home: string, cwd: string): View => {
   const title = PROFILES[agent].title;

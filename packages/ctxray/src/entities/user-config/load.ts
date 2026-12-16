@@ -1,7 +1,7 @@
 import { access, stat } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { POLICY_CHECKS, type Policy, UserConfig } from "#shared/contract/index.ts";
-import { allInOrder, type Env } from "#shared/infra/index.ts";
+import { allInOrder, type Env, shownPath } from "#shared/infra/index.ts";
 import { type Config, finalizeConfig } from "./config.ts";
 import { mergeConfigs } from "./merge.ts";
 import { ConfigFailure, type ConfigProblem, fail, issueProblem, zodErrors } from "./problem.ts";
@@ -46,10 +46,7 @@ const findUp = async (dir: string): Promise<string | undefined> => {
 };
 
 export const createConfigLoader = (cwd: string, env: Env): ConfigLoader => {
-  const show = (file: string) => {
-    const path = relative(cwd, file);
-    return path.startsWith("..") || isAbsolute(path) ? file : path;
-  };
+  const show = (file: string) => shownPath(file, { near: cwd });
 
   const find = async (path: string | undefined): Promise<string | undefined> => {
     if (path !== undefined) {

@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
+import { shownPath } from "#shared/infra/index.ts";
 import { readMcpConfig } from "../mcp-file.ts";
 import type { McpEntry } from "./mcp-route.ts";
 import type { UserScope } from "./user-scope.ts";
@@ -39,10 +40,6 @@ const KEYS: Record<HarnessId, string> = {
 // moved from the user's real project to the run's copy. Servers of other projects stay out.
 export type UserMcp = { servers: Record<string, McpEntry>; projects: Record<string, Record<string, McpEntry>> };
 
-// The user's file as a message names it: `~/.claude.json`, not the path to their home.
-export const shownPath = (path: string, home: string) =>
-  home !== "" && path.startsWith(home + sep) ? `~${path.slice(home.length)}` : path;
-
 export const readUserMcp = async (
   harness: HarnessId,
   scope: UserScope,
@@ -50,7 +47,7 @@ export const readUserMcp = async (
 ): Promise<UserMcp> => {
   // A file the harness won't load stops the run: Claude Code, Codex, and Gemini CLI stop on it themselves.
   const path = userMcpFile(harness, scope);
-  const raw = await readMcpConfig(harness, path, shownPath(path, scope.home));
+  const raw = await readMcpConfig(harness, path, shownPath(path, { home: scope.home }));
   if (raw === undefined) return { servers: {}, projects: {} };
   const projects: UserMcp["projects"] = {};
   if (harness === "claude-code") {

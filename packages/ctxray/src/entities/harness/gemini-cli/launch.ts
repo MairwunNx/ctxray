@@ -1,10 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
+import { shownPath } from "#shared/infra/index.ts";
 import { type McpEntry, routeAll } from "../capture/mcp-route.ts";
 import { createMcpVars, type McpVars } from "../capture/mcp-vars.ts";
 import { type LaunchContext, promptWithSystem } from "../capture/model.ts";
-import { readUserMcp, shownPath, userMcpFile } from "../capture/user-mcp.ts";
+import { readUserMcp, userMcpFile } from "../capture/user-mcp.ts";
 import { copyUserScope, geminiUserScope } from "../capture/user-scope.ts";
 import { readMcpConfig } from "../mcp-file.ts";
 import { joinPath } from "../project.ts";
@@ -38,7 +39,7 @@ const inheritUser = async (
   await copyUserScope(geminiUserScope(user, geminiDir, context.dirs.home));
   const { servers } = await readUserMcp("gemini-cli", user, { from: user.project, to: context.dirs.work });
   const path = userMcpFile("gemini-cli", user);
-  const own = (await readMcpConfig("gemini-cli", path, shownPath(path, user.home))) ?? {};
+  const own = (await readMcpConfig("gemini-cli", path, shownPath(path, { home: user.home }))) ?? {};
   return {
     mcpServers: await routeAll(context, servers, vars),
     ...(own["hooks"] !== undefined && { hooks: own["hooks"] }),

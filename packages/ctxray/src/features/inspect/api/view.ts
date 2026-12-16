@@ -1,6 +1,7 @@
 import { PROFILES, ruleDocsView } from "#entities/harness/index.ts";
 import type { HarnessId, RuleEntry } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { shownPath } from "#shared/infra/index.ts";
 import { columns, type Span, span, type View, widthOf } from "#shared/render/index.ts";
 import type { InspectResult } from "../inspect.action.ts";
 import type { InspectedHarness } from "../inspection.ts";
@@ -82,7 +83,7 @@ const harnessView = (harness: InspectedHarness, t: Translate, message: Message):
 };
 
 const where = ({ root, scope }: InspectResult, home: string | undefined, t: Translate): View => {
-  const shown = home && root.startsWith(`${home}/`) ? `~${root.slice(home.length)}` : root;
+  const shown = shownPath(root, { home });
   const cwd = t("inspect.cwd", { cwd: scope.cwd === "" ? "." : scope.cwd });
   const files =
     scope.files.length > 0 ? [[span(` ${t("inspect.files", { files: scope.files.join(", ") })}`, "muted")]] : [];

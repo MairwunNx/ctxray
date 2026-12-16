@@ -14,5 +14,16 @@ export const insideWith =
 
 export const inside = insideWith(nodePath);
 
+// A path as a message shows it: relative to `near` inside it, `~/…` under the home folder, `/` between folders on
+// every system. Anywhere else it stays as it is.
+export const shownPath = (path: string, { near, home }: { near?: string | undefined; home?: string | undefined }) => {
+  const nearby = near === undefined ? undefined : inside(near, path);
+  if (nearby !== undefined) return nearby;
+  if (!home) return path;
+  if (nodePath.resolve(path) === nodePath.resolve(home)) return "~";
+  const homely = inside(home, path);
+  return homely === undefined ? path : `~/${homely}`;
+};
+
 // `relative` with `/` on every system: a path a report or a test ID carries reads the same on Windows and Linux.
 export const relativePosix = (from: string, to: string) => nodePath.relative(from, to).split(nodePath.sep).join("/");

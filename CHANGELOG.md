@@ -4,6 +4,7 @@ The “Release” workflow takes the notes for a version from its section here, 
 
 ## Unreleased
 
+- 🪟 **Paths in messages use `/` on Windows too.** `ctxray mcp add` wrote `~/.cursor\mcp.json`, the config listed `ci\ctxray.json`, and an error named `~\.claude.json`: half Unix, half Windows. Now ctxray shows such paths as `~/.cursor/mcp.json` on every system, and `inspect` shortens a project under your home folder to `~/…` on Windows as well.
 - 🧭 **A report names files with `/` on Windows too.** `report.json` built test IDs, files, and fixtures with the system's separator, so a run on Windows wrote `tests\a.ctxray.ts#refunds` where Linux writes `tests/a.ctxray.ts#refunds`, and a report or a baseline from one didn't match the other. Now every path in a report uses `/`.
 - 🧰 **The harness cache replaces a half-copied build on Windows.** A build folder without its manifest, like one a CI cache restored halfway, got replaced on Linux and macOS, while Windows stopped the install with `EPERM`. Now Windows replaces it too.
 - 🔗 **A linked skills folder counts on Windows.** A symlink like `.claude\skills` → `..\.agents\skills` is a common way to share skills between harnesses. ctxray checked whether a link stays in the project by comparing paths with `/`, so on Windows every link looked like it led out, and `ctxray inspect` and L1–L3 dropped its skills. Paths in a harness's requests and in the agent's tool calls didn't come out relative to the project either. Now ctxray compares paths the way the system writes them, with either separator.

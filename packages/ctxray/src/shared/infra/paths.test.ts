@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { posix, win32 } from "node:path";
-import { insideWith, relativePosix } from "./paths.ts";
+import { insideWith, relativePosix, shownPath } from "./paths.ts";
 
 test.each([
   ["posix", posix, "/work/repo", "/work/repo/.claude/skills", ".claude/skills"],
@@ -17,4 +17,14 @@ test.each([
 
 test("relativePosix joins with / whatever the system", () => {
   expect(relativePosix("/repo", "/repo/tests/a.ctxray.ts")).toBe("tests/a.ctxray.ts");
+});
+
+test.each<[string, { near?: string; home?: string }, string]>([
+  ["/repo/ci/ctxray.json", { near: "/repo" }, "ci/ctxray.json"],
+  ["/home/me/.cursor/mcp.json", { near: "/repo", home: "/home/me" }, "~/.cursor/mcp.json"],
+  ["/home/me", { home: "/home/me" }, "~"],
+  ["/home/meow/x", { home: "/home/me" }, "/home/meow/x"],
+  ["/etc/ctxray.json", { near: "/repo", home: "/home/me" }, "/etc/ctxray.json"],
+])("shownPath(%s, %o) is %s", (path, where, shown) => {
+  expect(shownPath(path, where)).toBe(shown);
 });

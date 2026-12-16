@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
-import { sep } from "node:path";
 import type { LoadoutSnapshot } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { shownPath } from "#shared/infra/index.ts";
 import { columns, type Span, span, type View, widthOf } from "#shared/render/index.ts";
 import type { SessionLoadout } from "../session.action.ts";
 
@@ -78,8 +78,7 @@ const rowsOf = (loadout: LoadoutSnapshot, t: Translate): Row[] => {
 };
 
 // The project folder the way Claude Code's own header writes it: under the home folder as `~/…`.
-const homely = (path: string | undefined, home = homedir()) =>
-  path && home && (path === home || path.startsWith(home + sep)) ? `~${path.slice(home.length)}` : path;
+const homely = (path: string | undefined, home = homedir()) => path && shownPath(path, { home });
 
 // `/ctxray` in a Claude Code session: what the session's latest request carried, piece by piece. A `live` session
 // is the one `/ctxray` runs in, which has no transcript until its first request.
