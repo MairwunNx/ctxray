@@ -153,14 +153,14 @@ docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" ghcr.io/mairwu
      extends: .ctxray
    ```
 
-6. Добавьте плагин в Claude Code:
+6. Добавьте плагин в свой харнесс. В Claude Code:
 
    ```sh
    claude plugin marketplace add MairwunNx/ctxray
    claude plugin install ctxray@ctxray
    ```
 
-   `/ctxray` показывает, что загрузила текущая сессия, а `/ctxray-test` запускает тесты.
+   `/ctxray` показывает, что загрузила текущая сессия, а `/ctxray-test` запускает тесты. Codex, Gemini CLI и OpenCode тоже его получают — как плагин или расширение: [как установить](https://github.com/MairwunNx/ctxray/wiki/Claude-Code-Plugin-RU#в-codex).
 
 ## Документация
 

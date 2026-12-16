@@ -153,14 +153,14 @@ Tests that launch Codex need `--security-opt seccomp=unconfined`: Docker's defau
      extends: .ctxray
    ```
 
-6. Add the plugin to Claude Code:
+6. Add the plugin to your harness. In Claude Code:
 
    ```sh
    claude plugin marketplace add MairwunNx/ctxray
    claude plugin install ctxray@ctxray
    ```
 
-   `/ctxray` shows what your current session loaded, and `/ctxray-test` runs the tests.
+   `/ctxray` shows what your current session loaded, and `/ctxray-test` runs the tests. Codex, Gemini CLI, and OpenCode get it too, as a plugin or an extension: [install it there](https://github.com/MairwunNx/ctxray/wiki/Claude-Code-Plugin#in-codex).
 
 ## Documentation
 
