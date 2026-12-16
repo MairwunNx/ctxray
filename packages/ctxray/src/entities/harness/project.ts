@@ -2,7 +2,7 @@ import { lstat, readdir, readlink, realpath, stat } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { $ } from "bun";
 import { matchesGitignore } from "#shared/glob/index.ts";
-import { inParallel } from "#shared/infra/index.ts";
+import { inParallel, inside } from "#shared/infra/index.ts";
 import { OWN, walkFiles } from "./walk.ts";
 
 // The repository under test, read-only. Paths are relative to the root, with `/`, and "" is the root itself.
@@ -36,7 +36,7 @@ const behindLinks = async (root: string, links: readonly string[]) => {
     if (target === undefined || !(await stat(target)).isDirectory()) continue;
     // The link is a folder, not a file, whether the files behind it count or not.
     folders.add(link);
-    if (!target.startsWith(`${root}/`)) {
+    if (inside(root, target) === undefined) {
       outside.push({ path: link, target: await readlink(join(root, link)) });
       continue;
     }

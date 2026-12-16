@@ -1,4 +1,5 @@
 import { callsOf } from "#entities/proxy/index.ts";
+import { inside } from "#shared/infra/index.ts";
 import { toFailure } from "./attempt.ts";
 import type { SampleBackend } from "./backend.ts";
 import type { Capture } from "./capture.ts";
@@ -18,8 +19,8 @@ const filesOf = (inputs: readonly unknown[], work: readonly string[]) =>
     return FILE_FIELDS.flatMap((field) => {
       const value = (input as Record<string, unknown>)[field];
       if (typeof value !== "string") return [];
-      const inside = work.find((dir) => value.startsWith(`${dir}/`));
-      return [inside ? value.slice(inside.length + 1) : value];
+      const relative = work.map((dir) => inside(dir, value)).find((path) => path !== undefined);
+      return [relative ?? value];
     });
   });
 

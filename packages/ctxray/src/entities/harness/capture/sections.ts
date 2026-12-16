@@ -1,3 +1,4 @@
+import { inside } from "#shared/infra/index.ts";
 // Cuts payload text into sections at marker lines. A harness wraps each piece of context in fixed phrases
 // (ADR 0005, 0006), so a marker names the piece and its text runs to the next marker.
 export type Marker<K extends string> = { kind: K; pattern: RegExp };
@@ -33,8 +34,7 @@ export const reminders = (text: string): { inside: string[]; outside: string } =
 };
 
 // A path in the payload, relative to the project copy when it lies inside it.
-export const projectPath = (work: string, path: string) =>
-  path.startsWith(`${work}/`) ? path.slice(work.length + 1) : path;
+export const projectPath = (work: string, path: string) => inside(work, path) ?? path;
 
 export const slug = (title: string) =>
   title

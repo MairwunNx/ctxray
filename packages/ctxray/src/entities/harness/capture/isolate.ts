@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { $ } from "bun";
-import { cloneTree, inParallel } from "#shared/infra/index.ts";
+import { cloneTree, inParallel, inside } from "#shared/infra/index.ts";
 import type { Project } from "../project.ts";
 import { withCanary } from "./canary.ts";
 
@@ -88,7 +88,7 @@ const markCanaries = async (work: string, canaries: ReadonlySet<string>) => {
   const byFile = new Map<string, string[]>();
   for (const path of canaries) {
     const real = await realpath(join(work, path)).catch(() => undefined);
-    if (real === undefined || !real.startsWith(`${work}/`)) continue;
+    if (real === undefined || inside(work, real) === undefined) continue;
     byFile.set(real, [...(byFile.get(real) ?? []), path]);
   }
   const aliases: Record<string, string[]> = {};
