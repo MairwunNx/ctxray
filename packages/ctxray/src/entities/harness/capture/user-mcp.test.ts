@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
 import { launchClaudeCode } from "../claude-code/launch.ts";
 import { launchCodex } from "../codex/launch.ts";
@@ -10,6 +10,8 @@ import { readUserMcp, userMcpFile } from "./user-mcp.ts";
 
 // The run's copy of the project, absolute on every system.
 const RUN = resolve("/run/work");
+// A project the way Claude Code keys it in ~/.claude.json: with `/` on Windows too, `C:/Users/me/repo`.
+const claudeKey = (path: string) => path.split(sep).join("/");
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-user-mcp-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -37,9 +39,9 @@ describe("the user's MCP servers of every harness", () => {
     JSON.stringify({
       mcpServers: { global: { command: "g" } },
       projects: {
-        [join(root, "repo")]: { mcpServers: { here: { command: "h" } } },
-        [join(root, "repo", "app")]: { mcpServers: { app: { command: "a" } } },
-        [join(root, "other")]: { mcpServers: { there: { command: "t" } } },
+        [claudeKey(join(root, "repo"))]: { mcpServers: { here: { command: "h" } } },
+        [claudeKey(join(root, "repo", "app"))]: { mcpServers: { app: { command: "a" } } },
+        [claudeKey(join(root, "other"))]: { mcpServers: { there: { command: "t" } } },
       },
     }),
   );
@@ -57,7 +59,7 @@ describe("the user's MCP servers of every harness", () => {
 
   test("Claude Code's servers of this project move to the copy, other projects' stay out", async () => {
     const { projects } = await readUserMcp("claude-code", scope, { from: scope.project, to: RUN });
-    expect(Object.keys(projects)).toEqual([RUN, join(RUN, "app")]);
+    expect(Object.keys(projects)).toEqual([claudeKey(RUN), claudeKey(join(RUN, "app"))]);
   });
 
   test("a file the harness won't load stops the run and names the file from the home", async () => {

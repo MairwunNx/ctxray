@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, resolve, sep } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { shownPath } from "#shared/infra/index.ts";
+import { inside, shownPath } from "#shared/infra/index.ts";
 import { readMcpConfig } from "../mcp-file.ts";
 import type { McpEntry } from "./mcp-route.ts";
 import type { UserScope } from "./user-scope.ts";
@@ -53,10 +53,11 @@ export const readUserMcp = async (
   if (harness === "claude-code") {
     const root = await realpath(copy.from).catch(() => copy.from);
     for (const [path, project] of Object.entries(record(raw["projects"]))) {
-      const inside = relative(root, path);
-      if (inside.startsWith("..") || inside.startsWith("/")) continue;
+      const within = resolve(path) === resolve(root) ? "" : inside(root, path);
+      if (within === undefined) continue;
       const servers = entries(record(project)["mcpServers"]);
-      if (Object.keys(servers).length > 0) projects[join(copy.to, inside)] = servers;
+      // Claude Code keys a project by its path with `/`, on Windows too: `C:/Users/me/app`.
+      if (Object.keys(servers).length > 0) projects[join(copy.to, within).split(sep).join("/")] = servers;
     }
   }
   return { servers: entries(raw[KEYS[harness]]), projects };
