@@ -17,6 +17,7 @@ const error = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0",
 
 // The answer to one JSON-RPC message of an MCP client over stdio, or nothing for a notification.
 export const respond = async (message: Message, server: Server) => {
+  if (typeof message !== "object" || message === null || Array.isArray(message)) return undefined;
   if (message.id === undefined || message.id === null) return undefined;
   const { id } = message;
   const params = record(message.params);

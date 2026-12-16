@@ -46,6 +46,11 @@ describe("respond", () => {
   test("a notification gets no answer", async () => {
     expect(await respond({ method: "notifications/initialized" }, server)).toBeUndefined();
   });
+
+  // A line of valid JSON that isn't a message, like `null`, must not stop the server.
+  test.each([[null], [5], ["text"], [[{ id: 1, method: "ping" }]]])("%p gets no answer", async (message) => {
+    expect(await respond(message as Parameters<typeof respond>[0], server)).toBeUndefined();
+  });
 });
 
 describe("argsOf", () => {
