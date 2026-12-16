@@ -1,7 +1,9 @@
 import { readlink, stat, symlink } from "node:fs/promises";
 import nodePath from "node:path";
 
-type PlatformPath = typeof nodePath.posix;
+// What insideWith needs of node:path or its posix and win32 halves, spelled out: the npm package's types then
+// don't need @types/node.
+type PlatformPath = { isAbsolute(path: string): boolean; relative(from: string, to: string): string; sep: string };
 
 // `path` relative to `dir`, with `/`, when it lies inside `dir`, else undefined. Windows paths come with `\`, and
 // harnesses there also write `C:/Users/…`: `relative` reads both and ignores the case of the drive.
