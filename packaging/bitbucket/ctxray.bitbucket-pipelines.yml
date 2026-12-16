@@ -9,7 +9,10 @@
 #         - step: *ctxray-fix
 #     branches:
 #       main:
+#         - step: *ctxray
 #         - step: *ctxray-fix
+#
+# A branch under branches replaces default, so the main branch names both steps.
 #
 # ctxray fix posts to Bitbucket with a repository access token with the pullrequest:write and repository:write
 # scopes. Put it in the secured repository variable CTXRAY_FIX_TOKEN.
