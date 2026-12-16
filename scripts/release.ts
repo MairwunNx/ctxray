@@ -3,7 +3,7 @@
 //   bin/        the binaries, one folder per platform
 //   docker/     the images' build context
 //   npm/        the npm packages, and their tarballs in npm/packs: the tarballs keep the binaries executable
-//   packaging/  what goes to the tap, the bucket, and the action
+//   packaging/  what goes to the tap, the bucket, the action, and the Gemini CLI extension
 // `--only linux-x64,darwin-arm64` builds some platforms, for a quick look. The release workflow builds them all
 // and hands over its CycloneDX SBOM with `--sbom <file>`, so SHA256SUMS covers it too.
 import { cp, mkdir, rm } from "node:fs/promises";
@@ -13,6 +13,7 @@ import { $ } from "bun";
 import { jsonSchemas } from "#ctxray/shared/contract/index.ts";
 import { compile, reportClient } from "./lib/compile.ts";
 import { packArchive, stamp, writeChecksums } from "./release/assets.ts";
+import { geminiExtension } from "./release/gemini.ts";
 import { formula, scoopManifest } from "./release/manifests.ts";
 import { npmPackages } from "./release/npm.ts";
 import { exe, TARGETS, type Target } from "./release/targets.ts";
@@ -76,6 +77,7 @@ const packaging = join(OUT, "packaging");
 for (const file of ["action.yml", "fix.sh", "README.md"]) {
   await stamp(join("packaging/action", file), join(packaging, "action", file), version);
 }
+await geminiExtension(join(packaging, "gemini"), version);
 if (targets.length === TARGETS.length) {
   await Bun.write(join(packaging, "homebrew-tap", "Formula", "ctxray.rb"), formula(version, sums));
   await Bun.write(join(packaging, "scoop-bucket", "bucket", "ctxray.json"), scoopManifest(version, sums));

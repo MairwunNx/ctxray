@@ -1,0 +1,6 @@
+description = "Run the project's ctxray tests and explain what failed"
+prompt = """
+Run `ctxray test {{args}}` from the project root with the shell tool.
+
+When every test passes, say so in one line. Otherwise, for each failed test give its name, layer, and harness, what it expected and what it got, and the smallest change to the rules, skills, or test that would fix it. Don't change any file unless the user asks.
+"""

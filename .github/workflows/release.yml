@@ -131,7 +131,8 @@ jobs:
       packages: write
       id-token: write
 
-  # The tap, the bucket, and the action live in repositories of their own, FAMILY_ACTIONS_TOKEN pushes to them.
+  # The tap, the bucket, the action, and the Gemini CLI extension live in repositories of their own,
+  # FAMILY_ACTIONS_TOKEN pushes to them.
   repositories:
     needs: [build, packages]
     runs-on: ubuntu-latest
@@ -148,10 +149,11 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # push <clone url> <folder with the files> <tag or empty>
+          # push <clone url> <folder with the files> <tag or empty> [replace: the folder is all the repository holds]
           push() {
             dir="$(mktemp -d)"
             git clone -q --depth 1 "$1" "$dir"
+            [ "$4" = replace ] && find "$dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
             cp -R "$2/." "$dir"
             git -C "$dir" add -A
             git -C "$dir" diff --cached --stat
@@ -165,6 +167,9 @@ jobs:
             push "$github/homebrew-tap.git" packages/packaging/homebrew-tap ""
             push "$github/scoop-bucket.git" packages/packaging/scoop-bucket ""
             push "$github/ctxray-action.git" packages/packaging/action "v$VERSION"
+            # Gemini CLI installs a repository without releases with git clone and updates it to the latest commit.
+            # The tag lets you pin a release: gemini extensions install … --ref v1.0.0.
+            push "$github/ctxray-gemini.git" packages/packaging/gemini "v$VERSION" replace
             # The major tag users pin, like v1. A pre-release such as 1.1.0-rc.1 leaves it where it is.
             case "$VERSION" in
               *-*) ;;
@@ -181,5 +186,5 @@ jobs:
               GH_TOKEN="$PACKAGING_TOKEN" "${action_release[@]}"
             fi
           else
-            echo "::warning::No FAMILY_ACTIONS_TOKEN: the tap, the bucket, and the action stay as they were"
+            echo "::warning::No FAMILY_ACTIONS_TOKEN: the tap, the bucket, the action, and the Gemini CLI extension stay as they were"
           fi

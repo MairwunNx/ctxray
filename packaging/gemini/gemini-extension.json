@@ -1,0 +1,11 @@
+{
+  "name": "ctxray",
+  "version": "__VERSION__",
+  "description": "Run ctxray tests, write them, and let Gemini check its own changes for context bloat.",
+  "mcpServers": {
+    "ctxray": {
+      "command": "ctxray",
+      "args": ["mcp", "--harness", "gemini-cli"]
+    }
+  }
+}
