@@ -50,6 +50,8 @@ variables:
     - ctxray test $CTXRAY_ARGS
   artifacts:
     when: always
+    # A merge request links to the report: the HTML page, summary.md, report.json, and junit.xml.
+    expose_as: ctxray report
     paths: [.ctxray/report/]
     reports:
       junit: .ctxray/report/junit.xml
