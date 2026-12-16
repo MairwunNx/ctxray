@@ -20,16 +20,23 @@
 #
 # In a closed network, keep a copy in a project of your own and include it with `project:` and `file:`. Point
 # CTXRAY_IMAGE at your registry's mirror of the image, or at the image harnesses.Dockerfile builds.
-# What every ctxray job shares: the image, the cache of harnesses, and the variables.
+# The defaults sit at the top level, not in the jobs: GitLab ranks a job's variables above the top-level ones, so
+# only here does your .gitlab-ci.yml override them in its own top-level variables, as well as in a job's.
+variables:
+  CTXRAY_IMAGE: ghcr.io/mairwunnx/ctxray:__VERSION__
+  CTXRAY_ARGS: ""
+  # GitLab caches only inside the project's folder.
+  CTXRAY_CACHE_DIR: $CI_PROJECT_DIR/.ctxray-cache
+  CTXRAY_FIX_COMMIT: "false"
+  CTXRAY_FIX_AI: "false"
+  # More arguments for ctxray fix, like --harness codex.
+  CTXRAY_FIX_ARGS: ""
+
+# What every ctxray job shares: the image and the cache of harnesses.
 .ctxray-base:
   image:
     name: $CTXRAY_IMAGE
     entrypoint: [""]
-  variables:
-    CTXRAY_IMAGE: ghcr.io/mairwunnx/ctxray:__VERSION__
-    CTXRAY_ARGS: ""
-    # GitLab caches only inside the project's folder.
-    CTXRAY_CACHE_DIR: $CI_PROJECT_DIR/.ctxray-cache
   cache:
     key:
       files: [ctxray.lock]
@@ -48,10 +55,6 @@
 .ctxray-fix:
   extends: .ctxray-base
   variables:
-    CTXRAY_FIX_COMMIT: "false"
-    CTXRAY_FIX_AI: "false"
-    # More arguments for ctxray fix, like --harness codex.
-    CTXRAY_FIX_ARGS: ""
     GIT_DEPTH: "0"
   script:
     - |
