@@ -11,6 +11,21 @@
   },
   "homepage": "https://github.com/MairwunNx/ctxray/wiki",
   "bugs": "https://github.com/MairwunNx/ctxray/issues",
+  "keywords": [
+    "ai",
+    "agents",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "opencode",
+    "context",
+    "mcp",
+    "skills",
+    "llm",
+    "testing",
+    "ci"
+  ],
   "engines": {
     "bun": ">=1.4.5"
   },

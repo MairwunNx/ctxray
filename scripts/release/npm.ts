@@ -42,6 +42,7 @@ const platformPackage = async (base: Manifest, target: Target, binary: string, o
     license: base["license"],
     repository: base["repository"],
     homepage: base["homepage"],
+    bugs: base["bugs"],
     os: [target.os],
     cpu: [target.cpu],
     ...(target.os === "linux" ? { libc: [target.libc] } : {}),
@@ -73,8 +74,10 @@ export const npmPackages = async (targets: readonly Target[], binaries: (target:
       Object.entries(base).filter(([key]) => !["exports", "imports", "bin", "engines"].includes(key)),
     ),
     bin: { ctxray: "bin/ctxray.js" },
+    // The launcher runs on Node, the binary brings its own runtime.
+    engines: { node: ">=18" },
+    types: types.entry,
     exports: { ".": { types: types.entry, default: "./index.js" }, "./package.json": "./package.json" },
-    imports: types.imports,
     // The declarations import these packages: the editor needs their types too.
     dependencies: Object.fromEntries(types.external.map((name) => [name, dependencies[name]])),
     devDependencies: undefined,
