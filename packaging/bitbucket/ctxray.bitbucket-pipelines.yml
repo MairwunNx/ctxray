@@ -138,9 +138,12 @@ definitions:
             else
               keep_patch "this branch is neither a pull request nor the main branch"
             fi
+        # The reports of an earlier step stay out: Bitbucket would count their tests for this step too.
         artifacts:
-          - ctxray-fix.patch
-          - ctxray-fix.json
+          download: false
+          paths:
+            - ctxray-fix.patch
+            - ctxray-fix.json
 
 pipelines:
   default:
