@@ -9,6 +9,7 @@ const pick = (sums: ReadonlyMap<string, string>, asset: string) => {
   return sum;
 };
 
+// Homebrew reads the version from the URLs, and `brew audit --strict` fails a formula that names it again.
 export const formula = (version: string, sums: ReadonlyMap<string, string>) => {
   const build = (target: string, indent: string) =>
     [
@@ -19,7 +20,6 @@ export const formula = (version: string, sums: ReadonlyMap<string, string>) => {
 class Ctxray < Formula
   desc "${DESCRIPTION}"
   homepage "${REPO}"
-  version "${version}"
   license "MIT"
 
   on_macos do

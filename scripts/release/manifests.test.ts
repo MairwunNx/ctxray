@@ -13,8 +13,9 @@ describe("formula", () => {
     expect(ruby).toContain(`url "${url}"\n      sha256 "${sumOf(name)}"`);
   });
 
-  test("names the version", () => {
-    expect(ruby).toContain('version "1.2.3"');
+  test("takes the version from the URLs alone", () => {
+    expect(ruby).not.toContain("version ");
+    expect(ruby).toContain("/releases/download/v1.2.3/ctxray-darwin-arm64.tar.gz");
   });
 
   test("fails without a checksum it needs", () => {
