@@ -89,7 +89,7 @@ jobs:
         if: inputs.dry-run == false
         with:
           subject-path: assets/*
-      # Claude Code installs the plugin from master and updates it only when plugin.json's version changes. So the
+      # Claude Code and Codex install the plugin from master and update it only when its version changes. So the
       # release commits its version there, and the tag goes on that commit. The build already carried this version,
       # so the commit changes nothing else. A master that moved since the run started refuses the push: run it again.
       - name: Commit the version to master

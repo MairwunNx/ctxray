@@ -1,7 +1,11 @@
 // Sets the version of a release in the files that carry it: `bun scripts/release/version.ts 1.0.0`. The CLI and
-// its plugin for Claude Code ship together, and Claude Code updates a plugin from the marketplace only when the
-// version in its plugin.json changes. The value changes in place, so each file keeps the shape Biome gives it.
-export const VERSIONED = ["packages/ctxray/package.json", "packages/claude-plugin/.claude-plugin/plugin.json"];
+// its plugin ship together, and Claude Code and Codex update a plugin from the marketplace only when the version
+// in its manifest changes. The value changes in place, so each file keeps the shape Biome gives it.
+export const VERSIONED = [
+  "packages/ctxray/package.json",
+  "packages/claude-plugin/.claude-plugin/plugin.json",
+  "packages/claude-plugin/.codex-plugin/plugin.json",
+];
 
 const FIELD = /^(\s*"version":\s*)"[^"]*"/m;
 

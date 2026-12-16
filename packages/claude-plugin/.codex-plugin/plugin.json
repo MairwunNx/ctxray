@@ -1,0 +1,15 @@
+{
+  "name": "ctxray",
+  "version": "0.1.0",
+  "description": "Write and run ctxray tests, and let Codex check its own changes for context bloat.",
+  "author": {
+    "name": "Pavel Erokhin",
+    "url": "https://github.com/MairwunNx"
+  },
+  "homepage": "https://github.com/MairwunNx/ctxray/wiki",
+  "repository": "https://github.com/MairwunNx/ctxray",
+  "license": "MIT",
+  "keywords": ["context", "loadout", "tokens", "testing", "rules", "skills", "mcp"],
+  "skills": ["./skills/write-tests/", "./skills/ctxray-test/"],
+  "mcpServers": "./.mcp.json"
+}

@@ -5,6 +5,7 @@ import type { Translate } from "#shared/i18n/index.ts";
 import type { Env } from "#shared/infra/index.ts";
 import { type Renderer, span } from "#shared/render/index.ts";
 import type { McpAddAction } from "../add.action.ts";
+import { clientHarness } from "../lib/clients.ts";
 import { respond } from "../lib/protocol.ts";
 import type { McpCallAction } from "../serve.action.ts";
 import { AGENTS, addView, setupView } from "./add-view.ts";
@@ -49,7 +50,9 @@ export const createMcpCommand =
       renderer.print(setupView(t));
       return ExitCode.ok;
     }
-    const harness = typeof values["harness"] === "string" ? values["harness"] : undefined;
+    // `--harness` wins. Without it the client's own name in `initialize` picks the harness, if ctxray knows it.
+    const given = typeof values["harness"] === "string" ? values["harness"] : undefined;
+    let harness = given;
     const server = { version, call: (name: string, input: Record<string, unknown>) => call(name, input, harness) };
     const decoder = new TextDecoder();
     let buffer = "";
@@ -60,6 +63,7 @@ export const createMcpCommand =
       } catch {
         return;
       }
+      if (given === undefined) harness = clientHarness(message) ?? harness;
       const answer = await respond(message as Parameters<typeof respond>[0], server);
       if (answer) process.stdout.write(`${JSON.stringify(answer)}\n`);
     };

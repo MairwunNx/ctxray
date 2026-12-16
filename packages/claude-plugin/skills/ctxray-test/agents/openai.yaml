@@ -1,0 +1,3 @@
+# Codex runs this skill only when the user calls it, as Claude Code does with disable-model-invocation.
+policy:
+  allow_implicit_invocation: false

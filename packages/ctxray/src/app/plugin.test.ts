@@ -6,8 +6,34 @@ import { VERSION } from "./package-info.ts";
 const PLUGIN = join(import.meta.dir, "../../../claude-plugin");
 const json = (path: string) => Bun.file(join(PLUGIN, path)).json();
 
-test("one version for the CLI and the plugin", async () => {
-  expect((await json(".claude-plugin/plugin.json")).version).toBe(VERSION);
+// Codex reads .codex-plugin/plugin.json before .claude-plugin/plugin.json, so the plugin carries one manifest each.
+test.each([".claude-plugin/plugin.json", ".codex-plugin/plugin.json"])("%s has the CLI's version", async (path) => {
+  expect((await json(path)).version).toBe(VERSION);
+});
+
+test("both manifests name the same plugin, author, and links", async () => {
+  const pick = ({ name, author, homepage, repository, license, keywords }: Record<string, unknown>) => ({
+    name,
+    author,
+    homepage,
+    repository,
+    license,
+    keywords,
+  });
+  const [claude, codex] = await Promise.all([json(".claude-plugin/plugin.json"), json(".codex-plugin/plugin.json")]);
+  expect(pick(codex)).toEqual(pick(claude));
+});
+
+// /ctxray reads a Claude Code session: Codex gets every other skill, and the server picks Codex by its client.
+test("Codex gets every skill but ctxray, and the server without --harness", async () => {
+  const codex = await json(".codex-plugin/plugin.json");
+  const skills = [...new Bun.Glob("*/SKILL.md").scanSync(join(PLUGIN, "skills"))].map((path) => path.split("/")[0]);
+  const expected = skills.filter((name) => name !== "ctxray").map((name) => `./skills/${name}/`);
+  expect([...codex.skills].sort()).toEqual(expected.sort());
+  expect(codex.mcpServers).toBe("./.mcp.json");
+  const policy = await Bun.file(join(PLUGIN, "skills/ctxray-test/agents/openai.yaml")).text();
+  expect(policy).toContain("allow_implicit_invocation: false");
+  expect((await json(".mcp.json")).mcpServers.ctxray).toEqual({ command: "ctxray", args: ["mcp"] });
 });
 
 const marketplace = () => Bun.file(join(import.meta.dir, "../../../../.claude-plugin/marketplace.json")).json();
