@@ -4,7 +4,7 @@ const en = {
   open: "Loadout",
   hide: "Hide",
   ofWindow: (used: string, window: string, share: string) => `${used} of ${window} · ${share}`,
-  waiting: "ctxray counts the Loadout after the first turn.",
+  waiting: "ctxray counts the loadout after the first turn.",
   tab: { overview: "Overview", files: "Files", tools: "Tools", skills: "Skills" },
   share: {
     "System prompt": "System prompt",
@@ -60,7 +60,7 @@ const ru: Words = {
   title: "ctxray · Loadout",
   hide: "Скрыть",
   ofWindow: (used, window, share) => `${used} из ${window} · ${share}`,
-  waiting: "ctxray посчитает Loadout после первого хода.",
+  waiting: "ctxray посчитает loadout после первого хода.",
   tab: { overview: "Обзор", files: "Файлы", tools: "Инструменты", skills: "Скиллы" },
   share: {
     "System prompt": "Системный промпт",
