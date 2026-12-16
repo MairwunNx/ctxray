@@ -37,10 +37,12 @@ variables:
   image:
     name: $CTXRAY_IMAGE
     entrypoint: [""]
+  # A failed check doesn't spoil the harnesses: the next run takes them from the cache all the same.
   cache:
     key:
       files: [ctxray.lock]
     paths: [.ctxray-cache/]
+    when: always
 
 .ctxray:
   extends: .ctxray-base
