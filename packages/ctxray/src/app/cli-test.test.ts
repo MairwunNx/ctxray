@@ -113,7 +113,7 @@ test.each<[string, string, ExitCode, string]>([
     ].join("\n"),
   });
   mkdirSync(join(root, "linked/.claude"), { recursive: true });
-  symlinkSync("../../shared/skills", join(root, "linked/.claude/skills"));
+  symlinkSync("../../shared/skills", join(root, "linked/.claude/skills"), "dir");
   const { code, stdout } = await run(["--layer", "L3", "--harness", "claude-code", "--filter", "deploy"], root);
   expect(code).toBe(exit);
   expect(stdout).toContain(`${mark} claude-code › linked › deploy skill`);

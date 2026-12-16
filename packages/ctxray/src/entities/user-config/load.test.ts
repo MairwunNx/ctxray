@@ -99,7 +99,7 @@ describe("createConfigLoader", () => {
     expect(config.harnesses).toEqual({ "claude-code": { version: "2.x", model: "opus" } });
     expect(config.policies).toEqual([{ id: "mcp-budget", severity: "warning", maxTokens: { mcp: 10000 } }]);
     expect(config.redact.patterns).toEqual([/ORG-\d+/, /TEAM-\d+/]);
-    expect(config.network.ca?.[0]).toEndWith("node_modules/@rwb/ctxray-config/certs/corp.pem");
+    expect(config.network.ca?.[0]).toEndWith(join("node_modules", "@rwb", "ctxray-config", "certs", "corp.pem"));
   });
 
   test("--config picks another file", async () => {

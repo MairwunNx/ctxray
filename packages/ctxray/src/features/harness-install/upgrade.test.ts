@@ -2,7 +2,6 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { $ } from "bun";
 import { finalizeConfig } from "#entities/user-config/index.ts";
 import { codexBuilds, startFakeRegistry } from "#fixtures/registry/fake-registry.ts";
 import type { LoadoutSnapshot } from "#shared/contract/index.ts";
@@ -16,9 +15,10 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-// The loadout each build "sends": its version decides the size of the base prompt.
+// The loadout each build "sends": its version, in the path of its cache folder, decides the size of the base prompt.
+// The path and not the build's output: the fake builds are shell scripts, which Windows can't run.
 const startingLoadout: StartingLoadout = async (harness, binary) => {
-  const version = (await $`${binary}`.text()).split(" ")[0] ?? "";
+  const version = binary.includes("0.169.0") ? "0.169.0" : "0.168.0";
   const tokens = version === "0.169.0" ? 5100 : 5000;
   return {
     schemaVersion: 1,
