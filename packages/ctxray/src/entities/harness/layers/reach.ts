@@ -3,7 +3,7 @@ import type { HarnessId } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { splitFrontmatter, textOf } from "#shared/markdown/index.ts";
 import { type Inventory, type Problem, problem, type Severity } from "../inventory.ts";
-import { isAgentFile, readersOf } from "../locations.ts";
+import { isAgentFile, readersOf, tooDeepIn } from "../locations.ts";
 import { PROFILES } from "../profiles.ts";
 import { dirOf, isInside, type Project } from "../project.ts";
 import { type NearMiss, nearMiss } from "./near-miss.ts";
@@ -27,10 +27,11 @@ const BY_PLACE_ONLY = /\/agents?\/[^/]+\.md$|\.toml$/;
 export type ReachOptions = { differences: boolean }; // false skips “the harnesses get different instructions”
 
 // One harness or several: the message agrees with the number, “only OpenCode reads” or “only … read”.
-type Kind = "nowhere" | "copilot" | "otherHarness" | "otherHarnesses" | "differs" | "differsMany";
+type Kind = "nowhere" | "copilot" | "tooDeep" | "otherHarness" | "otherHarnesses" | "differs" | "differsMany";
 const KEYS: Record<Kind, { file: MessageKey; skills: MessageKey; severity: Severity }> = {
   nowhere: { file: "reach.nowhere", skills: "reach.nowhereSkills", severity: "error" },
   copilot: { file: "reach.nowhere", skills: "reach.copilotSkills", severity: "error" },
+  tooDeep: { file: "reach.nowhere", skills: "reach.tooDeepSkills", severity: "error" },
   otherHarness: { file: "reach.otherHarness", skills: "reach.otherHarnessSkills", severity: "warning" },
   otherHarnesses: { file: "reach.otherHarnesses", skills: "reach.otherHarnessesSkills", severity: "warning" },
   differs: { file: "reach.differs", skills: "reach.differsSkills", severity: "warning" },
@@ -112,6 +113,12 @@ export const checkReach = async (
   const index = await indexReach(project, inventories, project.files.filter(agentLike));
   const { ids } = index;
   const report = createReport(ids);
+  // A skill in the harness's own skills folder, deeper than it looks: the harness was meant to read it.
+  const deep = (id: HarnessId, path: string) => {
+    const root = SKILL.test(path) ? tooDeepIn(id, path) : undefined;
+    if (root !== undefined) report.add(id, path, "tooDeep", { harness: PROFILES[id].title, root });
+    return root !== undefined;
+  };
   const skillFolders = project.files.filter((path) => SKILL.test(path)).map(dirOf);
   const strayMarkdown = (path: string) =>
     path.endsWith(".md") &&
@@ -133,16 +140,20 @@ export const checkReach = async (
       const elsewhere = byPlace.filter((id) => !ids.includes(id));
       for (const id of ids) {
         const kind = elsewhere.length > 1 ? "otherHarnesses" : "otherHarness";
+        if (deep(id, path)) continue;
         if (elsewhere.length > 0) report.add(id, path, kind, { harnesses: titles(elsewhere) });
         else if (COPILOT.test(path)) report.add(id, path, "copilot", { harnesses: titles(ids) });
         else report.add(id, path, "nowhere");
       }
       continue;
     }
+    const missing: HarnessId[] = [];
+    for (const id of ids.filter((one) => !readers.includes(one))) {
+      if (!(await covered(project, index, id, path)) && !deep(id, path)) missing.push(id);
+    }
     // Commands and subagents are each harness's own: a harness without them has nothing to compare.
     if (!differences || OWN_KIND.test(path)) continue;
-    for (const id of ids.filter((one) => !readers.includes(one))) {
-      if (await covered(project, index, id, path)) continue;
+    for (const id of missing) {
       const kind = readers.length > 1 ? "differsMany" : "differs";
       report.add(id, path, kind, { harness: PROFILES[id].title, by: titles(readers) });
     }

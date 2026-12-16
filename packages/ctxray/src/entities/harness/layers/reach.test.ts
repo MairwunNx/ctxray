@@ -100,12 +100,36 @@ test.each(DEFAULT_HARNESSES)("%s: skills in .github/skills are GitHub Copilot's,
   expect(await reach(root, [id])).toEqual([`${id} error reach.copilotSkills .github/skills`]);
 });
 
-test("a skill folders deeper reports under its skills folder", async () => {
-  const root = project({ ".claude/skills/g/h/deploy/SKILL.md": skill("deploy") });
-  expect(await reach(root, ["claude-code", "codex"])).toEqual([
-    "claude-code warning reach.otherHarnessesSkills .claude/skills",
-    "codex warning reach.otherHarnessesSkills .claude/skills",
+// Claude Code and Gemini CLI look one folder deep into their skills folders: a skill deeper is a mistake there.
+test.each<[HarnessId, string, string[]]>([
+  ["claude-code", ".claude/skills/g/h/deploy/SKILL.md", ["claude-code error reach.tooDeepSkills .claude/skills"]],
+  ["gemini-cli", ".agents/skills/g/deploy/SKILL.md", ["gemini-cli error reach.tooDeepSkills .agents/skills"]],
+  ["gemini-cli", ".gemini/skills/g/deploy/SKILL.md", ["gemini-cli error reach.tooDeepSkills .gemini/skills"]],
+  ["codex", ".agents/skills/g/deploy/SKILL.md", []],
+  ["opencode", ".claude/skills/g/h/deploy/SKILL.md", []],
+  ["codex", ".claude/skills/g/deploy/SKILL.md", ["codex warning reach.otherHarnessesSkills .claude/skills"]],
+])("%s: %s", async (id, path, expected) => {
+  expect(await reach(project({ [path]: skill("deploy") }), [id])).toEqual(expected);
+});
+
+test("a skill too deep for one harness is no difference between harnesses", async () => {
+  const root = project({ ".claude/skills/g/deploy/SKILL.md": skill("deploy") });
+  expect(await reach(root, ["claude-code", "opencode"])).toEqual([
+    "claude-code error reach.tooDeepSkills .claude/skills",
   ]);
+});
+
+test.each([
+  [
+    "en",
+    2,
+    "Claude Code looks only one folder deep into .claude/skills, so it never sees the 2 skills here that sit deeper",
+  ],
+  ["ru", 1, "Claude Code смотрит в .claude/skills только на один уровень и не видит 1 скилл, который лежит глубже"],
+  ["ru", 5, "Claude Code смотрит в .claude/skills только на один уровень и не видит 5 скиллов, которые лежат глубже"],
+])("%s: the finding about a skill too deep, %d", (lang, count, text) => {
+  const params = { count, harness: "Claude Code", root: ".claude/skills" };
+  expect(createTranslator(lang)("reach.tooDeepSkills", params)).toBe(text);
 });
 
 test.each([

@@ -33,6 +33,21 @@ const LOCATIONS: { pattern: RegExp; readers: HarnessId[] }[] = [
   { pattern: /(^|\/)\.cursor\/(commands|agents)\/.+\.md$/, readers: CURSOR },
 ];
 
+// Skill folders a harness reads, the one every harness but Claude Code shares first.
+export const SKILL_ROOTS: Record<HarnessId, string[]> = {
+  "claude-code": [".claude/skills"],
+  codex: [".agents/skills", ".codex/skills"],
+  "gemini-cli": [".agents/skills", ".gemini/skills"],
+  opencode: [".agents/skills", ".opencode/skills"],
+  "cursor-cli": [".agents/skills", ".cursor/skills"],
+};
+
+// The skills folder of the harness a skill sits in deeper than one level, which the harness doesn't look into.
+export const tooDeepIn = (id: HarnessId, path: string): string | undefined =>
+  SKILL_ROOTS[id]
+    .map((root) => new RegExp(`^((?:.*/)?${root.replace(/[.]/g, "\\.")})/[^/]+/.+/SKILL\\.md$`).exec(path)?.[1])
+    .find((found) => found !== undefined && !readersOf(path).includes(id));
+
 // Every harness that reads the file by its location, configured for the run or not.
 export const readersOf = (path: string): HarnessId[] => [
   ...new Set(LOCATIONS.filter(({ pattern }) => pattern.test(path)).flatMap(({ readers }) => readers)),

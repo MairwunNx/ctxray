@@ -19,6 +19,7 @@ const ORDER: readonly LintRule[] = [
   "legacy-cursorrules",
   "misnamed-file",
   "letter-case",
+  "skill-depth",
   "harness-differences",
 ];
 

@@ -100,6 +100,10 @@ export const en = {
     one: "{count} skill here, and no harness looks in this folder, so no model ever sees it",
     other: "{count} skills here, and no harness looks in this folder, so no model ever sees them",
   },
+  "reach.tooDeepSkills": {
+    one: "{harness} looks only one folder deep into {root}, so it never sees the skill here that sits deeper",
+    other: "{harness} looks only one folder deep into {root}, so it never sees the {count} skills here that sit deeper",
+  },
   "reach.copilotSkills": {
     one: "{count} skill here: GitHub Copilot reads this folder, but no harness of the run looks in it",
     other: "{count} skills here: GitHub Copilot reads this folder, but no harness of the run looks in it",

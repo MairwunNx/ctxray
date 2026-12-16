@@ -87,6 +87,19 @@ const CASES: Case[] = [
     { ".agents/skills/x/SKILL.md": "x\n" },
   ],
   [
+    "Claude Code gets a skill too deep for it one level down in its own folder",
+    { ".claude/skills/g/h/x/SKILL.md": "x\n" },
+    {
+      ...problem("reach.tooDeepSkills", "error", ".claude/skills", {
+        harness: "Claude Code",
+        root: ".claude/skills",
+        count: 1,
+      }),
+      members: [".claude/skills/g/h/x/SKILL.md"],
+    },
+    { ".claude/skills/x/SKILL.md": "x\n" },
+  ],
+  [
     "skills two and three folders deeper link the same way",
     { ".claude/skills/g/x/SKILL.md": "x\n", ".claude/skills/g/h/y/SKILL.md": "y\n" },
     skills(".claude/skills", "Gemini CLI", [".claude/skills/g/x/SKILL.md", ".claude/skills/g/h/y/SKILL.md"]),

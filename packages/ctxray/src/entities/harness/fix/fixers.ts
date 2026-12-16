@@ -8,7 +8,7 @@ import { fixHiddenText } from "../layers/hidden-text.ts";
 import { fixHookScript } from "../layers/hook-script.ts";
 import { fixMcpCommand } from "../layers/mcp-command.ts";
 import { fixNearMiss } from "../layers/near-miss.ts";
-import { fixHarnessDifferences, fixUnread } from "../layers/reach-fix.ts";
+import { fixHarnessDifferences, fixSkillDepth, fixUnread } from "../layers/reach-fix.ts";
 import { fixUnknownField } from "../layers/unknown-field.ts";
 import { fixByteOrderMark, fixLooseFrontmatter } from "../skill-file.ts";
 import type { Fixer, NoFix } from "./model.ts";
@@ -43,6 +43,7 @@ export const FIXERS: Record<LintRule, Fixer | NoFix> = {
   "not-shared": DECISION,
   "other-harness": DECISION,
   "harness-differences": fixHarnessDifferences,
+  "skill-depth": fixSkillDepth,
   "builtin-command": DECISION,
   // Permissions, hooks, and prompts name a server: the team picks its new name.
   "mcp-name": DECISION,

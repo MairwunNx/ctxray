@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
 import type { Edit, FileView, Fixer } from "../fix/model.ts";
 import type { Problem } from "../inventory.ts";
-import { readersOf } from "../locations.ts";
+import { readersOf, SKILL_ROOTS } from "../locations.ts";
 import { PROFILES } from "../profiles.ts";
 
 // The instructions file each harness reads in every folder.
@@ -12,15 +12,6 @@ const OWN_FILE: Record<HarnessId, string> = {
   "gemini-cli": "GEMINI.md",
   opencode: "AGENTS.md",
   "cursor-cli": "AGENTS.md",
-};
-
-// Skill folders a harness reads, the one every harness but Claude Code shares first.
-const SKILL_ROOTS: Record<HarnessId, string[]> = {
-  "claude-code": [".claude/skills"],
-  codex: [".agents/skills", ".codex/skills"],
-  "gemini-cli": [".agents/skills", ".gemini/skills"],
-  opencode: [".agents/skills", ".opencode/skills"],
-  "cursor-cli": [".agents/skills", ".cursor/skills"],
 };
 
 const INSTRUCTIONS = /(^|\/)(CLAUDE|AGENTS|GEMINI)\.md$/;
@@ -67,7 +58,7 @@ const linkSkills = (id: HarnessId, problem: Problem, files: FileView) => {
   const base = posix.dirname(posix.dirname(root));
   const at = (folder: string) => (base === "." ? folder : `${base}/${folder}`);
   const reads = (candidate: string) =>
-    candidate !== root &&
+    (candidate !== root || flat) &&
     members.every((member) => readersOf(`${candidate}/${nameOf(root, member)}/SKILL.md`).includes(id));
   const candidates = SKILL_ROOTS[id].map(at).filter(reads);
   const free = candidates.filter((candidate) => files.linked(candidate) === undefined);
@@ -111,5 +102,13 @@ export const fixUnread: Fixer = {
     const links = results.flatMap((result) => ("edits" in result ? result.edits : []));
     const edits = [...new Map(links.map((link) => [link.path, link])).values()];
     return edits.length > 0 ? { edits } : (results.find((result) => "skip" in result) ?? DECISION);
+  },
+};
+
+// `skill-depth`: a skill deeper than the harness looks gets a link one level down in the folder it reads.
+export const fixSkillDepth: Fixer = {
+  fix: (problem, files) => {
+    const id = harnessOf(problem);
+    return id === undefined ? DECISION : linkSkills(id, problem, files);
   },
 };

@@ -24,6 +24,7 @@ export const LINT_RULES = [
   "bad-glob",
   "skill-name",
   "skill-folder-name",
+  "skill-depth",
   "duplicate-skill",
   "duplicate-text",
   "broken-link",
