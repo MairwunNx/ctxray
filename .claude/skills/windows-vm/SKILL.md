@@ -41,7 +41,7 @@ The VM is disposable: build it, test, and delete it in the same task. Everything
 - **No TTY.** `ssh -tt` to this sshd returns nothing at all, not even `echo`. To see the live view, run it in the desktop session: `schtasks /create /f /tn ctxray-ink /sc once /st 23:59 /it /ru ctxray /tr "C:\Users\ctxray\AppData\Local\Microsoft\WindowsApps\wt.exe pwsh -NoExit -File C:\Users\ctxray\ink.ps1"`, `schtasks /run /tn ctxray-ink`, then capture the screen. `wt.exe` needs its full path there.
 - **Tools.** `winget install --id Git.Git -e --silent --accept-source-agreements --accept-package-agreements --disable-interactivity`, the same for `Microsoft.PowerShell`. Scoop: `iex "& {$(irm get.scoop.sh)} -RunAsAdmin"`, then `scoop install bun`.
 - **Your build.** Compile for the VM on the Mac with `compile("<out>/ctxray.exe", await reportClient(), "bun-windows-arm64")` from `scripts/lib/compile.ts` and `scp` it over. Mind `PATH` order: a Scoop shim of a release wins over `%LOCALAPPDATA%\Programs\ctxray`, so call your build by its full path.
-- **The repository.** `git clone` it in the VM, or unpack `git archive` and run `git init`. `tar` on Windows turns symlinks to folders into file symlinks (`Mode la---`), and the fixtures with linked skills then fail. A clone needs Developer Mode or an administrator and `core.symlinks=true`.
+- **The repository.** `git bundle create repo.bundle master` on the Mac, `scp` it over, and `git clone` it with `core.symlinks=true` set first (Developer Mode or an administrator, which the SSH user is). Don't unpack `git archive` with `tar`: it turns links to folders into links to files (`Mode la---`), and the fixtures with linked skills fail. For the next change, `git fetch` a new bundle and `git reset --hard FETCH_HEAD`.
 
 ## 4. What to check
 
@@ -49,8 +49,10 @@ The VM is disposable: build it, test, and delete it in the same task. Everything
 - `scoop bucket add mairwunnx https://github.com/MairwunNx/scoop-bucket`, `scoop install mairwunnx/ctxray`, `scoop update ctxray`.
 - From a subfolder of a project whose path holds spaces and Cyrillic, like `C:\Users\ctxray\Проекты\my app\src`, in PowerShell 5.1, pwsh, and cmd: `ctxray config`, `inspect`, `test --layer L1-L4`, and `-C <dir>` from elsewhere. Once with git and once without it on `PATH`.
 - A skills folder linked with `New-Item -ItemType SymbolicLink`.
-- `bun test` of the repository. TASK-57 lists what fails there for the tests' own reasons.
+- `bun test` of the repository: it passes on Windows, and CI doesn't run it there (the owner's call), so this VM is where Windows gets checked. Bun's `fs.cp` with `verbatimSymlinks` and `symlink` without a type make links to folders that read as nothing on Windows: copy with `cloneTree` and link with `linkLike` from `#shared/infra`.
 
 ## 5. Clean up
+
+Keep the VM, stopped, while an open task still needs Windows: a new one takes about 20 minutes. Then:
 
 `utmctl stop <id>`, `utmctl delete <id>`, `hdiutil detach` the mounted images, and `rm -rf $VM`. Leave the ISO in `~/Downloads` to the owner.
