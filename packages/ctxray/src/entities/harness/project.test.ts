@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { $ } from "bun";
 import { openProject } from "./project.ts";
 
@@ -94,7 +94,7 @@ test.each([false, true])("a link out of the project is named, not walked (git: %
   if (git) await $`git init -q`.cwd(root).quiet();
   const project = await openProject(root);
   expect(project.files).toEqual(["CLAUDE.md"]);
-  expect(project.outside).toEqual([{ path: ".claude/skills", target: shared }]);
+  expect(project.outside).toEqual([{ path: ".claude/skills", target: shared.split(sep).join("/") }]);
   expect(project.links).toEqual([".claude/skills"]);
 });
 

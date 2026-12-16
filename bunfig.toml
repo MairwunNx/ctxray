@@ -2,4 +2,3 @@
 # Feature-Action-Architecture is a reference submodule: its examples carry their own dependencies and tests.
 [test]
 pathIgnorePatterns = ["packages/claude-plugin/**", "Feature-Action-Architecture/**"]
-preload = ["./scripts/test-timeout.ts"]

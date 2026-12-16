@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type ExitCode, FixResult } from "#shared/contract/index.ts";
-import { runIn } from "./cli.fixture.ts";
+import { runIn, SLOW } from "./cli.fixture.ts";
 
 const roots: string[] = [];
 afterAll(() => {
@@ -36,22 +36,26 @@ const repository = (config: object, files: Record<string, string> = {}) => {
   return root;
 };
 
-test("--dry-run --ai shows the prompt, redacted, and a rough cost, and launches nothing", async () => {
-  const root = repository({});
-  const { code, stdout } = await runIn(root, ["fix", "--dry-run", "--json", "--ai-cassette", "cassette.json"]);
-  const result = FixResult.parse(JSON.parse(stdout));
-  expect(code).toBe(1); // the key is an error no fix takes
-  expect(result.ai).toMatchObject({ harness: "claude-code", backend: "mock" });
-  expect(result.ai?.prompt).toContain("## Findings (1)");
-  expect(result.ai?.prompt).toContain("Lint-Rules#broken-link");
-  expect(result.ai?.prompt).toContain("Don't change `.claude/rules/keys.md`: they hold a secret");
-  expect(result.ai?.prompt).not.toContain(KEY);
-  expect(result.ai?.estimate?.tokens[0]).toBeGreaterThan(0);
-  expect(result.ai?.estimate?.budget).toEqual({ tokens: 1_000_000 });
-  const link = result.findings?.find((finding) => finding.rule === "broken-link");
-  expect(link).toMatchObject({ status: "left", reason: "Goes to the model with ctxray fix --ai" });
-  expect(git(root, "status", "--porcelain").stdout.toString()).toBe("");
-});
+test(
+  "--dry-run --ai shows the prompt, redacted, and a rough cost, and launches nothing",
+  async () => {
+    const root = repository({});
+    const { code, stdout } = await runIn(root, ["fix", "--dry-run", "--json", "--ai-cassette", "cassette.json"]);
+    const result = FixResult.parse(JSON.parse(stdout));
+    expect(code).toBe(1); // the key is an error no fix takes
+    expect(result.ai).toMatchObject({ harness: "claude-code", backend: "mock" });
+    expect(result.ai?.prompt).toContain("## Findings (1)");
+    expect(result.ai?.prompt).toContain("Lint-Rules#broken-link");
+    expect(result.ai?.prompt).toContain("Don't change `.claude/rules/keys.md`: they hold a secret");
+    expect(result.ai?.prompt).not.toContain(KEY);
+    expect(result.ai?.estimate?.tokens[0]).toBeGreaterThan(0);
+    expect(result.ai?.estimate?.budget).toEqual({ tokens: 1_000_000 });
+    const link = result.findings?.find((finding) => finding.rule === "broken-link");
+    expect(link).toMatchObject({ status: "left", reason: "Goes to the model with ctxray fix --ai" });
+    expect(git(root, "status", "--porcelain").stdout.toString()).toBe("");
+  },
+  SLOW,
+);
 
 test.each<[string, object, string[], ExitCode, string]>([
   [
@@ -70,20 +74,28 @@ test.each<[string, object, string[], ExitCode, string]>([
   ],
 
   ["no network", { offline: true }, ["--ai"], 4, "--ai needs a model"],
-])("%s stops --ai before anything runs", async (_, config, args, exit, message) => {
-  const root = repository(config);
-  const { code, stdout } = await runIn(root, ["fix", "--dry-run", ...args]);
-  expect(code).toBe(exit);
-  expect(stdout).toContain(message);
-  expect(stdout).not.toContain(KEY);
-});
+])(
+  "%s stops --ai before anything runs",
+  async (_, config, args, exit, message) => {
+    const root = repository(config);
+    const { code, stdout } = await runIn(root, ["fix", "--dry-run", ...args]);
+    expect(code).toBe(exit);
+    expect(stdout).toContain(message);
+    expect(stdout).not.toContain(KEY);
+  },
+  SLOW,
+);
 
-test("an empty key variable stops --ai before a harness starts, and --dry-run needs no key", async () => {
-  const root = repository({ autofix: { apiKeyEnv: "CORP_LLM_TOKEN" } });
-  const dry = await runIn(root, ["fix", "--dry-run", "--ai"]);
-  expect(dry.stdout).toContain("## Findings (1)");
-  const run = await runIn(root, ["fix", "--ai"]);
-  expect(run.code).toBe(3);
-  expect(run.stdout).toContain("autofix.apiKeyEnv names CORP_LLM_TOKEN, and it's empty");
-  expect(git(root, "status", "--porcelain").stdout.toString()).toBe("");
-});
+test(
+  "an empty key variable stops --ai before a harness starts, and --dry-run needs no key",
+  async () => {
+    const root = repository({ autofix: { apiKeyEnv: "CORP_LLM_TOKEN" } });
+    const dry = await runIn(root, ["fix", "--dry-run", "--ai"]);
+    expect(dry.stdout).toContain("## Findings (1)");
+    const run = await runIn(root, ["fix", "--ai"]);
+    expect(run.code).toBe(3);
+    expect(run.stdout).toContain("autofix.apiKeyEnv names CORP_LLM_TOKEN, and it's empty");
+    expect(git(root, "status", "--porcelain").stdout.toString()).toBe("");
+  },
+  SLOW,
+);
