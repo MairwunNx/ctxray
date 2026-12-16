@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { cp, rm } from "node:fs/promises";
 import { $ } from "bun";
 
 // clonefile(2) copies a whole folder tree on APFS in one call: about a second for 90,000 files, where cp -c
@@ -21,6 +21,11 @@ const cloneWhole = async (from: string, to: string): Promise<boolean> => {
 // Copies a folder tree to a path that doesn't exist yet, as fast as the file system allows: a clone on APFS,
 // shared blocks on Btrfs and XFS. Symlinks stay symlinks, and modification times stay as they were.
 export const cloneTree = async (from: string, to: string): Promise<void> => {
+  // Bun's shell has its own cp on Windows, and it knows neither -p nor --reflink.
+  if (process.platform === "win32") {
+    await cp(from, to, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true });
+    return;
+  }
   if (process.platform !== "darwin") {
     await $`cp -pR --reflink=auto ${from} ${to}`.quiet();
     return;
