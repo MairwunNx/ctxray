@@ -11,6 +11,8 @@ import { comparable, indexReach, type ReachIndex } from "./reach-index.ts";
 import { checkSharing } from "./sharing.ts";
 
 const SKILL = /(^|\/)SKILL\.md$/;
+// GitHub Copilot reads skills here, no harness ctxray runs does: their fix links them where the run's harnesses look.
+const COPILOT = /^\.github\/skills\/[^/]+\/SKILL\.md$/;
 // Markdown in these folders is written for agents, whatever its name.
 const AGENT_FOLDER = /(^|\/)\.(agents|claude|codex|cursor|gemini|opencode)\//;
 const FOR_PEOPLE = /(^|\/)(README|CHANGELOG|LICENSE)\.md$/i;
@@ -21,9 +23,10 @@ const BY_PLACE_ONLY = /\/agents?\/[^/]+\.md$|\.toml$/;
 export type ReachOptions = { differences: boolean }; // false skips “the harnesses get different instructions”
 
 // One harness or several: the message agrees with the number, “only OpenCode reads” or “only … read”.
-type Kind = "nowhere" | "otherHarness" | "otherHarnesses" | "differs" | "differsMany";
+type Kind = "nowhere" | "copilot" | "otherHarness" | "otherHarnesses" | "differs" | "differsMany";
 const KEYS: Record<Kind, { file: MessageKey; skills: MessageKey; severity: Severity }> = {
   nowhere: { file: "reach.nowhere", skills: "reach.nowhereSkills", severity: "error" },
+  copilot: { file: "reach.nowhere", skills: "reach.copilotSkills", severity: "error" },
   otherHarness: { file: "reach.otherHarness", skills: "reach.otherHarnessSkills", severity: "warning" },
   otherHarnesses: { file: "reach.otherHarnesses", skills: "reach.otherHarnessesSkills", severity: "warning" },
   differs: { file: "reach.differs", skills: "reach.differsSkills", severity: "warning" },
@@ -127,6 +130,7 @@ export const checkReach = async (
       for (const id of ids) {
         const kind = elsewhere.length > 1 ? "otherHarnesses" : "otherHarness";
         if (elsewhere.length > 0) report.add(id, path, kind, { harnesses: titles(elsewhere) });
+        else if (COPILOT.test(path)) report.add(id, path, "copilot", { harness: PROFILES[id].title });
         else report.add(id, path, "nowhere");
       }
       continue;

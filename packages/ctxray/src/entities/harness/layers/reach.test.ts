@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
-import { STATIC_ADAPTERS } from "../adapters.ts";
+import { createTranslator } from "#shared/i18n/index.ts";
+import { DEFAULT_HARNESSES, STATIC_ADAPTERS } from "../adapters.ts";
 import { openProject } from "../project.ts";
 import { checkReach } from "./reach.ts";
 
@@ -89,4 +90,28 @@ test("a copy that says something else is a difference", async () => {
 test("a harness's own folder outside the run reads as that harness's", async () => {
   const root = project({ "AGENTS.md": "Hi.\n", ".opencode/agents/review.md": "Review.\n" });
   expect(await reach(root, ["codex"])).toEqual(["codex warning reach.otherHarness .opencode/agents/review.md"]);
+});
+
+test.each(DEFAULT_HARNESSES)(
+  "%s: skills in .github/skills are GitHub Copilot's, a folder deeper no one's",
+  async (id) => {
+    const root = project({
+      ".github/skills/deploy/SKILL.md": skill("deploy"),
+      ".github/skills/team/triage/SKILL.md": skill("triage"),
+    });
+    expect(await reach(root, [id])).toEqual([
+      `${id} error reach.copilotSkills .github/skills`,
+      `${id} error reach.nowhereSkills .github/skills/team`,
+    ]);
+  },
+);
+
+test.each([
+  ["en", 1, "1 skill here: GitHub Copilot reads this folder, but no harness of the run looks in it"],
+  ["en", 3, "3 skills here: GitHub Copilot reads this folder, but no harness of the run looks in it"],
+  ["ru", 1, "Здесь 1 скилл: эту папку читает GitHub Copilot, а ИИ-харнессы прогона в неё не смотрят"],
+  ["ru", 3, "Здесь 3 скилла: эту папку читает GitHub Copilot, а ИИ-харнессы прогона в неё не смотрят"],
+  ["ru", 5, "Здесь 5 скиллов: эту папку читает GitHub Copilot, а ИИ-харнессы прогона в неё не смотрят"],
+])("%s: the finding about .github/skills, %d", (lang, count, text) => {
+  expect(createTranslator(lang)("reach.copilotSkills", { count, harness: "Codex" })).toBe(text);
 });

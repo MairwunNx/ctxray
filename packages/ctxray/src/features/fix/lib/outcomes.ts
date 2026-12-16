@@ -1,5 +1,5 @@
 import type { Problem } from "#entities/harness/index.ts";
-import { FIXERS, findingId, ruleOf, type Skip, type TaggedEdit } from "#entities/harness/index.ts";
+import { FIXERS, findingId, fixerOf, ruleOf, type Skip, type TaggedEdit } from "#entities/harness/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { type Item, itemId } from "./findings.ts";
@@ -29,7 +29,8 @@ const manualReason = (item: Item): Reason | undefined => {
   const rule = ruleOf(item.problem.key);
   const entry = rule === undefined ? undefined : FIXERS[rule];
   if (entry === undefined) return { key: "fix.manual.meaning" };
-  return "manual" in entry ? { key: `fix.manual.${entry.manual}` } : undefined;
+  if ("manual" in entry) return { key: `fix.manual.${entry.manual}` };
+  return fixerOf(item.problem) ? undefined : { key: "fix.manual.meaning" };
 };
 
 const statusOf = (items: readonly Item[], verdict: Verdict, left: ReadonlyMap<string, number>) => {

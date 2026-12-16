@@ -90,3 +90,13 @@ export const fixHarnessDifferences: Fixer = {
     return INSTRUCTIONS.test(problem.path) ? linkFile(id, problem.path, files) : DECISION;
   },
 };
+
+// `unread`: skills in .github/skills, which only GitHub Copilot reads, get linked into the folders the harness
+// reads, as missing skills do. Any other unread file needs someone who knows where it belongs.
+export const fixUnread: Fixer = {
+  only: (problem) => problem.key === "reach.copilotSkills",
+  fix: (problem, files) => {
+    const id = harnessOf(problem);
+    return id === undefined ? DECISION : linkSkills(id, problem, files);
+  },
+};

@@ -100,6 +100,10 @@ export const en = {
     one: "{count} skill here, and no harness looks in this folder, so no model ever sees it",
     other: "{count} skills here, and no harness looks in this folder, so no model ever sees them",
   },
+  "reach.copilotSkills": {
+    one: "{count} skill here: GitHub Copilot reads this folder, but no harness of the run looks in it",
+    other: "{count} skills here: GitHub Copilot reads this folder, but no harness of the run looks in it",
+  },
   "lint.skillFolderName":
     "The skill calls itself “{name}” in a folder named “{folder}”: Claude Code lists it as {folder}, Codex and Cursor as {name}. Name the folder after the skill",
   "size.lines": { one: "{count} line, over the limit of {limit}", other: "{count} lines, over the limit of {limit}" },

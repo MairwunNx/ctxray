@@ -100,6 +100,7 @@ const RULES: Partial<Record<MessageKey, LintRule>> = {
   "size.tokens": "size",
   "reach.nowhere": "unread",
   "reach.nowhereSkills": "unread",
+  "reach.copilotSkills": "unread",
   "reach.otherHarness": "other-harness",
   "reach.otherHarnessSkills": "other-harness",
   "reach.otherHarnesses": "other-harness",

@@ -25,7 +25,7 @@ const ORDER: readonly LintRule[] = [
 export const fixerOf = (problem: Problem): Fixer | undefined => {
   const rule = ruleOf(problem.key);
   const entry = rule === undefined ? undefined : FIXERS[rule];
-  return entry !== undefined && "fix" in entry ? entry : undefined;
+  return entry !== undefined && "fix" in entry && (entry.only?.(problem) ?? true) ? entry : undefined;
 };
 
 // Every file the fixes of these findings read.

@@ -27,9 +27,11 @@ export type FixResult = { edits: Edit[] } | Skip;
 
 // A check's fix: a pure function from the finding and the files to edits. `reads` names the files it looks at
 // beyond the finding's own, so they get read before it runs.
+// `only` picks the findings of the check it fixes, the rest need someone who knows what the text means.
 export type Fixer = {
   reads?: (problem: Problem) => string[];
   fix: (problem: Problem, files: FileView) => FixResult;
+  only?: (problem: Problem) => boolean;
 };
 
 // Why a check has no fix: what it finds needs someone who knows what the text means, a decision of the team,
