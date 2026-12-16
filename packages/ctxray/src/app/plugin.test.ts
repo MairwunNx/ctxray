@@ -31,6 +31,8 @@ test("Codex gets every skill but ctxray, and the server without --harness", asyn
   const expected = skills.filter((name) => name !== "ctxray").map((name) => `./skills/${name}/`);
   expect([...codex.skills].sort()).toEqual(expected.sort());
   expect(codex.mcpServers).toBe("./.mcp.json");
+  // hooks/hooks.json holds Claude Code's modules, and Codex reports it as a broken hooks config: no hooks there.
+  expect(codex.hooks).toEqual({ hooks: {} });
   const policy = await Bun.file(join(PLUGIN, "skills/ctxray-test/agents/openai.yaml")).text();
   expect(policy).toContain("allow_implicit_invocation: false");
   expect((await json(".mcp.json")).mcpServers.ctxray).toEqual({ command: "ctxray", args: ["mcp"] });

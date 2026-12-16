@@ -11,5 +11,6 @@
   "license": "MIT",
   "keywords": ["context", "loadout", "tokens", "testing", "rules", "skills", "mcp"],
   "skills": ["./skills/write-tests/", "./skills/ctxray-test/"],
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "hooks": { "hooks": {} }
 }
