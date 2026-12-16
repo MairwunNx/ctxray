@@ -10,7 +10,7 @@ import {
   STATIC_ADAPTERS,
 } from "#entities/harness/index.ts";
 import type { LoadoutSnapshot } from "#shared/contract/index.ts";
-import type { Env } from "#shared/infra/index.ts";
+import { type Env, relativePosix } from "#shared/infra/index.ts";
 
 export type SessionLoadout =
   | { found: false; id: string }
@@ -44,13 +44,13 @@ export const createSessionAction =
     const work = resolve(cwd, relative(found.dir, found.root));
     const inventory = await statics.discover(await openProject(found.root));
     const files = filesOfRequest(latest)
-      .map((file) => relative(work, resolve(cwd, file)))
+      .map((file) => relativePosix(work, resolve(cwd, file)))
       .filter((file) => !file.startsWith(".."));
     const loadout = buildLoadout({
       harness: { name: "claude-code", version: version ?? "", model: String(latest.body["model"]) },
       segments: capture.segment(latest, work),
       inventory,
-      predicted: statics.resolve(inventory, { cwd: relative(found.root, found.dir), files }),
+      predicted: statics.resolve(inventory, { cwd: relativePosix(found.root, found.dir), files }),
       servers: {},
       work,
       first: requests.length === 1,
