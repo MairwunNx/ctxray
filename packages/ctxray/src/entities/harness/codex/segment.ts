@@ -77,13 +77,22 @@ const toolsOf = (tools: Json[]): Segment[] =>
     return [{ component: "tools" as const, id: String(tool["name"] ?? tool["type"]), text: JSON.stringify(tool) }];
   });
 
+// A tool's answer: a string, or the `input_text` items an `exec` script printed.
+const textOf = (output: unknown) =>
+  Array.isArray(output) ? (output as Json[]).map((part) => String(part["text"] ?? "")).join("\n") : output;
+
 // One Responses request of Codex, cut into the pieces of its loadout (ADR 0006).
 export const segmentCodex = (request: Exchange, work: string): Segment[] => {
   const { body } = request;
   const input = Array.isArray(body["input"]) ? (body["input"] as Json[]) : [];
   const segments: Segment[] = toolsOf(Array.isArray(body["tools"]) ? (body["tools"] as Json[]) : []);
+  // What each call asked: the arguments of a function, or the script a code-mode model gave `exec`.
   const calls = new Map(
-    input.filter((item) => item["call_id"] && item["arguments"]).map((item) => [item["call_id"], item]),
+    input.flatMap((item) => {
+      if (!item["call_id"]) return [];
+      if (item["type"] === "function_call") return [[String(item["call_id"]), item["arguments"]] as const];
+      return item["type"] === "custom_tool_call" ? [[String(item["call_id"]), item["input"]] as const] : [];
+    }),
   );
   let first = true;
   for (const item of input) {
@@ -92,12 +101,10 @@ export const segmentCodex = (request: Exchange, work: string): Segment[] => {
       segments.push(...toolsOf(Array.isArray(item["tools"]) ? (item["tools"] as Json[]) : []));
       continue;
     }
-    // Codex has no tool to load a skill: the model reads its SKILL.md through the shell. A skill named with
-    // `$name` comes as a `<skill>` message instead.
-    const skill =
-      item["type"] === "function_call_output"
-        ? skillRead(calls.get(item["call_id"])?.["arguments"], item["output"], work)
-        : undefined;
+    // Codex has no tool to load a skill: the model reads its SKILL.md through the shell, a code-mode model
+    // through `tools.exec_command` in its `exec` script. A skill named with `$name` comes as a `<skill>` message.
+    const answered = item["type"] === "function_call_output" || item["type"] === "custom_tool_call_output";
+    const skill = answered ? skillRead(calls.get(String(item["call_id"])), textOf(item["output"]), work) : undefined;
     if (skill) {
       segments.push({ component: "skills", id: `loaded:${skill}`, text: JSON.stringify(item) });
       continue;

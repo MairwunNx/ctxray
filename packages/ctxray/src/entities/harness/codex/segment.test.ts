@@ -64,3 +64,26 @@ test("a tool search's answer counts as the MCP tools it found", () => {
   const mcp = segmentCodex(exchange, WORK).filter((segment) => segment.component === "mcp");
   expect(mcp.map((segment) => segment.id)).toEqual(["jira/search"]);
 });
+
+// A code-mode model has only `exec`: it reads the file through `tools.exec_command` in a script, and the answer
+// comes as the `input_text` items the script printed.
+test("a code-mode model reads a skill through exec", () => {
+  const script = `const r = await tools.exec_command({cmd:"cat ${WORK}/.agents/skills/refunds/SKILL.md"});\ntext(r.output);`;
+  const exchange = request("unused");
+  exchange.body["input"] = [
+    { type: "message", role: "user", content: [{ type: "input_text", text: "Refund order 123." }] },
+    { type: "custom_tool_call", name: "exec", call_id: "c1", input: script },
+    {
+      type: "custom_tool_call_output",
+      call_id: "c1",
+      output: [
+        { type: "input_text", text: "Script completed\nWall time 0.1 seconds\nOutput:\n" },
+        { type: "input_text", text: SKILL },
+      ],
+    },
+  ];
+  const ids = segmentCodex(exchange, WORK)
+    .filter((one) => one.component === "skills")
+    .map((one) => one.id);
+  expect(ids).toEqual(["loaded:.agents/skills/refunds"]);
+});
