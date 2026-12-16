@@ -14,7 +14,6 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const inspect = async (request: InspectRequest, harnesses: Partial<Record<HarnessId, object>> = {}, cwd = root) => {
   const result = await createInspectAction({ ...DEFAULT_CONFIG, harnesses }, cwd)(request);
-  if ("missingFolder" in result) throw new Error(`missing ${result.missingFolder}`);
   return result;
 };
 
@@ -43,16 +42,15 @@ describe("which harnesses", () => {
 });
 
 describe("scope", () => {
-  test("cwd and files are relative to where ctxray runs, and files outside the root drop out", async () => {
-    const result = await inspect({ cwd: "app", files: ["app/src/main/kotlin/payments/Charge.kt", "../elsewhere.kt"] });
+  test("files are relative to where ctxray runs, and files outside the root drop out", async () => {
+    const result = await inspect(
+      { files: ["src/main/kotlin/payments/Charge.kt", "../../elsewhere.kt"] },
+      {},
+      join(root, "app"),
+    );
     expect(result.scope).toEqual({ cwd: "app", files: ["app/src/main/kotlin/payments/Charge.kt"] });
     const reasons = harness(result, "claude-code").rules.map((rule) => `${rule.path} ${rule.reason}`);
     expect(reasons).toContain(".claude/rules/payments.md glob:**/payments/**/*.kt");
-  });
-
-  test("a missing cwd comes back as such", async () => {
-    const result = await createInspectAction(DEFAULT_CONFIG, root)({ cwd: "nowhere" });
-    expect(result).toEqual({ missingFolder: "nowhere" });
   });
 
   test("a subfolder finds the root above it", async () => {
@@ -88,7 +86,7 @@ describe("one harness", () => {
     cpSync(join(import.meta.dir, "../../../fixtures/capture/payments"), capture, { recursive: true });
     Bun.spawnSync(["git", "init", "-q"], { cwd: capture });
     try {
-      const result = await inspect({ harnesses: ["gemini-cli"], cwd: "app" }, {}, capture);
+      const result = await inspect({ harnesses: ["gemini-cli"] }, {}, join(capture, "app"));
       expect(harness(result, "gemini-cli").provenance["mcp:github"]?.source).toBe("app/.gemini/settings.json");
     } finally {
       rmSync(capture, { recursive: true, force: true });

@@ -38,19 +38,25 @@ describe.each([
   });
 });
 
+test.each([
+  ["--cwd", "nowhere"],
+  ["-C", "AGENTS.md"],
+])("%s %s is a usage error before any command runs", async (flag, dir) => {
+  const { code, stderr } = await run([flag, dir]);
+  expect(code).toBe(2);
+  expect(stderr).toContain(`Folder ${dir} doesn't exist`);
+});
+
 test("--json prints the Inspection contract", async () => {
-  const { code, stdout } = await run(["--json", "--cwd", "app", "--files", "app/src/main/kotlin/payments/Charge.kt"]);
+  const { code, stdout } = await run(["--json", "-C", "app", "--files", "src/main/kotlin/payments/Charge.kt"]);
   expect(code).toBe(0);
   const inspection = Inspection.parse(JSON.parse(stdout));
   expect(new Set(inspection.harnesses.map((harness) => harness.cwd))).toEqual(new Set(["app"]));
   expect(inspection.harnesses[0]?.problems[0]).toMatchObject({ severity: "warning", key: expect.any(String) });
 });
 
-test.each([
-  ["an unknown harness", ["--harness", "vim"], "Unknown harness “vim”"],
-  ["a missing folder", ["--cwd", "nowhere"], "Folder nowhere doesn't exist"],
-])("%s is a usage error", async (_, args, message) => {
-  const { code, stdout } = await run(args);
+test("an unknown harness is a usage error", async () => {
+  const { code, stdout } = await run(["--harness", "vim"]);
   expect(code).toBe(2);
-  expect(stdout).toContain(message);
+  expect(stdout).toContain("Unknown harness “vim”");
 });

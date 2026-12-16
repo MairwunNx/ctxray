@@ -15,7 +15,6 @@ export const inspectSpec: CommandSpec = {
   summary: "command.inspect",
   options: {
     harness: { type: "string", summary: "option.harness", value: "ids" },
-    cwd: { type: "string", summary: "option.cwd", value: "dir" },
     files: { type: "string", summary: "option.files", value: "paths" },
     json: { type: "boolean", summary: "option.json" },
     "ignore-harness-differences": { type: "boolean", summary: "option.ignoreHarnessDifferences" },
@@ -32,8 +31,6 @@ const listOf = (value: Values[string]) =>
         .filter((item) => item !== "")
     : undefined;
 
-const text = (value: Values[string]) => (typeof value === "string" ? value : undefined);
-
 export const createInspectCommand =
   (inspect: InspectAction, t: Translate, renderer: Renderer, config: Config, env: Env): Handler =>
   async (values) => {
@@ -48,11 +45,9 @@ export const createInspectCommand =
     }
     const result = await inspect({
       harnesses: harnesses as HarnessId[] | undefined,
-      cwd: text(values["cwd"]),
       files: listOf(values["files"]),
       differences: values["ignore-harness-differences"] !== true,
     });
-    if ("missingFolder" in result) return fail([span(t("inspect.noFolder", { dir: result.missingFolder }), "failure")]);
     // Problem messages quote the files, so they pass the same redaction as any other output.
     const redactor = createRedactor(config.redact.patterns);
     const message = (problem: Problem) => redactor.text(t(problem.key, problem.params));

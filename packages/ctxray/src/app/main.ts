@@ -15,7 +15,6 @@ if (process.argv[2] === "__mcp-shim") process.exit(await runMcpShim(process.argv
 if (process.argv[2] === "__spectate-hook") process.exit(ExitCode.ok);
 
 registerUserModules();
-const container = createContainer(process.env, process.cwd());
 const code = await runCli(
   process.argv.slice(2),
   {
@@ -23,9 +22,9 @@ const code = await runCli(
     stdout: process.stdout,
     stderr: process.stderr,
     intlLocale: Intl.DateTimeFormat().resolvedOptions().locale,
+    cwd: process.cwd(),
   },
-  container,
+  (cwd) => createContainer(process.env, cwd),
 );
-await container.dispose();
 // An explicit exit skips the 30 ms Bun idles after Ink unmounts.
 process.exit(code);

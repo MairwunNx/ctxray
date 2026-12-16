@@ -1,4 +1,4 @@
-import { realpath, stat } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import {
   checkFiles,
@@ -20,8 +20,7 @@ import { type InspectedHarness, toInspection } from "./inspection.ts";
 
 export type InspectRequest = {
   harnesses?: readonly HarnessId[] | undefined;
-  // Where the agent starts and the files it works with, relative to where ctxray runs.
-  cwd?: string | undefined;
+  // The files the agent works with, relative to where ctxray runs, which is also where the agent starts.
   files?: readonly string[] | undefined;
   differences?: boolean | undefined; // warn when the harnesses get different instructions, true by default
 };
@@ -33,15 +32,6 @@ export type InspectResult = {
   // Asked for, but ctxray can't read their files yet.
   unsupported: HarnessId[];
 };
-
-// `--cwd` named a folder that isn't there.
-export type MissingFolder = { missingFolder: string };
-
-const isFolder = (path: string) =>
-  stat(path).then(
-    (found) => found.isDirectory(),
-    () => false,
-  );
 
 // The flag wins, then the harnesses the config tests, then every harness ctxray can read, the editors that read
 // their CLI's files left out.
@@ -66,11 +56,9 @@ const inspectOne = async (
 
 export const createInspectAction =
   (config: Config, cwd: string) =>
-  async (request: InspectRequest = {}): Promise<InspectResult | MissingFolder> => {
+  async (request: InspectRequest = {}): Promise<InspectResult> => {
     const here = await realpath(cwd);
-    const start = resolve(here, request.cwd ?? ".");
-    if (!(await isFolder(start))) return { missingFolder: request.cwd ?? "." };
-    const { root, dir } = await findRoot(start);
+    const { root, dir } = await findRoot(here);
     const inRoot = (path: string) => relative(root, path).split(sep).join("/");
     // A file outside the repository loads nothing.
     const files = (request.files ?? []).map((file) => inRoot(resolve(here, file))).filter((f) => !f.startsWith(".."));

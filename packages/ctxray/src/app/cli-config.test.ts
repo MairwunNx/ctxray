@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runIn } from "./cli.fixture.ts";
@@ -30,6 +30,16 @@ test("without a config the defaults show", async () => {
   const { code, stdout } = await runIn(project({}), ["config", "--lang", "ru"]);
   expect(code).toBe(0);
   expect(stdout).toStartWith("Файла конфига нет, действуют значения по умолчанию\n");
+});
+
+test("--cwd finds the config of another folder, with spaces and non-ASCII letters in its path", async () => {
+  const root = project({});
+  const dir = join(root, "мой проект");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "ctxray.config.jsonc"), `{ "lang": "ru" }`);
+  const { code, stdout } = await runIn(root, ["config", "--cwd", "мой проект"]);
+  expect(code).toBe(0);
+  expect(stdout).toStartWith("Конфиг: ctxray.config.jsonc\n");
 });
 
 test("a broken config stops with exit code 3 and says where", async () => {

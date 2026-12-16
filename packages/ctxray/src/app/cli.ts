@@ -1,3 +1,5 @@
+import { stat } from "node:fs/promises";
+import { resolve } from "node:path";
 import { DEFAULT_CONFIG } from "#entities/user-config/index.ts";
 import { type CommandSpec, type OptionSpecs, type ParseError, parseFlags } from "#shared/cli/index.ts";
 import { ExitCode } from "#shared/contract/index.ts";
@@ -18,7 +20,14 @@ export type Io = {
   stdout: NodeJS.WriteStream;
   stderr: { write: (text: string) => unknown };
   intlLocale?: string | undefined;
+  cwd: string; // where the process started, `--cwd` is relative to it
 };
+
+const isFolder = (path: string) =>
+  stat(path).then(
+    (found) => found.isDirectory(),
+    () => false,
+  );
 
 // Flags of every command, so a command's flag before its name (`ctxray --force init`) still parses.
 const ANY_OPTIONS: OptionSpecs = Object.assign({}, GLOBAL_OPTIONS, ...COMMANDS.map((command) => command.spec.options));
@@ -30,7 +39,8 @@ const parseErrorText = (t: Translate, error: ParseError) => t(`error.${error.kin
 
 const text = (value: string | boolean | undefined) => (typeof value === "string" ? value : undefined);
 
-export const runCli = async (args: readonly string[], io: Io, container: Container): Promise<ExitCode> => {
+// `open` builds the container for the folder the run works in: the current one, or the one `--cwd` names.
+export const runCli = async (args: readonly string[], io: Io, open: (cwd: string) => Container): Promise<ExitCode> => {
   const probe = parseFlags(args, ANY_OPTIONS);
   const values = probe.ok ? probe.values : {};
   const sources = { values, env: io.env, tty: io.stdout.isTTY === true, intlLocale: io.intlLocale };
@@ -73,6 +83,14 @@ export const runCli = async (args: readonly string[], io: Io, container: Contain
     return ExitCode.ok;
   }
 
+  // `ctxray --cwd app` runs as if started in app: the config, the project root, and relative paths start there.
+  const dir = text(parsed.values["cwd"]);
+  const cwd = resolve(io.cwd, dir ?? ".");
+  if (dir !== undefined && !(await isFolder(cwd))) return usageError(t("error.noFolder", { dir }));
+  // Disposed in reverse on every way out: the run's injector first, then the renderer it prints through, then this.
+  await using stack = new AsyncDisposableStack();
+  const container = stack.adopt(open(cwd), (opened) => opened.dispose());
+
   // The config can name the language, so the CLI reads it before it renders anything.
   let config = DEFAULT_CONFIG;
   if (command?.spec.usesConfig && !wantsHelp) {
@@ -96,8 +114,6 @@ export const runCli = async (args: readonly string[], io: Io, container: Contain
   limitGlobAnswers(config.cache.globs);
 
   const specs = [...COMMANDS.map((candidate) => candidate.spec).filter((spec) => !spec.hidden), HELP_SPEC];
-  // Disposed in reverse on every way out: the run's injector first, then the renderer it prints through.
-  await using stack = new AsyncDisposableStack();
   const renderer = stack.adopt(await createRenderer(settings.renderer, io.stdout), (opened) => opened.close());
   const run = stack.adopt(createRunInjector(container, settings, t, renderer, config), (injector) =>
     injector.dispose(),

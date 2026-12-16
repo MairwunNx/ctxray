@@ -12,10 +12,8 @@ export const runIn = async (cwd: string, args: string[], env: Record<string, str
       done();
     },
   }) as NodeJS.WriteStream;
-  const code = await runCli(
-    args,
-    { env, stdout: out, stderr: { write: (text) => (stderr += text) } },
-    createContainer(env, cwd),
+  const code = await runCli(args, { env, stdout: out, stderr: { write: (text) => (stderr += text) }, cwd }, (dir) =>
+    createContainer(env, dir),
   );
   return { code, stdout, stderr };
 };
