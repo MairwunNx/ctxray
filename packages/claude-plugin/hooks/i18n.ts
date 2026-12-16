@@ -43,11 +43,12 @@ const en = {
   files: (n: number) => `${n} ${n === 1 ? "file" : "files"}`,
   servers: (n: number) => `${n} MCP ${n === 1 ? "server" : "servers"}`,
   keys: "1–4 · Esc",
-  server: (count: number, idle: number) => `${count} tools${idle > 0 ? `, ${idle} behind search` : ""}`,
-  noFiles: "No instruction files loaded.",
-  noTools: "No MCP servers.",
+  server: (count: number, idle: number) =>
+    `${count} ${count === 1 ? "tool" : "tools"}${idle > 0 ? `, ${idle} behind search` : ""}`,
+  noFiles: "Claude Code loaded no instruction files. Add a CLAUDE.md to the project root.",
+  noTools: "No MCP servers. Add one with claude mcp add or in .mcp.json.",
   skillsListed: (listed: number, total: number) =>
-    listed === total ? `${total} skills listed` : `${listed} of ${total} skills listed`,
+    listed === total ? `${total} ${total === 1 ? "skill" : "skills"} listed` : `${listed} of ${total} skills listed`,
   used: "used",
   footer: "Counted by Claude Code · why each piece loaded: ctxray inspect",
 };
@@ -96,8 +97,8 @@ const ru: Words = {
   servers: (n) => `MCP-серверов: ${n}`,
   keys: "1–4 · Esc",
   server: (count, idle) => `инструментов: ${count}${idle > 0 ? `, за поиском: ${idle}` : ""}`,
-  noFiles: "Файлы инструкций не загружены.",
-  noTools: "MCP-серверов нет.",
+  noFiles: "Claude Code не загрузил ни одного файла инструкций. Добавьте CLAUDE.md в корень проекта.",
+  noTools: "MCP-серверов нет. Добавьте сервер через claude mcp add или в .mcp.json.",
   skillsListed: (listed, total) => (listed === total ? `скиллов в списке: ${total}` : `в списке ${listed} из ${total}`),
   used: "вызван",
   footer: "Считает Claude Code · почему загружена каждая часть: ctxray inspect",

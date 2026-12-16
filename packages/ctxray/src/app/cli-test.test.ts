@@ -44,7 +44,7 @@ describe.each([
     [
       "проверки ctxray",
       "payments rules attach to payment sources",
-      "нужно pathRules",
+      "нужно: pathRules",
       "нужен --backend replay или real",
     ],
   ],
