@@ -36,10 +36,7 @@ jobs:
         if: inputs.version != ''
         env:
           VERSION: ${{ inputs.version }}
-        run: |
-          for file in packages/ctxray/package.json packages/claude-plugin/.claude-plugin/plugin.json; do
-            jq --arg version "$VERSION" '.version = $version' "$file" > "$file.new" && mv "$file.new" "$file"
-          done
+        run: bun scripts/release/version.ts "$VERSION"
       - id: version
         run: echo "version=$(jq -r .version packages/ctxray/package.json)" >> "$GITHUB_OUTPUT"
       - run: bun run typecheck

@@ -30,11 +30,17 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Check the version and its notes
         env:
+          RELEASE_REF: ${{ github.ref }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_NOTES: ${{ inputs.changelog }}
         run: |
           [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || {
             echo "::error::$RELEASE_VERSION isn't a version like 0.1.1"
+            exit 1
+          }
+          # The release commits its version to master, so it starts from master and nothing else.
+          [ "$RELEASE_REF" = refs/heads/master ] || {
+            echo "::error::Run the release from master, not $RELEASE_REF"
             exit 1
           }
           if git ls-remote --exit-code --tags origin "refs/tags/v$RELEASE_VERSION" >/dev/null; then
@@ -70,7 +76,7 @@ jobs:
       - name: Write the notes
         env:
           RELEASE_NOTES: ${{ inputs.changelog }}
-          # package.json keeps the last version committed, the release's comes from its field.
+          # package.json still holds the previous release here, this one's comes from its field.
           RELEASE_VERSION: ${{ needs.build.outputs.version }}
         run: bun scripts/release/notes.ts "$RUNNER_TEMP/notes.md"
       # Keyless: Sigstore's certificate names this workflow, and the signature goes to its public log.
@@ -83,14 +89,33 @@ jobs:
         if: inputs.dry-run == false
         with:
           subject-path: assets/*
+      # Claude Code installs the plugin from master and updates it only when plugin.json's version changes. So the
+      # release commits its version there, and the tag goes on that commit. The build already carried this version,
+      # so the commit changes nothing else. A master that moved since the run started refuses the push: run it again.
+      - name: Commit the version to master
+        id: commit
+        run: |
+          bun scripts/release/version.ts "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet || git commit -qam "chore(release): $VERSION"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: master stays where it is"
+            git show --stat HEAD
+            exit 0
+          fi
+          git push origin HEAD:refs/heads/master
       - name: Publish the GitHub release
+        env:
+          TARGET: ${{ steps.commit.outputs.sha }}
         run: |
           if [ "$DRY_RUN" = true ]; then
             echo "Dry run: v$VERSION would carry these files"
             ls -l assets
             exit 0
           fi
-          gh release create "v$VERSION" assets/* --target "$GITHUB_SHA" --title "ctxray $VERSION" \
+          gh release create "v$VERSION" assets/* --target "$TARGET" --title "ctxray $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"
 
   packages:

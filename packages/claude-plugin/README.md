@@ -14,6 +14,8 @@ claude plugin marketplace add MairwunNx/ctxray
 claude plugin install ctxray@ctxray
 ```
 
+The plugin carries the version of the ctxray release it came with. `claude plugin marketplace update ctxray` and `claude plugin update ctxray@ctxray` bring it to the latest release.
+
 Without network access, load the zip from a release: `claude --plugin-dir ctxray-claude-plugin.zip`.
 
-`/ctxray` reads the requests Claude Code writes into the session's transcript. ctxray checks it on Claude Code 2.1.311 and 2.1.325. An older version may not write them, and `/ctxray` then says so.
+`/ctxray` reads the requests Claude Code writes into the session's transcript. ctxray checks it on Claude Code 2.1.311 to 2.1.348. An older version may not write them, and `/ctxray` then says so.
