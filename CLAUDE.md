@@ -43,6 +43,16 @@ Imports go only downward: app → features → entities → shared. Never featur
 
 Key concepts, all explained in the wiki: the **Loadout** (everything the agent went into a turn with), the **Loadout Stack** L1 Lint, L2 Policy, L3 Resolve, L4 Assemble, L5 Wire, L6 Activate, L7 Scenario, and the capture **modes** a harness adapter declares: `static` (reads files only), `capture` (ctxray launches the harness and records requests through its proxy), `observe` (the user works, ctxray records through hooks).
 
+## Plugins for harnesses
+
+ctxray ships into the harnesses themselves, and every copy has to move together. A change to a skill, a command, the MCP server's tools or inputs, or the plugin's text touches all of them in the same commit:
+
+- `packages/claude-plugin`: the Claude Code plugin, with `.claude-plugin/plugin.json` for Claude Code and `.codex-plugin/plugin.json` for Codex (which skills Codex gets, no hooks). `.claude-plugin/marketplace.json` at the root lists it.
+- `packaging/gemini`: the Gemini CLI extension. `scripts/release/gemini.ts` builds it with the plugin's portable skills (`GEMINI_SKILLS`), and Release pushes it to MairwunNx/ctxray-gemini. `/ctxray-test` there is a TOML command, so its prompt mirrors `skills/ctxray-test/SKILL.md`.
+- Each harness added later (OpenCode, Cursor CLI) joins this list.
+
+A new skill or command goes to every harness that can run it, or the commit says why one is left out. Then check the tests that pin these copies (`packages/ctxray/src/app/plugin.test.ts`, `scripts/release/gemini.test.ts`), the wiki's Claude Code Plugin page (en, ru), and the README sections that name them.
+
 ## Development
 
 ```sh
