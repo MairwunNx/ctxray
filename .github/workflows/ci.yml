@@ -23,6 +23,17 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx biome ci .
 
+  # Windows: paths, links, and processes differ there. The fixtures hold links to folders, which git checks out
+  # as links only with core.symlinks.
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.symlinks true
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun test
+
   check:
     runs-on: ubuntu-latest
     steps:
