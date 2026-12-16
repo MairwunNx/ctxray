@@ -13,3 +13,6 @@ export const insideWith =
   };
 
 export const inside = insideWith(nodePath);
+
+// `relative` with `/` on every system: a path a report or a test ID carries reads the same on Windows and Linux.
+export const relativePosix = (from: string, to: string) => nodePath.relative(from, to).split(nodePath.sep).join("/");

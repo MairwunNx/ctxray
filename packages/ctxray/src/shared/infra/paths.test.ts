@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { posix, win32 } from "node:path";
-import { insideWith } from "./paths.ts";
+import { insideWith, relativePosix } from "./paths.ts";
 
 test.each([
   ["posix", posix, "/work/repo", "/work/repo/.claude/skills", ".claude/skills"],
@@ -13,4 +13,8 @@ test.each([
   ["win32", win32, "C:\\Users\\me\\my app", "D:\\my app\\CLAUDE.md", undefined],
 ])("%s: %s holds %s as %p", (_, paths, dir, path, expected) => {
   expect(insideWith(paths)(dir, path)).toBe(expected);
+});
+
+test("relativePosix joins with / whatever the system", () => {
+  expect(relativePosix("/repo", "/repo/tests/a.ctxray.ts")).toBe("tests/a.ctxray.ts");
 });

@@ -1,4 +1,4 @@
-import { basename, relative } from "node:path";
+import { basename } from "node:path";
 import { PROFILES, ruleOf } from "#entities/harness/index.ts";
 import { toReportDiff } from "#entities/loadout/index.ts";
 import {
@@ -10,6 +10,7 @@ import {
   type TestStatus,
 } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { relativePosix as relative } from "#shared/infra/index.ts";
 import type { TestRunResult } from "../test-run.action.ts";
 import type { Failure } from "./attempt.ts";
 import type { CellResult } from "./run.ts";
