@@ -8,7 +8,7 @@ import { Pane } from "./pane";
 import { toSnapshot } from "./snapshot";
 
 // The Loadout of this session above the prompt and in a pane, counted by Claude Code itself.
-// Claude Code before 2.1.286 skips this module and keeps running the plugin's command hooks.
+// Claude Code before 2.1.286 skips this module and keeps the rest of the plugin: /ctxray, the skills, the MCP server.
 // Imports here go without extensions, unlike in ctxray's own code: Claude Code's checker for plugin modules
 // refuses a `.ts` in a path.
 const PANE = "ctxray-loadout";
