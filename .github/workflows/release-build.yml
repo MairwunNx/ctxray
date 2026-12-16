@@ -221,6 +221,30 @@ jobs:
           docker run --rm --network none --user "$(id -u):$(id -g)" -v "$dir:/work" -e CI=true ctxray-image test --layer L1
           test -s .ctxray/report/junit.xml
 
+  # npm installs the package and this machine's binary into a clean project on Node, and a test file's types check
+  # there with nothing else around. The musl build gets the same in Alpine.
+  verify-npm:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.every-platform && '["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]' || '["ubuntu-latest","ubuntu-24.04-arm"]') }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-packages
+          path: release
+      - run: node scripts/release/verify-npm.ts release/npm/packs
+      - if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo node:24-alpine \
+            sh -c 'apk add -q libstdc++ libgcc && node scripts/release/verify-npm.ts release/npm/packs'
+
   # macOS and Windows runners are slow to come and expensive: a release checks them, Next doesn't.
   verify-desktop:
     needs: build
