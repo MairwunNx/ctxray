@@ -1,9 +1,9 @@
 import { appendFile, mkdir, rm } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { toAllure, toHtml, toJunit, toMarkdown } from "#entities/report/index.ts";
 import type { Report, Reporter } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
-import type { Env } from "#shared/infra/index.ts";
+import { type Env, relativePosix } from "#shared/infra/index.ts";
 
 export type ReporterName = (typeof Reporter.options)[number];
 export type Reporting = { reporters: ReadonlySet<ReporterName>; langs: readonly string[]; dir: string };
@@ -25,7 +25,7 @@ export const writeReports = async (
   const write = async (name: string, text: string) => {
     const path = join(folder, name);
     await Bun.write(path, text);
-    files.push(relative(root, path));
+    files.push(relativePosix(root, path));
   };
   if (reporters.size === 0 || (reporters.size === 1 && reporters.has("console")))
     return { dir, html: undefined, files };

@@ -1,10 +1,10 @@
-import { relative } from "node:path";
 import { ProvisionFailure, progressView } from "#entities/harness-cache/index.ts";
 import { LockfileFailure } from "#entities/lockfile/index.ts";
 import { CONFIG_OPTION } from "#entities/user-config/index.ts";
 import type { CommandSpec, Handler, Values } from "#shared/cli/index.ts";
 import { ExitCode } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import { type Renderer, span } from "#shared/render/index.ts";
 import type { HarnessAddAction } from "../add.action.ts";
 import type { HarnessInstallAction } from "../install.action.ts";
@@ -72,13 +72,13 @@ export const createHarnessCommand =
       if (sub === "add") {
         if (args.length === 0) return fail("harness.addWhat");
         const { lockPath, changes } = await add(args);
-        renderer.print(addView(relative(cwd, lockPath), changes, t));
+        renderer.print(addView(relativePosix(cwd, lockPath), changes, t));
         return ExitCode.ok;
       }
       if (sub === "remove") {
         if (args.length === 0) return fail("harness.removeWhat");
         const result = await remove(args);
-        renderer.print(removeView({ ...result, lockPath: relative(cwd, result.lockPath) }, t));
+        renderer.print(removeView({ ...result, lockPath: relativePosix(cwd, result.lockPath) }, t));
         return ExitCode.ok;
       }
       if (sub === "install") {
@@ -108,12 +108,12 @@ export const createHarnessCommand =
           ),
         );
         renderer.live(undefined);
-        renderer.print(upgradesView(relative(cwd, result.lockPath), result.upgrades, dryRun, t));
+        renderer.print(upgradesView(relativePosix(cwd, result.lockPath), result.upgrades, dryRun, t));
         return ExitCode.ok;
       }
       if (sub === "list") {
         const { lockPath, rows } = await listed();
-        renderer.print(listView(relative(cwd, lockPath), rows, t));
+        renderer.print(listView(relativePosix(cwd, lockPath), rows, t));
         return ExitCode.ok;
       }
       const platforms = values["platform"] === "all" ? "all" : list(values["platform"]);

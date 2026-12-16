@@ -1,8 +1,9 @@
 import { realpath } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { DEFAULT_HARNESSES, findRoot } from "#entities/harness/index.ts";
 import type { Config } from "#entities/user-config/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import { collectFile, findTestFiles } from "./lib/collect.ts";
 import { type ProjectNames, renderTypes, TYPES_FILE } from "./lib/project-types.ts";
 import { createWorkspaces } from "./lib/workspace.ts";
@@ -39,7 +40,7 @@ export const createTypesAction =
     const text = renderTypes(names);
     const handle = Bun.file(target);
     const current = (await handle.exists()) ? await handle.text() : undefined;
-    const file = relative(here, target) || TYPES_FILE;
+    const file = relativePosix(here, target) || TYPES_FILE;
     const unique = {
       rules: [...new Set(names.rules)],
       skills: [...new Set(names.skills)],

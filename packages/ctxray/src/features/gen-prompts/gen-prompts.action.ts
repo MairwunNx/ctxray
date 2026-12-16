@@ -1,9 +1,8 @@
-import { relative } from "node:path";
 import { CAPTURE_ADAPTERS, findRoot, openProject, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import { askModel } from "#entities/proxy/index.ts";
 import { type Config, egressOf, resolveNetwork } from "#entities/user-config/index.ts";
 import type { HarnessId } from "#shared/contract/index.ts";
-import type { Env } from "#shared/infra/index.ts";
+import { type Env, relativePosix } from "#shared/infra/index.ts";
 import { type Generated, parseGenerated, questionFor } from "./lib/prompt.ts";
 import { type Target, targetsOf } from "./lib/targets.ts";
 
@@ -49,7 +48,7 @@ export const createGenPromptsAction =
       return tested !== undefined && tested.split("/").at(-1) === model.split("/").at(-1);
     });
     const result: GenPromptsResult = {
-      root: relative(cwd, root) || ".",
+      root: relativePosix(cwd, root) || ".",
       corpus: {
         model,
         generated: new Date().toISOString().slice(0, 10),

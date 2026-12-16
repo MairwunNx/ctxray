@@ -1,6 +1,6 @@
-import { relative } from "node:path";
 import type { Layer } from "#shared/contract/index.ts";
 import type { Translate } from "#shared/i18n/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import type { CellResult } from "../lib/run.ts";
 
 // What the views need to word things: the translator and redaction, both already set for the run.
@@ -22,7 +22,7 @@ export const LAYER_WORDS: Record<Layer, string> = {
 
 // Relative to where ctxray runs, or whole when it lies elsewhere: a chain of ../ reads worse than the path.
 export const shown = (cwd: string, path: string) => {
-  const near = relative(cwd, path) || ".";
+  const near = relativePosix(cwd, path) || ".";
   return near.startsWith("..") ? path : near;
 };
 

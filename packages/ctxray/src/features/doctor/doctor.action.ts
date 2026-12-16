@@ -1,8 +1,8 @@
-import { dirname, relative } from "node:path";
+import { dirname } from "node:path";
 import { cacheCandidates, openProvisioning } from "#entities/harness-cache/index.ts";
 import { lockfilePath } from "#entities/lockfile/index.ts";
 import { type Config, egressOf, resolveNetwork } from "#entities/user-config/index.ts";
-import { type Env, platformKey } from "#shared/infra/index.ts";
+import { type Env, platformKey, relativePosix } from "#shared/infra/index.ts";
 import { fixHarnesses, missingDirs, type OnProgress } from "./lib/fix.ts";
 import { cacheChecks, lockChecks } from "./lib/harnesses.ts";
 import { check, type DoctorSection } from "./lib/model.ts";
@@ -54,7 +54,7 @@ export const createDoctorAction =
         title: "doctor.titleHarnesses",
         checks: [
           ...(await cacheChecks(provisioning)),
-          ...(await lockChecks(lockPath, relative(cwd, lockPath), config, provisioning, env)),
+          ...(await lockChecks(lockPath, relativePosix(cwd, lockPath), config, provisioning, env)),
         ],
       },
     ];

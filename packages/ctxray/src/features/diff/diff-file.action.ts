@@ -1,8 +1,9 @@
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { findRoot, openProject, rootPieces, STATIC_ADAPTERS } from "#entities/harness/index.ts";
 import { diffPieces } from "#entities/loadout/index.ts";
 import { type HarnessId, Report } from "#shared/contract/index.ts";
 import type { MessageKey, Params } from "#shared/i18n/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import type { DiffResult, HarnessDiff } from "./diff.action.ts";
 
 // A report.json that can't serve as the base, with the message that says why.
@@ -33,7 +34,7 @@ export const createDiffFileAction =
   (cwd: string) =>
   async ({ file, harnesses }: DiffFileRequest): Promise<DiffResult> => {
     const path = resolve(cwd, file);
-    const near = relative(cwd, path);
+    const near = relativePosix(cwd, path);
     const shown = near === "" || near.startsWith("..") || isAbsolute(near) ? path : near;
     const report = await readReport(path, shown);
     const saved = new Map(report.harnesses.flatMap((one) => (one.loadout ? [[one.id, one.loadout] as const] : [])));

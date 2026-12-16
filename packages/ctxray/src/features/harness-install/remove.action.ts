@@ -1,7 +1,8 @@
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { lockfilePath, readLockfile, writeLockfile } from "#entities/lockfile/index.ts";
 import type { Config } from "#entities/user-config/index.ts";
 import type { HarnessId, LockedHarness } from "#shared/contract/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import { harnessIdOf } from "./lib/context.ts";
 
 export type Unpinned = { harness: HarnessId; locked: LockedHarness | undefined };
@@ -22,7 +23,7 @@ export const createHarnessRemoveAction = (config: Config, cwd: string) => async 
     lockPath,
     unpinned,
     configured: harnesses.filter((harness) => config.harnesses[harness] !== undefined),
-    configFile: configFile === undefined ? undefined : relative(cwd, resolve(cwd, configFile)),
+    configFile: configFile === undefined ? undefined : relativePosix(cwd, resolve(cwd, configFile)),
   };
 };
 createHarnessRemoveAction.inject = ["config", "cwd"] as const;

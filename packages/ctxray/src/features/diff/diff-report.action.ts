@@ -1,16 +1,17 @@
 import { mkdir } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { findRoot, PROFILES } from "#entities/harness/index.ts";
 import { toReportDiff } from "#entities/loadout/index.ts";
 import { toHtml } from "#entities/report/index.ts";
 import { REPORT_SCHEMA_VERSION, type Report } from "#shared/contract/index.ts";
+import { relativePosix } from "#shared/infra/index.ts";
 import type { DiffResult } from "./diff.action.ts";
 
 export type DiffFiles = { json: string; html: string };
 
 // Relative under where ctxray runs, absolute elsewhere: `--report-dir /tmp/out` reads better than ../../tmp/out.
 const shown = (cwd: string, path: string) => {
-  const near = relative(cwd, path);
+  const near = relativePosix(cwd, path);
   return near.startsWith("..") || isAbsolute(near) ? path : near;
 };
 
