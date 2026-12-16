@@ -191,6 +191,39 @@ jobs:
           tar -xzf "assets/ctxray-${{ matrix.target }}.tar.gz" ctxray
           ./ctxray --version | grep -qxF "ctxray $VERSION"
 
+  # The image the packages workflow pushes, built from the same context on each platform's own runner: Bun
+  # doesn't run under QEMU. The fixture belongs to the runner's user and the container runs as root, as in a
+  # GitHub container: job, so git in the image has to trust it.
+  verify-image:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-packages
+          path: release
+      - run: docker build -t ctxray-image release/docker
+      - name: Run the image on a project
+        run: |
+          docker run --rm ctxray-image --version | grep -qxF "ctxray $VERSION"
+          dir="$(mktemp -d)"
+          cp -R packages/ctxray/fixtures/static/payments/. "$dir"
+          cd "$dir"
+          git init -q
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm init
+          docker run --rm -v "$dir:/work" --entrypoint git ctxray-image ls-files --error-unmatch AGENTS.md
+          docker run --rm --network none -v "$dir:/work" ctxray-image inspect
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$dir:/work" -e CI=true ctxray-image test --layer L1
+          test -s .ctxray/report/junit.xml
+
   # macOS and Windows runners are slow to come and expensive: a release checks them, Next doesn't.
   verify-desktop:
     needs: build
