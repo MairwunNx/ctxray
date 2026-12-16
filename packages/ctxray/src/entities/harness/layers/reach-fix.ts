@@ -58,8 +58,9 @@ const flatOf = (_: string, member: string) => posix.basename(posix.dirname(membe
 // folder that isn't there yet becomes a link to the whole root, when the harness misses every skill of it.
 // Otherwise each skill gets a link of its own, and a name already there stays as it is. A folder that is a
 // symlink itself takes no links: they would land in the folder it points to, for another harness to read.
-// `flat` links each skill by its own folder's name, so a skill a folder deeper reaches every harness.
-const linkSkills = (id: HarnessId, problem: Problem, files: FileView, flat = false) => {
+// A skill a folder deeper links by its own folder's name, so it reaches every harness.
+const linkSkills = (id: HarnessId, problem: Problem, files: FileView) => {
+  const flat = (problem.members ?? []).some((member) => folderOf(problem.path, member).includes("/"));
   const nameOf = flat ? flatOf : folderOf;
   const root = problem.path;
   const members = problem.members ?? [];
@@ -76,9 +77,11 @@ const linkSkills = (id: HarnessId, problem: Problem, files: FileView, flat = fal
     return link === undefined ? DECISION : { skip: "fix.linkedFolder" as const, params: { path: link } };
   const whole = members.length === files.under(root).filter((file) => file.endsWith("/SKILL.md")).length;
   if (whole && !flat && !files.taken(into)) return { edits: [linkTo(into, root)] };
-  const edits = members
+  const links = members
     .filter((member) => !files.taken(`${into}/${nameOf(root, member)}`))
     .map((member) => linkTo(`${into}/${nameOf(root, member)}`, posix.dirname(member)));
+  // Two skills of one folder name a level apart: the first takes the name.
+  const edits = links.filter((link, index) => links.findIndex((other) => other.path === link.path) === index);
   return edits.length > 0 ? { edits } : { skip: "fix.taken" as const, params: { path: into } };
 };
 
@@ -104,8 +107,7 @@ export const fixUnread: Fixer = {
     const ids = (Object.keys(PROFILES) as HarnessId[]).filter(
       (id) => Array.isArray(titles) && titles.includes(PROFILES[id].title),
     );
-    const flat = (problem.members ?? []).some((member) => folderOf(problem.path, member).includes("/"));
-    const results = ids.map((id) => linkSkills(id, problem, files, flat));
+    const results = ids.map((id) => linkSkills(id, problem, files));
     const links = results.flatMap((result) => ("edits" in result ? result.edits : []));
     const edits = [...new Map(links.map((link) => [link.path, link])).values()];
     return edits.length > 0 ? { edits } : (results.find((result) => "skip" in result) ?? DECISION);

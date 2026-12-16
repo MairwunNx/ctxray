@@ -100,6 +100,14 @@ test.each(DEFAULT_HARNESSES)("%s: skills in .github/skills are GitHub Copilot's,
   expect(await reach(root, [id])).toEqual([`${id} error reach.copilotSkills .github/skills`]);
 });
 
+test("a skill folders deeper reports under its skills folder", async () => {
+  const root = project({ ".claude/skills/g/h/deploy/SKILL.md": skill("deploy") });
+  expect(await reach(root, ["claude-code", "codex"])).toEqual([
+    "claude-code warning reach.otherHarnessesSkills .claude/skills",
+    "codex warning reach.otherHarnessesSkills .claude/skills",
+  ]);
+});
+
 test.each([
   ["en", 1, "1 skill here: GitHub Copilot reads this folder, but no harness of the run looks in it"],
   ["en", 3, "3 skills here: GitHub Copilot reads this folder, but no harness of the run looks in it"],

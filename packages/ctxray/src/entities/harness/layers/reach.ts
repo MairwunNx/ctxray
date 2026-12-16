@@ -13,6 +13,10 @@ import { checkSharing } from "./sharing.ts";
 const SKILL = /(^|\/)SKILL\.md$/;
 // GitHub Copilot reads skills here, no harness ctxray runs does: their fix links them where the run's harnesses look.
 const COPILOT = /^\.github\/skills\/.+\/SKILL\.md$/;
+// A skill reports under its skills folder, however deep it sits: `.claude/skills` for `.claude/skills/g/h/x/SKILL.md`.
+const SKILLS_ROOT = /^((?:.*?\/)?\.(?:agents|claude|codex|cursor|gemini|opencode)\/skills?)\/.+\/SKILL\.md$/;
+const rootOf = (path: string) =>
+  COPILOT.test(path) ? ".github/skills" : (SKILLS_ROOT.exec(path)?.[1] ?? posix.dirname(posix.dirname(path)));
 // Markdown in these folders is written for agents, whatever its name.
 const AGENT_FOLDER = /(^|\/)\.(agents|claude|codex|cursor|gemini|opencode)\//;
 const FOR_PEOPLE = /(^|\/)(README|CHANGELOG|LICENSE)\.md$/i;
@@ -58,7 +62,7 @@ const createReport = (ids: readonly HarnessId[]) => {
   >();
   const add = (id: HarnessId, path: string, kind: Kind, params: Problem["params"] = {}) => {
     if (!SKILL.test(path)) return found[id]?.push(problem(KEYS[kind].file, KEYS[kind].severity, path, params));
-    const root = kind === "copilot" ? ".github/skills" : posix.dirname(posix.dirname(path));
+    const root = rootOf(path);
     const group = [id, kind, root, JSON.stringify(params)].join("\0");
     const entry = skills.get(group) ?? { id, kind, root, params, members: [] };
     entry.members.push(path);

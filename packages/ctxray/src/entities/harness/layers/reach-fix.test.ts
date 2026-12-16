@@ -81,10 +81,16 @@ const CASES: Case[] = [
     { ".agents/skills/a/SKILL.md": "a\n", ".agents/skills/b/SKILL.md": undefined },
   ],
   [
-    "a skill a folder deeper Gemini CLI can't read anywhere",
+    "a skill a folder deeper links by its own name, one level down where Gemini CLI looks",
     { ".claude/skills/g/x/SKILL.md": "x\n" },
     skills(".claude/skills", "Gemini CLI", [".claude/skills/g/x/SKILL.md"]),
-    "fix.manual.decision",
+    { ".agents/skills/x/SKILL.md": "x\n" },
+  ],
+  [
+    "skills two and three folders deeper link the same way",
+    { ".claude/skills/g/x/SKILL.md": "x\n", ".claude/skills/g/h/y/SKILL.md": "y\n" },
+    skills(".claude/skills", "Gemini CLI", [".claude/skills/g/x/SKILL.md", ".claude/skills/g/h/y/SKILL.md"]),
+    { ".agents/skills/x/SKILL.md": "x\n", ".agents/skills/y/SKILL.md": "y\n" },
   ],
 ];
 
