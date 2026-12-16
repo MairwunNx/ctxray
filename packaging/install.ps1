@@ -40,6 +40,6 @@ $version = & (Join-Path $dir 'ctxray.exe') --version
 Say "Installed $version into $dir" "$version установлен в $dir"
 $path = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($IsWindows -ne $false -and ($path -split ';') -notcontains $dir) {
-  [Environment]::SetEnvironmentVariable('Path', $(if ($path) { "$path;$dir" } else { $dir }), 'User')
+  [Environment]::SetEnvironmentVariable('Path', $(if ($path) { "$($path.TrimEnd(';'));$dir" } else { $dir }), 'User')
   Say "Added $dir to your PATH. Open a new terminal to run ctxray by name." "$dir добавлен в PATH. Откройте новый терминал, чтобы запускать ctxray по имени."
 }
