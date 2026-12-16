@@ -1,3 +1,4 @@
+import { coalesceStream } from "./coalesce.ts";
 import type { Answer } from "./forward.ts";
 import type { Exchange, Handler } from "./model.ts";
 import { KITS } from "./protocols/index.ts";
@@ -28,12 +29,14 @@ export const createRecorder = (dirs: () => readonly string[], clean: (text: stri
       pending.set(exchange.seq, Promise.withResolvers<void>());
     },
     onAnswer: (exchange: Exchange, answer: Answer) => {
+      // A streamed path comes in bits: whole strings let `hide` find the project copy's folder in it.
+      const stream = answer.contentType.includes("text/event-stream");
       const entry: TapeEntry = {
         path: exchange.path,
         ...(exchange.position !== undefined && { position: exchange.position }),
         status: answer.status,
         contentType: answer.contentType,
-        body: clean(hide(answer.text, dirs())),
+        body: clean(hide(stream ? coalesceStream(answer.text) : answer.text, dirs())),
       };
       entries.push({ seq: exchange.seq, entry });
       pending.get(exchange.seq)?.resolve();
