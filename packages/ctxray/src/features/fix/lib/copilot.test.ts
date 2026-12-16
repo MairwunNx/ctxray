@@ -43,33 +43,52 @@ const reachOf = (items: readonly Item[]) =>
 // check finds neither them unread nor anything new.
 const AGENTS = ".agents/skills";
 const CLAUDE = ".claude/skills";
-const CASES: [string, readonly HarnessId[], string[]][] = [
-  ...DEFAULT_HARNESSES.map((id): [string, HarnessId[], string[]] => [
-    id,
-    [id],
-    [id === "claude-code" ? CLAUDE : AGENTS],
-  ]),
-  ["all five", DEFAULT_HARNESSES, [AGENTS, CLAUDE]],
+const SKILLS = {
+  ".github/skills/deploy/SKILL.md": skill("deploy", "Ships the service to staging when the user asks for a release."),
+  ".github/skills/review/SKILL.md": skill("review", "Reads a pull request diff and lists bugs with file and line."),
+};
+const NESTED = {
+  ".github/skills/deploy/SKILL.md": skill("deploy", "Ships the service to staging when the user asks for a release."),
+  ".github/skills/team/triage/SKILL.md": skill("triage", "Sorts new issues by area and asks for missing steps."),
+};
+// A whole folder links as one, a folder with a skill a level deeper links skill by skill.
+const whole = (roots: string[]) => roots.map((path) => [path, "../.github/skills"]);
+const each = (roots: string[]) =>
+  roots.flatMap((root) => [
+    [`${root}/deploy`, "../../.github/skills/deploy"],
+    [`${root}/triage`, "../../.github/skills/team/triage"],
+  ]);
+const rootsOf = (harnesses: readonly HarnessId[]) => [
+  ...new Set(harnesses.map((id) => (id === "claude-code" ? CLAUDE : AGENTS))),
 ];
+const RUNS: [string, readonly HarnessId[]][] = [
+  ...DEFAULT_HARNESSES.map((id) => [id, [id]] as [string, HarnessId[]]),
+  ["all five", DEFAULT_HARNESSES],
+];
+const CASES = RUNS.flatMap(
+  ([name, harnesses]): [string, readonly HarnessId[], Record<string, string>, string[][]][] => [
+    [name, harnesses, SKILLS, whole(rootsOf(harnesses))],
+    [`${name}, a skill a folder deeper`, harnesses, NESTED, each(rootsOf(harnesses))],
+  ],
+);
 
-test.each(CASES)("%s: fix links the skills of .github/skills where the run looks", async (_, harnesses, links) => {
-  const root = await repository({
-    ".github/skills/deploy/SKILL.md": skill("deploy", "Ships the service to staging when the user asks for a release."),
-    ".github/skills/review/SKILL.md": skill("review", "Reads a pull request diff and lists bugs with file and line."),
-  });
-  const copy = await copyForFix(await openProject(root), []);
-  try {
-    const check = async (dir: string) => checkProject(await openProject(dir), settings(harnesses));
-    const attempt = await attemptFixes(copy, check, new Set());
-    expect(attempt.baseline.map(({ harness, problem }) => `${harness} ${problem.key}`).sort()).toEqual(
-      harnesses.map((id) => `${id} reach.copilotSkills`).sort(),
-    );
-    expect(attempt.edits.map(({ origin: _, ...edit }) => edit)).toEqual(
-      links.map((path) => ({ kind: "link", path, target: "../.github/skills" })),
-    );
-    expect(reachOf(attempt.after)).toEqual([]);
-    expect(newFindings(attempt.baseline, attempt.after, attempt.edits)).toEqual([]);
-  } finally {
-    await copy.remove();
-  }
-});
+test.each(CASES)(
+  "%s: fix links the skills of .github/skills where the run looks",
+  async (_, harnesses, files, links) => {
+    const root = await repository(files);
+    const copy = await copyForFix(await openProject(root), []);
+    try {
+      const check = async (dir: string) => checkProject(await openProject(dir), settings(harnesses));
+      const attempt = await attemptFixes(copy, check, new Set());
+      expect(attempt.baseline.map(({ harness, problem }) => `${harness} ${problem.key}`).sort()).toEqual(
+        harnesses.map((id) => `${id} reach.copilotSkills`).sort(),
+      );
+      const made = attempt.edits.map((edit) => (edit.kind === "link" ? [edit.path, edit.target] : [edit.kind]));
+      expect(made.sort()).toEqual(links.sort());
+      expect(reachOf(attempt.after)).toEqual([]);
+      expect(newFindings(attempt.baseline, attempt.after, attempt.edits)).toEqual([]);
+    } finally {
+      await copy.remove();
+    }
+  },
+);

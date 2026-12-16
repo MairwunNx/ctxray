@@ -92,19 +92,13 @@ test("a harness's own folder outside the run reads as that harness's", async () 
   expect(await reach(root, ["codex"])).toEqual(["codex warning reach.otherHarness .opencode/agents/review.md"]);
 });
 
-test.each(DEFAULT_HARNESSES)(
-  "%s: skills in .github/skills are GitHub Copilot's, a folder deeper no one's",
-  async (id) => {
-    const root = project({
-      ".github/skills/deploy/SKILL.md": skill("deploy"),
-      ".github/skills/team/triage/SKILL.md": skill("triage"),
-    });
-    expect(await reach(root, [id])).toEqual([
-      `${id} error reach.copilotSkills .github/skills`,
-      `${id} error reach.nowhereSkills .github/skills/team`,
-    ]);
-  },
-);
+test.each(DEFAULT_HARNESSES)("%s: skills in .github/skills are GitHub Copilot's, a folder deeper too", async (id) => {
+  const root = project({
+    ".github/skills/deploy/SKILL.md": skill("deploy"),
+    ".github/skills/team/triage/SKILL.md": skill("triage"),
+  });
+  expect(await reach(root, [id])).toEqual([`${id} error reach.copilotSkills .github/skills`]);
+});
 
 test.each([
   ["en", 1, "1 skill here: GitHub Copilot reads this folder, but no harness of the run looks in it"],

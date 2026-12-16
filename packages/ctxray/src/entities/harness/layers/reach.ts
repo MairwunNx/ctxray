@@ -12,7 +12,7 @@ import { checkSharing } from "./sharing.ts";
 
 const SKILL = /(^|\/)SKILL\.md$/;
 // GitHub Copilot reads skills here, no harness ctxray runs does: their fix links them where the run's harnesses look.
-const COPILOT = /^\.github\/skills\/[^/]+\/SKILL\.md$/;
+const COPILOT = /^\.github\/skills\/.+\/SKILL\.md$/;
 // Markdown in these folders is written for agents, whatever its name.
 const AGENT_FOLDER = /(^|\/)\.(agents|claude|codex|cursor|gemini|opencode)\//;
 const FOR_PEOPLE = /(^|\/)(README|CHANGELOG|LICENSE)\.md$/i;
@@ -58,7 +58,7 @@ const createReport = (ids: readonly HarnessId[]) => {
   >();
   const add = (id: HarnessId, path: string, kind: Kind, params: Problem["params"] = {}) => {
     if (!SKILL.test(path)) return found[id]?.push(problem(KEYS[kind].file, KEYS[kind].severity, path, params));
-    const root = posix.dirname(posix.dirname(path));
+    const root = kind === "copilot" ? ".github/skills" : posix.dirname(posix.dirname(path));
     const group = [id, kind, root, JSON.stringify(params)].join("\0");
     const entry = skills.get(group) ?? { id, kind, root, params, members: [] };
     entry.members.push(path);
@@ -130,7 +130,7 @@ export const checkReach = async (
       for (const id of ids) {
         const kind = elsewhere.length > 1 ? "otherHarnesses" : "otherHarness";
         if (elsewhere.length > 0) report.add(id, path, kind, { harnesses: titles(elsewhere) });
-        else if (COPILOT.test(path)) report.add(id, path, "copilot", { harness: PROFILES[id].title });
+        else if (COPILOT.test(path)) report.add(id, path, "copilot", { harnesses: titles(ids) });
         else report.add(id, path, "nowhere");
       }
       continue;
