@@ -18,4 +18,4 @@ The plugin carries the version of the ctxray release it came with. `claude plugi
 
 Without network access, load the zip from a release: `claude --plugin-dir ctxray-claude-plugin.zip`.
 
-`/ctxray` reads the requests Claude Code writes into the session's transcript. ctxray checks it on Claude Code 2.1.311 to 2.1.348. An older version may not write them, and `/ctxray` then says so.
+`/ctxray` reads the requests Claude Code writes into the session's transcript. It needs Claude Code 2.1.311 or newer: an older version may not write them, and `/ctxray` then says so.
