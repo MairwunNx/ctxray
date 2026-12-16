@@ -26,7 +26,8 @@ export const createSpend = (budget: Budget, prices: Readonly<Record<string, Pric
       const used = usageOf(exchange.protocol, answer.text);
       const model = modelOf(exchange);
       const priced = costOf(used, priceOf(model, prices));
-      if (priced === undefined) unpriced.add(model);
+      // A call that used no tokens, like Cursor CLI's `GET /v1/models`, needs no price.
+      if (priced === undefined && tokensOf(used) > 0) unpriced.add(model);
       usage = addUsage(usage, used);
       cost += priced ?? 0;
       answers++;
