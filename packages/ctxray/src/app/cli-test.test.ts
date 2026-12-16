@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExitCode } from "#shared/contract/index.ts";
+import { cloneTree } from "#shared/infra/index.ts";
 import { runIn } from "./cli.fixture.ts";
 import { registerUserModules } from "./user-modules.ts";
 
@@ -15,18 +16,19 @@ afterAll(() => {
 });
 
 // The runner fixture with the payments project beside its tests, in a fresh repository of its own.
-const copy = (extra: Record<string, string> = {}) => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-cli-test-")));
-  roots.push(root);
-  // Symlinks as they are: Node otherwise points relative links back at the fixture.
-  cpSync(join(FIXTURES, "runner"), root, { recursive: true, verbatimSymlinks: true });
-  cpSync(join(FIXTURES, "static/payments"), join(root, "payments"), { recursive: true, verbatimSymlinks: true });
+// ctxray's own copy keeps symlinks as they are, links to folders included, on Windows too.
+const copy = async (extra: Record<string, string> = {}) => {
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-cli-test-")));
+  roots.push(temp);
+  const root = join(temp, "project");
+  await cloneTree(join(FIXTURES, "runner"), root);
+  await cloneTree(join(FIXTURES, "static/payments"), join(root, "payments"));
   for (const [path, text] of Object.entries(extra)) Bun.write(join(root, path), text);
   Bun.spawnSync(["git", "init", "-q"], { cwd: root });
   return root;
 };
 
-const shared = copy();
+const shared = await copy();
 // A cache of its own: looking for a harness creates the cache folder, and the user's stays untouched.
 const cache = join(shared, ".cache");
 const run = (args: string[], root = shared, env: Record<string, string> = {}) =>
@@ -76,7 +78,7 @@ test.each<[string, string[], Record<string, string>, RegExp]>([
 });
 
 test("a failing test and a broken file fail the run and say where", async () => {
-  const root = copy({
+  const root = await copy({
     "tests/broken.ctxray.ts": 'import { suite } from "@mairwunnx/ctxray";\nsuite("x", async () => {});\n',
     "tests/failing.ctxray.ts": [
       'import { expect, suite, test } from "@mairwunnx/ctxray";',
@@ -101,7 +103,7 @@ test.each<[string, string, ExitCode, string]>([
   ["fails", 'expect(await resolve()).loads(skill("deploy"));', 1, "✗"],
   ["passes", "await resolve();", 0, "⚠"],
 ])("a fixture whose skills link outside it %s and names the link", async (_, body, exit, mark) => {
-  const root = copy({
+  const root = await copy({
     "shared/skills/deploy/SKILL.md":
       "---\nname: deploy\ndescription: Deploys the service to production\n---\nDeploy.\n",
     "linked/CLAUDE.md": "# Linked\n",
@@ -121,7 +123,7 @@ test.each<[string, string, ExitCode, string]>([
 });
 
 test("snapshots get written only when asked", async () => {
-  const root = copy();
+  const root = await copy();
   rmSync(join(root, "tests/__snapshots__"), { recursive: true });
   const first = await run(["--layer", "L3"], root);
   expect(first.code).toBe(1);
