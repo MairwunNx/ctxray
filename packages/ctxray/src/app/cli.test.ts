@@ -67,7 +67,7 @@ test.each([
   [["--frobnicate"], "Unknown option --frobnicate"],
   [["--lang"], "Option --lang needs a value"],
   [["--ci=yes"], "Option --ci takes no value"],
-  [["init", "extra"], "Unexpected argument “extra”"],
+  [["init", "extra"], "Extra argument “extra”"],
   [["--version", "--force"], "Unknown option --force"],
 ])("%p is a usage error", async (args, message) => {
   const { code, stderr } = await run(args);
