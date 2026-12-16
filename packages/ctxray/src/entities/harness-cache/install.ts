@@ -129,7 +129,8 @@ export const createHarnessCache = (dirs: CacheDirs) => {
           // A folder without the manifest is what a cut-short copy left, like a CI cache restored halfway.
           // The lock keeps other installs out, so it goes.
           const { code } = error as NodeJS.ErrnoException;
-          if (code !== "ENOTEMPTY" && code !== "EEXIST") throw error;
+          // Windows answers EPERM where Linux and macOS say the folder isn't empty.
+          if (code !== "ENOTEMPTY" && code !== "EEXIST" && code !== "EPERM") throw error;
           await rm(final, { recursive: true, force: true });
           await rename(unpacked, final);
         });
