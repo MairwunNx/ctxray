@@ -49,9 +49,10 @@ ctxray ships into the harnesses themselves, and every copy has to move together.
 
 - `packages/claude-plugin`: the Claude Code plugin, with `.claude-plugin/plugin.json` for Claude Code and `.codex-plugin/plugin.json` for Codex (which skills Codex gets, no hooks). `.claude-plugin/marketplace.json` at the root lists it.
 - `packaging/gemini`: the Gemini CLI extension. `scripts/release/gemini.ts` builds it with the plugin's portable skills (`GEMINI_SKILLS`), and Release pushes it to MairwunNx/ctxray-gemini. `/ctxray-test` there is a TOML command, so its prompt mirrors `skills/ctxray-test/SKILL.md`.
-- Each harness added later (OpenCode, Cursor CLI) joins this list.
+- `packaging/opencode`: the OpenCode plugin, the npm package `@mairwunnx/ctxray-opencode`. One default export serves OpenCode 1.x (`server()` with the `config` hook) and 2.x (`setup()` with the domains' transforms). `scripts/release/opencode.ts` builds it with the plugin's portable skills (`OPENCODE_SKILLS`), and Release and Next publish it with the CLI. `/ctxray-test` there is a template in `plugin.ts`, so its prompt mirrors `skills/ctxray-test/SKILL.md`.
+- Each harness added later (Cursor CLI) joins this list.
 
-A new skill or command goes to every harness that can run it, or the commit says why one is left out. Then check the tests that pin these copies (`packages/ctxray/src/app/plugin.test.ts`, `scripts/release/gemini.test.ts`), the wiki's Claude Code Plugin page (en, ru), and the README sections that name them.
+A new skill or command goes to every harness that can run it, or the commit says why one is left out. Then check the tests that pin these copies (`packages/ctxray/src/app/plugin.test.ts`, `scripts/release/gemini.test.ts`, `scripts/release/opencode.test.ts`), the wiki's Claude Code Plugin page (en, ru), and the README sections that name them.
 
 ## Development
 
