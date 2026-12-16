@@ -178,7 +178,6 @@ The [wiki](https://github.com/MairwunNx/ctxray/wiki) holds the manual:
 
 ## Notes
 
-- **AI-generated code.** AI agents wrote much of the code.
 - **No telemetry.** ctxray sends nothing about you. It talks only to the model provider or gateway you configure, and only in tests that launch an agent.
 - **License.** MIT.
 
