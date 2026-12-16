@@ -40,7 +40,7 @@ export const en = {
   "error.unknownOption": "Unknown option {name}",
   "error.missingValue": "Option {name} needs a value",
   "error.unexpectedValue": "Option {name} takes no value",
-  "error.unexpectedArgument": "Unexpected argument “{value}”",
+  "error.unexpectedArgument": "Extra argument “{value}”",
   "error.hint": "Run {command} for the list of commands and options",
   "error.internal": "ctxray failed unexpectedly: {message}",
   "error.report": "Report it with the output above: {url}",
@@ -91,7 +91,7 @@ export const en = {
   "inspect.estimate": "≈ marks a local estimate with the {tokenizer} tokenizer",
   "inspect.uncalibrated": "Claude models have a tokenizer of their own, so Claude Code numbers are rougher",
   "inspect.capture":
-    "The system prompt, built-in tools, and MCP tool schemas get counted once ctxray launches the harness",
+    "ctxray counts the system prompt, built-in tools, and MCP tool schemas once it launches the harness",
   "lint.frontmatter": "The frontmatter isn't valid YAML, so the harness ignores it: {message}",
   "lint.looseFrontmatter":
     "The frontmatter isn't valid YAML. Claude Code and Codex still read it line by line, stricter tools won't: {message}",
@@ -169,7 +169,7 @@ export const en = {
   "lint.mcpTransportFile":
     "MCP server “{name}” has neither command nor url, so Cursor CLI loads no server from this file",
   "lint.empty": "The file is empty, so {harness} skips it",
-  "lint.shadowed": "Codex reads {by} instead, one file per directory",
+  "lint.shadowed": "Codex reads {by} instead, one file per folder",
   "lint.skillField": "The frontmatter has no {field}, so {harness} skips the skill",
   "lint.budget": "The AGENTS.md files above reach Codex's {budget}-byte budget here, so it cuts or drops this one",
   "lint.overBudget": "The file alone is over Codex's {budget}-byte budget, so Codex cuts it",
@@ -439,7 +439,7 @@ export const en = {
   "html.reason.filtered": "Left out by --layer or --filter",
   "html.reason.unavailable": "ctxray can't run this here",
   "html.reason.backend": "Needs --backend replay or real",
-  "html.reason.budget": "The run's budget was spent",
+  "html.reason.budget": "The run spent its budget",
   "html.all": "All",
   "html.search": "Find a test",
   "html.test": "Test",
@@ -453,7 +453,7 @@ export const en = {
   "html.component.framing": "Framing",
   "html.component.messages": "Conversation",
   "html.noContext":
-    "No harness of this run was launched, so there's no captured context. ctxray inspect shows what each harness reads from files.",
+    "This run launched no harness, so ctxray captured no context. ctxray inspect shows what each harness reads from files.",
   "html.exact": "Counted by the provider ({method})",
   "html.approx": "Estimated with a local tokenizer ({method}): marked ≈",
   "html.piece": "Piece",
@@ -557,7 +557,7 @@ export const en = {
   "harness.buildsStay": "The builds stay in the cache: `ctxray cache prune` removes the ones no lockfile pins",
   "harness.was": "was {version}",
   "harness.lockWritten": "Wrote {file}",
-  "harness.waiting": "Another ctxray installs {harness}, waiting for it…",
+  "harness.waiting": "Waiting for another ctxray to install {harness}…",
   "harness.unpacking": "Unpacking {harness}…",
   "harness.downloading": "Downloading {harness}",
   "harness.pathDiffers": "ctxray.lock has {locked}",
@@ -661,8 +661,8 @@ export const en = {
   },
   "genPrompts.nothing": "No rule or skill here is picked by its description",
   "genPrompts.written": {
-    one: "{file}: {prompts} prompts for {count} rule or skill",
-    other: "{file}: {prompts} prompts for {count} rules and skills",
+    one: "{file}: {count} rule or skill, prompts: {prompts}",
+    other: "{file}: {count} rules and skills, prompts: {prompts}",
   },
   "genPrompts.review": "Read them before a test uses them: the corpus is frozen until you write it again",
   "option.reporter": "Reporters, comma-separated: console, html, json, junit, allure, markdown",
@@ -844,7 +844,7 @@ export const en = {
     "Cursor CLI runs the project's hooks from {file} whatever ctxray tells it: set autofix.projectConfig to true to let them run, or fix with another harness",
   "fix.ai.experimental":
     "{harness} runs through an undocumented build: set experimental: true under its harnesses entry to fix with it",
-  "fix.ai.locked": "The file holds a secret: the model sees it redacted and may not change it",
+  "fix.ai.locked": "The file holds a secret: the model sees it redacted and can't change the file",
   "fix.ai.said": "The model left it: {text}",
   "fix.ai.budget": "The budget ran out before the model got to it",
   "fix.ai.failed": "The harness that fixes failed before it got to it",
