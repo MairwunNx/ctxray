@@ -2,7 +2,8 @@
 //   assets/     the GitHub release: archives, SHA256SUMS, install.sh, install.ps1, schemas, templates, the plugin
 //   bin/        the binaries, one folder per platform
 //   docker/     the images' build context
-//   npm/        the npm packages, and their tarballs in npm/packs: the tarballs keep the binaries executable
+//   npm/        the npm packages, the OpenCode plugin among them, and their tarballs in npm/packs: the tarballs keep
+//               the binaries executable
 //   packaging/  what goes to the tap, the bucket, the action, and the Gemini CLI extension
 // `--only linux-x64,darwin-arm64` builds some platforms, for a quick look. The release workflow builds them all
 // and hands over its CycloneDX SBOM with `--sbom <file>`, so SHA256SUMS covers it too.
@@ -16,6 +17,7 @@ import { packArchive, stamp, writeChecksums } from "./release/assets.ts";
 import { geminiExtension } from "./release/gemini.ts";
 import { formula, scoopManifest } from "./release/manifests.ts";
 import { npmPackages } from "./release/npm.ts";
+import { opencodePlugin } from "./release/opencode.ts";
 import { exe, TARGETS, type Target } from "./release/targets.ts";
 
 const OUT = "dist/release";
@@ -69,7 +71,9 @@ await cp("packaging/docker/Dockerfile", join(OUT, "docker", "Dockerfile"));
 
 const packs = join(OUT, "npm", "packs");
 await mkdir(packs, { recursive: true });
-for (const dir of await npmPackages(targets, binary, join(OUT, "npm"))) {
+const opencode = join(OUT, "npm", "ctxray-opencode");
+await opencodePlugin(opencode, version);
+for (const dir of [...(await npmPackages(targets, binary, join(OUT, "npm"))), opencode]) {
   console.log((await $`npm pack ${dir} --pack-destination ${packs}`.quiet().text()).trim());
 }
 

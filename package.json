@@ -7,7 +7,8 @@
     "packages/*"
   ],
   "imports": {
-    "#ctxray/*": "./packages/ctxray/src/*"
+    "#ctxray/*": "./packages/ctxray/src/*",
+    "#packaging/*": "./packaging/*"
   },
   "scripts": {
     "check": "biome check . && tsc -p . && tsc -p tsconfig.client.json && bun scripts/check-file-size.ts",
