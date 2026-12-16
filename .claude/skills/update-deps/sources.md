@@ -17,4 +17,4 @@ Compare versions as numbers, part by part: 1.10 is newer than 1.9. A list sorted
 | Gemini CLI | `npm view @google/gemini-cli version` | |
 | OpenCode | `npm view opencode-ai version` | One npm wrapper plus per-platform binaries |
 | Cursor CLI | `curl -fsS https://cursor.com/install` | The script names the current build in its `downloads.cursor.com/lab/<version>/…` URL. Read it, never pipe it into a shell |
-| Docker images | `https://hub.docker.com/v2/repositories/<namespace>/<name>/tags?page_size=100&ordering=last_updated` | `library/` for official images. Keep the tag's shape (`-alpine`, `-slim`) |
+| Docker images | `https://hub.docker.com/v2/repositories/<namespace>/<name>/tags?page_size=100&ordering=last_updated` | `library/` for official images. Keep the tag's shape (`-alpine`, `-slim`). A `FROM` pinned by digest takes the new one from `docker buildx imagetools inspect <image>:<tag>`, the digest of the whole index, every platform in it |

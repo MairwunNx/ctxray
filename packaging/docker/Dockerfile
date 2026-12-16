@@ -8,7 +8,8 @@
 # so git trusts every folder here: the container is the sandbox, and ctxray runs the project's code in it anyway.
 # The release tags it :<version> and :latest, and :<version>-runtime and :runtime too, so older pipelines keep working.
 
-FROM node:26-trixie-slim
+# The digest pins the base: a rebuild of the same release gets the same layers. The weekly update-deps moves it.
+FROM node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl git jq ripgrep \
   && rm -rf /var/lib/apt/lists/* \
