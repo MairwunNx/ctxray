@@ -1,8 +1,9 @@
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setupView } from "#features/mcp-serve/api/add-view.ts";
+import { fakeBin, logOf } from "#fixtures/bin/fake-bin.ts";
 import { createTranslator } from "#shared/i18n/index.ts";
 import { runIn } from "./cli.fixture.ts";
 
@@ -76,16 +77,15 @@ test.each([
 ])("%s connects through its own `%s mcp add`, unless ctxray is there", async (agent, binary, args, file, config) => {
   const { project, home, bin, env } = sandbox();
   const log = join(home, "calls.log");
-  writeFileSync(join(bin, binary), `#!/bin/sh\necho "$@" >> "${log}"\n`);
-  chmodSync(join(bin, binary), 0o755);
+  fakeBin(bin, binary, { log });
   const ran = await runIn(project, ["mcp", "add", agent], env);
   expect([ran.code, ran.stdout]).toEqual([0, expect.stringContaining(`Connected ctxray to`)]);
-  expect(await Bun.file(log).text()).toBe(`${args}\n`);
+  expect(await logOf(log)).toBe(`${args}\n`);
   mkdirSync(join(home, file, ".."), { recursive: true });
   writeFileSync(join(home, file), config);
   const again = await runIn(project, ["mcp", "add", agent, "--lang", "ru"], env);
   expect(again.stdout).toContain("ctxray уже есть");
-  expect(await Bun.file(log).text()).toBe(`${args}\n`);
+  expect(await logOf(log)).toBe(`${args}\n`);
 });
 
 test.each<[string, string[], number, string]>([

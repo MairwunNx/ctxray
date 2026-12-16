@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { registerDeclarative } from "./declarative.ts";
 import { type Collector, withCollector } from "./dsl.ts";
 import { CheckFailure } from "./failure.ts";
@@ -60,7 +60,7 @@ describe("declarative tests", () => {
     expect(tests[2]?.options.requires).toEqual(["pathRules"]);
     expect(tests[3]?.options).toMatchObject({ positive: ["Refund 5"], negative: ["Show 5"], samples: 3 });
     expect(tests[4]?.options).toMatchObject({ prompt: "Refund order 5", min: 0.8 });
-    expect(tests[0]?.fixture?.endsWith("/payments")).toBe(true);
+    expect(tests[0]?.fixture?.endsWith(`${sep}payments`)).toBe(true);
   });
 
   test("an L3 test checks what the resolver predicts", async () => {

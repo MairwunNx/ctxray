@@ -1,9 +1,10 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { $ } from "bun";
 import { finalizeConfig } from "#entities/user-config/index.ts";
+import { fakeBin } from "#fixtures/bin/fake-bin.ts";
 import { claudeBuilds, startFakeRegistry } from "#fixtures/registry/fake-registry.ts";
 import type { UserConfig } from "#shared/contract/index.ts";
 import { createBinaries } from "./binaries.ts";
@@ -18,7 +19,7 @@ afterAll(() => {
 // A `claude` on PATH that isn't the pinned one.
 const bin = join(root, "bin");
 mkdirSync(bin);
-writeFileSync(join(bin, "claude"), "#!/bin/sh\necho 'from PATH'\n", { mode: 0o755 });
+fakeBin(bin, "claude", { output: "from PATH" });
 
 let count = 0;
 const setup = async (config: UserConfig, locked: boolean) => {
@@ -31,7 +32,7 @@ const setup = async (config: UserConfig, locked: boolean) => {
       [process.execPath, join(import.meta.dir, "../../../app/main.ts"), "harness", "add", "claude-code@2.1.311"],
       {
         cwd: dir,
-        env: { ...env, PATH: `${bin}:${process.env["PATH"]}` },
+        env: { ...env, PATH: `${bin}${delimiter}${process.env["PATH"]}` },
       },
     );
     expect(await add.exited).toBe(0);
@@ -50,7 +51,10 @@ test("a pinned harness comes from the cache, installed on first use", async () =
     install: true,
     onInstall: (_, progress) => phases.push(progress.phase),
   });
-  expect(await run(await binaries("claude-code"))).toBe("2.1.311 (fake)");
+  const binary = await binaries("claude-code");
+  expect(binary).toStartWith(join(dir, "cache"));
+  // The fake builds are shell scripts, which Windows can't run.
+  if (process.platform !== "win32") expect(await run(binary)).toBe("2.1.311 (fake)");
   expect(phases).toContain("download");
 });
 

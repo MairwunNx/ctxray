@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { defaultCacheDir } from "./dirs.ts";
 import { readRegistrySetup } from "./npmrc.ts";
 
@@ -99,7 +99,7 @@ test.each<[string, Record<string, string>, string]>([
   ["linux", {}, "/home/u/.cache/ctxray"],
   ["linux", { XDG_CACHE_HOME: "/xdg" }, "/xdg/ctxray"],
   ["win32", { LOCALAPPDATA: "C:/Users/u/AppData/Local" }, "C:/Users/u/AppData/Local/ctxray/Cache"],
-  ["linux", { CTXRAY_CACHE_DIR: "/ci/.ctxray-cache" }, "/ci/.ctxray-cache"],
+  ["linux", { CTXRAY_CACHE_DIR: "/ci/.ctxray-cache" }, resolve("/ci/.ctxray-cache").replaceAll("\\", "/")],
   ["linux", { CTXRAY_CACHE_DIR: ".ctxray-cache" }, `${process.cwd()}/.ctxray-cache`.replaceAll("\\", "/")],
 ])("the cache on %s with %p", (os, env, expected) => {
   expect(defaultCacheDir(env, os, "/home/u").replaceAll("\\", "/")).toBe(expected);

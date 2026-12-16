@@ -18,7 +18,7 @@ writeFileSync(join(work, "app", "CLAUDE.md"), "# App rules\n");
 writeFileSync(join(work, "app", "Main.kt"), "fun main() {}\n");
 const fixture = join(import.meta.dir, "../../../fixtures/transcripts/claude-code-2.1.311.jsonl");
 mkdirSync(join(dir, "claude", "projects", "-work"), { recursive: true });
-const transcript = (await Bun.file(fixture).text()).replaceAll("<work>", work);
+const transcript = (await Bun.file(fixture).text()).replaceAll("<work>", JSON.stringify(work).slice(1, -1));
 writeFileSync(join(dir, "claude", "projects", "-work", `${ID}.jsonl`), transcript);
 
 const env = { HOME: dir, CLAUDE_CONFIG_DIR: join(dir, "claude"), CTXRAY_STATE_DIR: join(dir, "state") };

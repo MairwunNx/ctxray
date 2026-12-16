@@ -21,7 +21,9 @@ const keyOf = (check: () => void) => {
 test("the key holds the harness and its version", () => {
   expect(snapshotKey("payments › budget", "codex")).toBe("payments › budget › codex@static");
   expect(snapshotKey("budget", "claude-code", "2.1.3")).toBe("budget › claude-code@2.1.3");
-  expect(snapshotFile("/repo/tests/payments.ctxray.ts")).toBe("/repo/tests/__snapshots__/payments.ctxray.snap.json");
+  expect(snapshotFile(join("repo", "tests", "payments.ctxray.ts"))).toBe(
+    join("repo", "tests", "__snapshots__", "payments.ctxray.snap.json"),
+  );
 });
 
 test("a change reads one line per value", () => {

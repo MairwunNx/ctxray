@@ -139,7 +139,8 @@ test("a link lands on disk as a relative symlink", async () => {
       { kind: "link", path: ".agents/skills", target: "../.claude/skills" },
       { kind: "link", path: "GEMINI.md", target: "CLAUDE.md" },
     ]);
-    expect(await readlink(join(root, ".agents/skills"))).toBe("../.claude/skills");
+    // Windows stores the link with its own separator.
+    expect((await readlink(join(root, ".agents/skills"))).replaceAll("\\", "/")).toBe("../.claude/skills");
     expect(await readFile(join(root, ".agents/skills/a/SKILL.md"), "utf8")).toBe("a\n");
     expect(await readFile(join(root, "GEMINI.md"), "utf8")).toBe("x\n");
   } finally {

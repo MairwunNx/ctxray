@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { HarnessSettings, Lockfile } from "#shared/contract/index.ts";
 import { formatLockfile, lockfilePath, lockProblems, readLockfile } from "./lockfile.ts";
 
@@ -47,9 +47,12 @@ test("no lockfile reads as none", async () => {
 });
 
 test("the lockfile sits next to the project's config", () => {
-  expect(lockfilePath(["/org/base.ts", "/repo/ctxray.config.ts"], "/repo/app")).toBe("/repo/ctxray.lock");
-  expect(lockfilePath([], "/repo/app")).toBe("/repo/app/ctxray.lock");
-  expect(lockfilePath(["ctxray.config.ts"], "/repo")).toBe("/repo/ctxray.lock");
+  const repo = resolve("/repo");
+  expect(lockfilePath([resolve("/org/base.ts"), join(repo, "ctxray.config.ts")], join(repo, "app"))).toBe(
+    join(repo, "ctxray.lock"),
+  );
+  expect(lockfilePath([], join(repo, "app"))).toBe(join(repo, "app", "ctxray.lock"));
+  expect(lockfilePath(["ctxray.config.ts"], repo)).toBe(join(repo, "ctxray.lock"));
 });
 
 test.each<[string, Partial<Record<string, HarnessSettings>>, string[]]>([

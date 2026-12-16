@@ -1,7 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fakeBin } from "#fixtures/bin/fake-bin.ts";
 import { systemChecks } from "./system.ts";
 
 const dirs: string[] = [];
@@ -13,10 +14,7 @@ afterAll(() => {
 const pathWith = (tools: readonly string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "ctxray-doctor-"));
   dirs.push(dir);
-  for (const tool of tools) {
-    writeFileSync(join(dir, tool), `#!/bin/sh\necho "${tool} 14.1.1"\n`);
-    chmodSync(join(dir, tool), 0o755);
-  }
+  for (const tool of tools) fakeBin(dir, tool, { output: `${tool} 14.1.1` });
   return dir;
 };
 

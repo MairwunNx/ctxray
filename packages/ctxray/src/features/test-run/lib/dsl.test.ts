@@ -1,11 +1,12 @@
 import { expect as bunExpect, describe, expect, test as it } from "bun:test";
+import { resolve } from "node:path";
 import type { MessageKey } from "#shared/i18n/index.ts";
 import { type Collector, suite, test, withCollector } from "./dsl.ts";
 import { CheckFailure } from "./failure.ts";
 import { rules, skills } from "./rules.ts";
 
 const collect = async (register: () => void) => {
-  const collector: Collector = { file: "/repo/tests/a.ctxray.ts", frames: [], tests: [], pending: [] };
+  const collector: Collector = { file: resolve("/repo/tests/a.ctxray.ts"), frames: [], tests: [], pending: [] };
   await withCollector(collector, async () => register());
   return collector.tests;
 };
@@ -21,8 +22,8 @@ describe("registration", () => {
       }),
     );
     expect(tests.map(({ key, kind, fixture }) => [key, kind, fixture])).toEqual([
-      ["payments › rules", "resolve", "/repo/fixtures/app"],
-      ["payments › refunds › skill", "activate", "/repo/fixtures/app"],
+      ["payments › rules", "resolve", resolve("/repo/fixtures/app")],
+      ["payments › refunds › skill", "activate", resolve("/repo/fixtures/app")],
     ]);
     expect(tests[1]?.options).toEqual({ samples: 5 });
   });

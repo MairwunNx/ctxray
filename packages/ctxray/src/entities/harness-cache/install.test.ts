@@ -46,8 +46,9 @@ describe("the harness cache", () => {
     const installed = await cache.install("claude-code", claude, here, source, (progress) =>
       phases.add(progress.phase),
     );
-    expect((await $`${installed.binary}`.text()).trim()).toBe("2.1.311 (fake)");
-    expect(installed.dir).toContain(`claude-code/2.1.311+${installed.platform}+`);
+    // The fake builds are shell scripts, which Windows can't run.
+    if (process.platform !== "win32") expect((await $`${installed.binary}`.text()).trim()).toBe("2.1.311 (fake)");
+    expect(installed.dir).toContain(join("claude-code", `2.1.311+${installed.platform}+`));
     expect([...phases]).toEqual(["download", "unpack"]);
     expect(await cache.find("claude-code", claude, here)).toMatchObject({ binary: installed.binary, shared: false });
     expect(fake.downloads.length - before).toBe(1);
@@ -150,6 +151,6 @@ test("a download off npm: its SHA-256 checked, its own top folder unpacked into 
   const installed = await cache.install("cursor-cli", locked, LINUX, async function* () {
     yield tarball;
   });
-  expect(installed.binary.endsWith("/package/cursor-agent-local")).toBe(true);
-  expect((await $`${installed.binary}`.text()).trim()).toBe("2026.11.13-eacade1");
+  expect(installed.binary.endsWith(join("package", "cursor-agent-local"))).toBe(true);
+  if (process.platform !== "win32") expect((await $`${installed.binary}`.text()).trim()).toBe("2026.11.13-eacade1");
 });

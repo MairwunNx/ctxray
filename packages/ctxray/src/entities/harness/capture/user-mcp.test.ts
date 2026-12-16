@@ -1,12 +1,15 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { HarnessId } from "#shared/contract/index.ts";
 import { launchClaudeCode } from "../claude-code/launch.ts";
 import { launchCodex } from "../codex/launch.ts";
 import type { LaunchContext } from "./model.ts";
 import { readUserMcp, userMcpFile } from "./user-mcp.ts";
+
+// The run's copy of the project, absolute on every system.
+const RUN = resolve("/run/work");
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "ctxray-user-mcp-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -48,13 +51,13 @@ describe("the user's MCP servers of every harness", () => {
     ["codex", ["a.b"]],
     ["claude-code", ["global"]],
   ])("%s", async (harness, names) => {
-    const { servers } = await readUserMcp(harness, scope, { from: scope.project, to: "/run/work" });
+    const { servers } = await readUserMcp(harness, scope, { from: scope.project, to: RUN });
     expect(Object.keys(servers)).toEqual(names);
   });
 
   test("Claude Code's servers of this project move to the copy, other projects' stay out", async () => {
-    const { projects } = await readUserMcp("claude-code", scope, { from: scope.project, to: "/run/work" });
-    expect(Object.keys(projects)).toEqual(["/run/work", "/run/work/app"]);
+    const { projects } = await readUserMcp("claude-code", scope, { from: scope.project, to: RUN });
+    expect(Object.keys(projects)).toEqual([RUN, join(RUN, "app")]);
   });
 
   test("a file the harness won't load stops the run and names the file from the home", async () => {
