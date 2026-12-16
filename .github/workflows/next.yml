@@ -2,21 +2,34 @@ name: Next
 
 # Every push to master ships to the next channel: npm's `next` dist-tag and the :edge images. The version is the
 # next patch with the run number, 0.1.1-next.42 after 0.1.0, so it sorts above the release it follows. It stays
-# off until the repository variable NEXT_CHANNEL is "true", after the first release.
+# off until the repository variable NEXT_CHANNEL is "true", after the first release. Only a push that changes what
+# the packages and the images are built from ships: docs, notes, and the CI of the repository itself don't.
 on:
   push:
     branches: [master]
+    paths:
+      - packages/**
+      - packaging/**
+      - scripts/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - tsconfig.json
+      - .github/workflows/next.yml
+      - .github/workflows/release-build.yml
+      - .github/workflows/release-packages.yml
 
 permissions:
   contents: read
 
-concurrency:
-  group: next
-  cancel-in-progress: true
-
 jobs:
+  # A newer push cancels the build of an older one. A publish runs to its end: cut halfway, it would leave npm with
+  # platform packages and no @mairwunnx/ctxray that needs them.
   version:
     if: vars.NEXT_CHANNEL == 'true'
+    concurrency:
+      group: next-build
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -32,6 +45,9 @@ jobs:
 
   build:
     needs: version
+    concurrency:
+      group: next-build
+      cancel-in-progress: true
     uses: ./.github/workflows/release-build.yml
     with:
       version: ${{ needs.version.outputs.version }}
@@ -40,6 +56,9 @@ jobs:
 
   packages:
     needs: build
+    concurrency:
+      group: next-publish
+      cancel-in-progress: false
     uses: ./.github/workflows/release-packages.yml
     with:
       version: ${{ needs.build.outputs.version }}

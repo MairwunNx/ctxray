@@ -1,8 +1,17 @@
 name: CI
 
+# A change to the docs alone, the READMEs, or the agents' notes runs nothing: none of them reaches a check.
 on:
   push:
+    paths-ignore: &docs
+      - "*.md"
+      - LICENSE
+      - docs/**
+      - .claude/**
+      - .vscode/**
+      - ctxray.code-workspace
   pull_request:
+    paths-ignore: *docs
   # The autopilot dispatches CI after its own commit: pushes made with GITHUB_TOKEN start no workflow.
   workflow_dispatch:
 
