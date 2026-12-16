@@ -20,10 +20,24 @@ const list = (value: unknown): Json[] => (Array.isArray(value) ? (value as Json[
 const number = (value: unknown) => (typeof value === "number" ? value : undefined);
 const EMPTY_SCHEMA = { type: "object", properties: {} };
 
+// count_tokens takes less than the Messages API that Claude Code 2.1.346 writes for: it refuses `output_config`
+// on a message and a `thinking.display` like "updates". Neither changes the input's tokens.
+const countable = (body: Json): Json => {
+  const picked = pick(body, ["system", "messages", "tools", "tool_choice", "thinking"]);
+  if (Array.isArray(picked["messages"])) {
+    picked["messages"] = (picked["messages"] as Json[]).map(({ output_config: _, ...message }) => message);
+  }
+  if (typeof picked["thinking"] === "object" && picked["thinking"] !== null) {
+    const { display: _, ...thinking } = picked["thinking"] as Json;
+    picked["thinking"] = thinking;
+  }
+  return picked;
+};
+
 const anthropic: Endpoint = {
   method: "provider:anthropic.count_tokens",
   path: () => "/v1/messages/count_tokens",
-  request: (body, model) => ({ ...pick(body, ["system", "messages", "tools", "tool_choice", "thinking"]), model }),
+  request: (body, model) => ({ ...countable(body), model }),
   read: (answer) => number(answer["input_tokens"]),
   headers: { "anthropic-version": "2023-06-01" },
   minimal: (model) => ({ model, messages: [{ role: "user", content: "hi" }] }),

@@ -6,7 +6,7 @@ import type { CountCache } from "./cache.ts";
 import { ENDPOINTS, type Endpoint } from "./endpoints.ts";
 
 // Bumped when ctxray changes what it sends to count, so old cache entries stop matching.
-const METHOD_VERSION = 1;
+const METHOD_VERSION = 2;
 
 const canonical = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonical);
