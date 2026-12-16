@@ -2,7 +2,7 @@
 
 The plugin brings [ctxray](https://github.com/MairwunNx/ctxray) into your Claude Code sessions:
 
-- A row above the prompt shows what the context is made of and how much of the window it takes. `/ctxray-loadout` opens the Loadout pane beside the chat: every share with its tokens, the instruction files with their `@` imports, MCP servers, and skills. The numbers come from Claude Code itself, not from ctxray's estimates.
+- A row above the prompt shows what the context is made of and how much of the window it takes. `/ctxray-loadout` opens the loadout pane beside the chat: every share with its tokens, the instruction files with their `@` imports, MCP servers, and skills. The numbers come from Claude Code itself, not from ctxray's estimates.
 - `/ctxray` shows what this session loaded into the context: system prompt, tools, rules and why each loaded, skills, MCP servers, with tokens. ctxray's own pieces are listed apart and don't count.
 - `/ctxray-test` runs the project's ctxray tests and explains what failed.
 - Claude learns to write `*.ctxray.ts` tests, and gets an MCP server with `inspect`, `run`, and `diff`, so it can check that a change didn't bloat the context.
@@ -14,6 +14,6 @@ claude plugin marketplace add MairwunNx/ctxray
 claude plugin install ctxray@ctxray
 ```
 
-`/ctxray` needs Claude Code 2.1.311 or newer, and tells you when yours is older. The Loadout pane needs 2.1.286 or newer, an older version skips it.
+`/ctxray` needs Claude Code 2.1.311 or newer, and tells you when yours is older. The loadout pane needs 2.1.286 or newer, an older version skips it.
 
 The plugin matches the ctxray release it came with. `claude plugin marketplace update ctxray` and `claude plugin update ctxray@ctxray` bring it to the latest release. Without network access, load the zip from a release: `claude --plugin-dir ctxray-claude-plugin.zip`.

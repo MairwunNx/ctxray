@@ -22,7 +22,7 @@
 - **Tests the setup.** `*.ctxray.ts` files read like Bun or Vitest tests: “payment rules load for payment code”, “the context stays under 25k tokens”, “this prompt picks the refunds skill”. One test runs against every harness you use.
 - **Measures skill selection.** A prompt runs a few dozen times against a real model, and ctxray reports how often the skill loaded, with a confidence interval. Record the answers once, and every merge request replays them without a model call.
 - **Compares merge requests.** `ctxray diff` shows what changed against the main branch, for example a new MCP server with 14 tools, or a rule that grew by 6k tokens.
-- **Enforces your organisation's policies.** Token limits, banned MCP servers, and a required AGENTS.md are checked on every merge request, without a model call.
+- **Enforces your organization's policies.** Token limits, banned MCP servers, and a required AGENTS.md are checked on every merge request, without a model call.
 - **Works inside Claude Code.** The plugin shows what the current session loaded, and Claude can check its own change for context bloat.
 - **Works behind a corporate network.** It supports LLM gateways, proxies, your own CA certificates, and internal npm registries.
 - **Hides secrets.** API keys, tokens, emails, phone and card numbers are redacted before anything is written to disk.
@@ -167,7 +167,7 @@ Tests that launch Codex need `--security-opt seccomp=unconfined`: Docker's defau
 The [wiki](https://github.com/MairwunNx/ctxray/wiki) holds the manual:
 
 - [Writing Tests](https://github.com/MairwunNx/ctxray/wiki/Writing-Tests): the test API, from one rule to a hundred prompts.
-- [Configuration](https://github.com/MairwunNx/ctxray/wiki/Configuration) and [Policies](https://github.com/MairwunNx/ctxray/wiki/Policies): every setting, and your organisation's rules.
+- [Configuration](https://github.com/MairwunNx/ctxray/wiki/Configuration) and [Policies](https://github.com/MairwunNx/ctxray/wiki/Policies): every setting, and your organization's rules.
 - [Harnesses](https://github.com/MairwunNx/ctxray/wiki/Harnesses): which files each agent reads, and how ctxray finds out.
 - [CI Integration](https://github.com/MairwunNx/ctxray/wiki/CI-Integration) and [Enterprise](https://github.com/MairwunNx/ctxray/wiki/Enterprise): GitHub, GitLab, gateways, proxies, and closed networks.
 
