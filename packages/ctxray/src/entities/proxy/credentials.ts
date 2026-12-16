@@ -42,3 +42,8 @@ export const credentialsFor = (protocol: Protocol, env: Env, betas?: string | nu
   if (!key) return {};
   return { [header]: bearer ? `Bearer ${key}` : key };
 };
+
+// The key for a request ctxray sends itself, like a question of `gen-prompts`. A Claude Code login token works
+// only for Claude Code's own requests: Anthropic answers any other with 429 "Error". So only a key counts here.
+export const apiCredentialsFor = (protocol: Protocol, env: Env): Record<string, string> =>
+  credentialsFor(protocol, { ...env, CLAUDE_CODE_OAUTH_TOKEN: "" });

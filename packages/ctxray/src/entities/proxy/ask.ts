@@ -1,5 +1,5 @@
 import { type Egress, type Env, fetchThrough } from "#shared/infra/index.ts";
-import { credentialsFor } from "./credentials.ts";
+import { apiCredentialsFor } from "./credentials.ts";
 import { PROVIDERS } from "./forward.ts";
 import type { Json, Protocol } from "./model.ts";
 
@@ -53,7 +53,7 @@ export const askModel = async ({ upstream, egress, env }: AskDeps, model: string
       headers: {
         "content-type": "application/json",
         ...(protocol === "anthropic" && { "anthropic-version": "2023-06-01" }),
-        ...credentialsFor(protocol, env),
+        ...apiCredentialsFor(protocol, env),
       },
       body: JSON.stringify(call.body(model, prompt)),
     },
